@@ -1,5 +1,7 @@
 package dev.purplepad;
 
+import static com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE;
+
 import com.nucleus.NucleusMod;
 import com.nucleus.client.NucleusUi;
 import java.util.*;
@@ -91,7 +93,7 @@ final class PartyScreen extends Screen {
     }
     private void tester(){
         if(!NucleusMod.CONFIG.testCommands){
-            button("General settings",left,95,w,()->minecraft.setScreen(new KcaMenu(KcaMenu.Page.GLOBAL,this)));
+            button("General settings",left,95,w,()->minecraft.gui.setScreen(new KcaMenu(KcaMenu.Page.GLOBAL,this)));
             return;
         }
         var box=input("Party command, chat line, or /shortcut",left,84,w,sample,512);
@@ -143,7 +145,7 @@ final class PartyScreen extends Screen {
     }
     @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent e){
         if(!recording)return super.keyPressed(e);
-        if(e.key()==256){recording=false;rebuildWidgets();return true;}
+        if(e.key()==KEY_ESCAPE){recording=false;rebuildWidgets();return true;}
         recorded.add(com.mojang.blaze3d.platform.InputConstants.getKey(e).getName());return true;
     }
     @Override public boolean keyReleased(net.minecraft.client.input.KeyEvent e){
@@ -210,6 +212,6 @@ final class PartyScreen extends Screen {
         }
         super.extractRenderState(g,x,y,t);
     }
-    @Override public void onClose(){if(tab==1&&!saveRouting())return;if(editing){editing=false;recording=false;error="";rebuildWidgets();}else if(detail!=null){detail=null;rebuildWidgets();}else minecraft.setScreen(parent);}
+    @Override public void onClose(){if(tab==1&&!saveRouting())return;if(editing){editing=false;recording=false;error="";rebuildWidgets();}else if(detail!=null){detail=null;rebuildWidgets();}else minecraft.gui.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
 }

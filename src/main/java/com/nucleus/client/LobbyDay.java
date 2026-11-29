@@ -61,7 +61,7 @@ public final class LobbyDay {
 				client.level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.WORLD_CLOCK);
 			net.minecraft.core.Holder<net.minecraft.world.clock.WorldClock> overworld =
 				clocks.getOrThrow(net.minecraft.world.clock.WorldClocks.OVERWORLD);
-			worldTime = client.level.clockManager().getTotalTicks(overworld);
+			worldTime = client.level.clockManager().getInstance(overworld).totalTicks();
 		} catch (Exception ignored) {
 			return;
 		}

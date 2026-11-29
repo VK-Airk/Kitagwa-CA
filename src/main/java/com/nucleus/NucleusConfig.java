@@ -37,7 +37,7 @@ public class NucleusConfig {
     public boolean shortcutCommands = true, shortcutArguments = true, shortcutKeys = true;
 	public boolean testCommands = false;
     public boolean showGameplayHud = true, menuEffects = true;
-    public boolean wheelMount = false, wheelSparkles = true, wheelRollScreens = true;
+    public boolean wheelMount = false, wheelSparkles = true, nearMiss = true;
     public boolean wheelOpening = true;
     public boolean vaultAnimation = false, originalWheelPointer = false;
     public enum Game {
@@ -47,8 +47,24 @@ public class NucleusConfig {
             case Wheel -> "Legacy wheel"; case CrystalVault -> "Crystal vault"; case Briefcase -> "Briefcase slots"; default -> name();
         }; }
     }
+    public enum Reveal { Classic, TieredLoot, Uncover;
+        @Override public String toString(){return this==TieredLoot?"Loot ladder":this==Uncover?"Uncover item":"Classic";}
+    }
+    public Reveal rewardReveal=Reveal.Classic;
+    public int rewardPitch, rewardYaw, rewardRoll;
+    public String winWav="", lossWav="";
+    public boolean sidebarHome=true;
+    public boolean ubikReminder=true, clockHud=true;
+    public int clockX=-1, clockY=8;
+    public float clockScale=1f;
+    public int clockLeft(int width,int labelWidth){
+        int right=Math.max(0,width-Math.round(labelWidth*clockScale)-5);
+        return clockX<0?right:Math.clamp(clockX,0,right);
+    }
+    public int caseSpeed=100;
+    public java.util.Map<String,Long> ubikDeadlines=new java.util.HashMap<>();
     public enum Ending {
-        Auto, Classic, Vault, CrystalVault, Briefcase;
+        Auto, Classic, @com.google.gson.annotations.SerializedName(value="Vault", alternate={"FirstPerson","StarLift"}) Vault, CrystalVault, Briefcase;
         @Override public String toString() { return this == Auto || this == Classic ? name() : Game.valueOf(name()).toString(); }
     }
     public boolean vaultKeyLoops = true, vaultKeyTrails = true, vaultLockSounds = true;
@@ -275,7 +291,7 @@ public class NucleusConfig {
 	/** Jackpot sound volume 0-200 percent (OS mixer: ignores Minecraft's sliders). */
 	public int jackpotVolume = 100;
     public int finalRevealVolume = 25;
-	/** First-part speed percent 50-200: feature text, spin-power and luck (100 = normal). */
+	/** First-part speed percent 50-200: opening title (100 = normal). */
 	public int jackpotSpeedEarlyPct = 100;
 	/** Second-part speed percent 50-200: the wheel spin (100 = normal). */
 	public int jackpotSpeedWheelPct = 100;
@@ -374,6 +390,9 @@ public class NucleusConfig {
 
 	/** Out-of-range or hand-broken values fall back to their defaults. */
 	private void sanitize() {
+        if(ubikDeadlines==null)ubikDeadlines=new java.util.HashMap<>();
+        if(rewardReveal==null)rewardReveal=Reveal.Classic;
+        rewardPitch=Math.clamp(rewardPitch,-180,180);rewardYaw=Math.clamp(rewardYaw,-180,180);rewardRoll=Math.clamp(rewardRoll,-180,180);
         if (downtimeHeadline == null || downtimeHeadline.isBlank()) downtimeHeadline = DEFAULT_DOWNTIME_HEADLINE;
         if (downtimeSubtitle == null || downtimeSubtitle.isBlank()) downtimeSubtitle = DEFAULT_DOWNTIME_SUBTITLE;
         mapMarkerPercent = Math.clamp(mapMarkerPercent, 50, 200);
@@ -390,6 +409,7 @@ public class NucleusConfig {
             gambleGame=Game.Wheel;
         }
         if(excludedGames.containsAll(java.util.List.of(PLAYABLE)))excludedGames.remove(Game.Wheel);
+        clockScale=Float.isFinite(clockScale)?Math.clamp(clockScale,.5f,3f):1f;
         crystalGateMs=range(crystalGateMs,500,3500,1400);
         if(rarityItems==null)rarityItems=new java.util.TreeMap<>();
         rarityItems.values().removeIf(java.util.Objects::isNull);

@@ -103,28 +103,14 @@ public final class JackpotHud implements HudElement {
 			drawCoins(gfx, 255);
 			return;
 		}
-		if (stage == Stage.POWER) {
-			float sp = JackpotAnimation.stageProgress(Stage.POWER);
-			drawMiniStage(gfx, client, w, h, cx, "SPIN POWER",
-				JackpotAnimation.powerShown(sp, now),
-				JackpotAnimation.powerLabel(), JackpotAnimation.powerColor(),
-				sp, JackpotAnimation.miniLocked(Stage.POWER));
-			drawCoins(gfx, 255);
-			return;
-		}
-		if (stage == Stage.LUCK) {
-			float sp = JackpotAnimation.stageProgress(Stage.LUCK);
-			drawMiniStage(gfx, client, w, h, cx, "LUCK",
-				JackpotAnimation.luckShown(sp, now),
-				JackpotAnimation.luckLabel(), JackpotAnimation.luckColor(),
-				sp, JackpotAnimation.miniLocked(Stage.LUCK));
-			drawCoins(gfx, 255);
-			return;
-		}
 		if(stage==Stage.CRYSTAL_OPEN){
             CrystalVaultHud.backdrop(gfx,w,h);
             boolean paired=JackpotAnimation.game==com.nucleus.NucleusConfig.Game.CrystalVault;
             CrystalVaultHud.draw(gfx,w,h,JackpotAnimation.stageProgress(stage)*CrystalVaultHud.fullyOpen(paired),true);
+            return;
+        }
+        if(stage==Stage.CASE_SPIN){
+            BriefcaseHud.draw(gfx,w,h,JackpotAnimation.stageProgress(stage),false);
             return;
         }
         if(stage==Stage.VAULT_EJECT){
@@ -208,8 +194,9 @@ public final class JackpotHud implements HudElement {
 			
 			default -> {}
 		}
-		if(JackpotAnimation.ending!=com.nucleus.NucleusConfig.Ending.Classic && JackpotAnimation.type()==DropType.DIVANS_ALLOY)
+		if(JackpotAnimation.ending!=com.nucleus.NucleusConfig.Ending.Classic && (landed && JackpotAnimation.type()==DropType.DIVANS_ALLOY))
 			VaultHud.alloyBurst(gfx,w,h,progress,fade);
+        if(CrystalVaultHud.dyeEnding())CrystalVaultHud.dyeSeal(gfx,w,h,CrystalVaultHud.dyeAge(rt));
 		if (NucleusMod.CONFIG.revealFlashes && tier >= 3 && fade > 0.05f) {
 			drawStrobeBorder(gfx, w, h, now, tier >= 5, fade);
 		}
@@ -283,39 +270,41 @@ public final class JackpotHud implements HudElement {
 
 		// The counter. Plain gold digits; it jitters and flickers while it
 		// crawls under a line, pops on every break, slams on the lock.
-		long value = WinRollup.value(rt);
-		String num = String.format(Locale.ROOT, "%,d", value);
-		float ns = (3.2f + 0.25f * Math.max(0, tier)) * u;
-		if (edging) {
-			ns += 0.22f * u * pulse(now, 150.0);
-		}
-		if (since < 260.0) {
-			ns += (0.4f + 0.1f * tier) * u * (float) (1.0 - since / 260.0);
-		}
-		if (landed && sinceLand < 600.0) {
-			ns += (0.5f + 0.15f * total) * u * (float) Math.pow(1.0 - sinceLand / 600.0, 2.0);
-		}
-		ns = fitScale(font, num, ns, w * 0.9f);
-		float jx = edging ? Math.min(1f, total / 3f) * 1.6f * u * (float) Math.sin(now * 0.09) : 0f;
-		int gold = 0xFFFFC21A;
-		int face = edging ? mix(gold, 0xFFFFFFFF, 0.6f * pulse(now, 120.0)) : gold;
-		int[] numFaces = new int[num.length()];
-		java.util.Arrays.fill(numFaces, face);
-		// After the lock a shine sweeps the digits on a loop.
 		float shine = landed ? (float) ((sinceLand % 1100.0) / 700.0) : -1f;
-		float numY = h * 0.84f;
-		casinoLine(gfx, font, num, cx + sx + jx, numY + sy, ns, numFaces, a, 0f, now, shine);
-		float ls = 1.25f * u;
-		String coins = "COINS";
-		int[] coinFaces = new int[coins.length()];
-		java.util.Arrays.fill(coinFaces, 0xFFFFF4C8);
-		casinoLine(gfx, font, coins, cx + sx, numY + sy + 4.6f * ns + 5f * ls, ls, coinFaces, a, 0f, now, -1f);
+		if (landed || !WinRollup.stoneReveal()) {
+			long value = WinRollup.value(rt);
+			String num = String.format(Locale.ROOT, "%,d", value);
+			float ns = (3.2f + 0.25f * Math.max(0, tier)) * u;
+			if (edging) {
+				ns += 0.22f * u * pulse(now, 150.0);
+			}
+			if (since < 260.0) {
+				ns += (0.4f + 0.1f * tier) * u * (float) (1.0 - since / 260.0);
+			}
+			if (landed && sinceLand < 600.0) {
+				ns += (0.5f + 0.15f * total) * u * (float) Math.pow(1.0 - sinceLand / 600.0, 2.0);
+			}
+			ns = fitScale(font, num, ns, w * 0.9f);
+			float jx = edging ? Math.min(1f, total / 3f) * 1.6f * u * (float) Math.sin(now * 0.09) : 0f;
+			int gold = 0xFFFFC21A;
+			int face = edging ? mix(gold, 0xFFFFFFFF, 0.6f * pulse(now, 120.0)) : gold;
+			int[] numFaces = new int[num.length()];
+			java.util.Arrays.fill(numFaces, face);
+			// After the lock a shine sweeps the digits on a loop.
+			float numY = h * 0.84f;
+			casinoLine(gfx, font, num, cx + sx + jx, numY + sy, ns, numFaces, a, 0f, now, shine);
+			float ls = 1.25f * u;
+			String coins = "COINS";
+			int[] coinFaces = new int[coins.length()];
+			java.util.Arrays.fill(coinFaces, 0xFFFFF4C8);
+			casinoLine(gfx, font, coins, cx + sx, numY + sy + 4.6f * ns + 5f * ls, ls, coinFaces, a, 0f, now, -1f);
+		}
 
 		// Item name under the 3D pop, in the drop's colour: slams in with the
 		// reveal, then rides the same shine as the digits once locked.
 		String name = JackpotAnimation.dropName();
 		double nk = Math.max(0.0, Math.min(1.0, (rt - WinRollup.REVEAL_MS * 0.6) / 300.0));
-		if (nk > 0.0 && JackpotAnimation.rewardShown()) {
+		if ((!CrystalVaultHud.dyeEnding() || CrystalVaultHud.dyeAge(rt)>=CrystalVaultHud.DYE_FLIGHT) && nk > 0.0 && JackpotAnimation.rewardShown() && (landed || JackpotAnimation.reveal==com.nucleus.NucleusConfig.Reveal.Classic)) {
 			float nameScale = fitScale(font, name, 2.1f * u, w * 0.9f) * (float) (2.2 - 1.2 * easeOutBackD(nk));
 			int[] nameFaces = new int[name.length()];
 			java.util.Arrays.fill(nameFaces, JackpotAnimation.type().color);
@@ -324,7 +313,7 @@ public final class JackpotHud implements HudElement {
 				0.8f * u, now, shine);
 		}
 
-		if (JackpotAnimation.type() == DropType.JADE_DYE && landed && a > 3) {
+		if (JackpotAnimation.type() == DropType.JADE_DYE && landed && (!CrystalVaultHud.dyeEnding() || CrystalVaultHud.dyeAge(rt)>=CrystalVaultHud.DYE_FLIGHT) && a > 3) {
 			drawJadeFinale(gfx, font, w, h, cx, now, sinceLand, a, u);
 		}
 	}
@@ -391,58 +380,6 @@ public final class JackpotHud implements HudElement {
 	 * flickering number that locks with a pop, then the tier name in its
 	 * color. Same backdrop language as the intro card.
 	 */
-	private static void drawMiniStage(GuiGraphicsExtractor gfx, Minecraft client, int w, int h, int cx,
-		String header, int value, String tierName, int tierColor, float progress, boolean locked) {
-		float u = clampUnit(w, h);
-		header=NucleusMod.CONFIG.gambleTitle(header);
-		tierName=NucleusMod.CONFIG.gambleTitle(tierName);
-		gfx.fill(0, 0, w, h, NucleusTheme.wheelBackdrop(0x78));
-		NucleusUi.wheelThemeLayer(gfx, w, h, 1f);
-		float fade = Math.min(1f, Math.min(progress / 0.12f, (1f - progress) / 0.12f));
-		int alpha = (int) (Math.max(0f, fade) * 255);
-		if (alpha <= 1) {
-			return;
-		}
-		float entry = locked ? Math.min(1f, (progress - 0.55f) / 0.45f) : 0f;
-		float pop = 1f + (locked ? (float) (Math.sin(entry * Math.PI) * 0.3f) : 0f);
-
-		var headPose = gfx.pose();
-		headPose.pushMatrix();
-		headPose.translate(cx, h * 0.34f);
-		float headScale=fitScale(client.font,header,1.4f*u,w*.9f);
-		headPose.scale(headScale,headScale);
-		try {
-			gfx.centeredText(client.font, header, 0, 0, withAlpha(0xFFFFFFFF, alpha));
-		} finally {
-			headPose.popMatrix();
-		}
-
-		float numScale = 5.5f * u * (locked ? pop : 1f);
-		var numPose = gfx.pose();
-		numPose.pushMatrix();
-		numPose.translate(cx, h * 0.44f);
-		numPose.scale(numScale, numScale);
-		try {
-			gfx.centeredText(client.font, String.valueOf(value), 0, 0, withAlpha(0xFFFFFFFF, alpha));
-		} finally {
-			numPose.popMatrix();
-		}
-
-		float tierScale = 2.2f * u * (locked ? (0.6f + 0.4f * easeOutBack(entry)) : 0.8f);
-		// Hidden until the lock: the prize stays secret while rolling.
-		String shownTier = locked ? tierName : "???";
-		int shownColor = locked ? tierColor : 0xFF888888;
-		var tierPose = gfx.pose();
-		tierPose.pushMatrix();
-		tierPose.translate(cx, h * 0.44f + 9f * numScale + 12f);
-		tierPose.scale(Math.max(0.01f, tierScale), Math.max(0.01f, tierScale));
-		try {
-			gfx.centeredText(client.font, shownTier, 0, 0, withAlpha(shownColor, alpha));
-		} finally {
-			tierPose.popMatrix();
-		}
-	}
-
 	private static float easeOutBack(float t) {
 		float u = t - 1f;
 		return 1f + 2.70158f * u * u * u + 1.70158f * u * u;
@@ -925,7 +862,7 @@ public final class JackpotHud implements HudElement {
 		// A few flames lick over the front of the rim too.
 		drawWheelFire(gfx, cx, cy, r, heat, now, fa, true);
 		if (NucleusMod.CONFIG.wheelSparkles)
-			drawLuckSparkles(gfx, cx, cy, r, theta, Math.max(.42f, JackpotAnimation.luckSparkle()), now, fa);
+			drawRareSparkles(gfx, cx, cy, r, theta, .65f, now, fa);
 		drawWheelEmbers(gfx, cx, cy, r, heat, now, fa);
 
 		// Two-part pointer: the flap swings on the spring, the mount plate
@@ -1137,9 +1074,9 @@ public final class JackpotHud implements HudElement {
 	/**
 	 * Twinkling stars over the Alloy, Quick Claw and Jade Dye slices. They
 	 * ride the wheel (slice angle + rotation) and sit on the band where the
-	 * item art is. More luck = more stars, bigger, brighter, faster.
+	 * item art is. The sparkle toggle controls this layer.
 	 */
-	private static void drawLuckSparkles(GuiGraphicsExtractor gfx, int cx, int cy, int r,
+	private static void drawRareSparkles(GuiGraphicsExtractor gfx, int cx, int cy, int r,
 		double theta, float sparkle, long now, int fa) {
 		if (sparkle <= 0f || fa <= 4) {
 			return;

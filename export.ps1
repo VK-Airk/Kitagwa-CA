@@ -6,7 +6,7 @@ $names = @('Nucleus','General','Dungeons','Chat','Kuudra')
 $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'src/main/resources/fabric.mod.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Export KCA'
-$form.ClientSize = New-Object Drawing.Size(370,260)
+$form.ClientSize = New-Object Drawing.Size(370,284)
 $form.FormBorderStyle = 'FixedDialog'
 $form.StartPosition = 'CenterScreen'
 $form.MaximizeBox = $false
@@ -22,21 +22,26 @@ foreach ($name in $names) {
     $caption = if ($name -eq 'Chat') { 'Chat commands' } else { $name }
     [void]$list.Items.Add($caption, $true)
 }
+$art = New-Object Windows.Forms.CheckBox
+$art.Text = 'Include Kitagawa artwork'
+$art.Checked = $true
+$art.AutoSize = $true
+$art.Location = New-Object Drawing.Point(16,155)
 $hint = New-Object Windows.Forms.Label
 $hint.Text = 'Export one jar combining your selection, or a separate jar for each selected branch.'
-$hint.Location = New-Object Drawing.Point(16,157)
+$hint.Location = New-Object Drawing.Point(16,180)
 $hint.Size = New-Object Drawing.Size(338,36)
 function New-ExportButton($label, $x, $result) {
     $button = New-Object Windows.Forms.Button
     $button.Text = $label
-    $button.Location = New-Object Drawing.Point($x,207)
+    $button.Location = New-Object Drawing.Point($x,232)
     $button.Size = New-Object Drawing.Size(163,32)
     $button.DialogResult = $result
     return $button
 }
 $together = New-ExportButton 'Export together...' 16 'OK'
 $separate = New-ExportButton 'Export separately...' 191 'Yes'
-$form.Controls.AddRange(@($label,$list,$hint,$together,$separate))
+$form.Controls.AddRange(@($label,$list,$art,$hint,$together,$separate))
 $list.Add_ItemCheck({
     $count = $list.CheckedItems.Count
     if ($_.NewValue -eq 'Checked') { $count++ } else { $count-- }
@@ -44,7 +49,8 @@ $list.Add_ItemCheck({
 })
 function Get-JarName([string[]]$BranchNames) {
     $suffix = if ($BranchNames.Count -eq $names.Count) { 'full' } else { ($BranchNames -join '-').ToLowerInvariant() }
-    "KCA-$version-$suffix-mc26.1.2.jar"
+    if (!$art.Checked) { $suffix += '-no-art' }
+    "KCA-$version-$suffix-mc26.3.jar"
 }
 try {
     $choice = $form.ShowDialog()
@@ -75,6 +81,7 @@ try {
     }
     $saved = @()
     foreach ($job in $jobs) {
+        $job.WithoutArtwork = !$art.Checked
         & (Join-Path $PSScriptRoot 'build.ps1') @job
         $saved += $job.Destination
     }

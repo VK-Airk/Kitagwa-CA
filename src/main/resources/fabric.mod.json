@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "kca",
-  "version": "1.13.12",
+  "version": "1.16.1",
   "name": "Kitagawa Codex Addons",
-  "description": "Airks Modded Bs for things that I like; 1.13.12",
+  "description": "Airks Modded Bs for things that I like; 1.16.1",
   "authors": ["Airk and Codex icl" ],
   "contributors": [
     "Synnerz/devonian contributors (original timer and server tick hook)",
@@ -29,9 +29,9 @@
   ],
   "depends": {
     "fabricloader": ">=0.19.5",
-    "minecraft": "26.1.2",
+    "minecraft": "26.3",
     "java": ">=25",
-    "fabric-api": ">=0.155.3"
+    "fabric-api": ">=0.167.0"
   },
   "icon": "assets/kca/icon.png",
   "jars": [

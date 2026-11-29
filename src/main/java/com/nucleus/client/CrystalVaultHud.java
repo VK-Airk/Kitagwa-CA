@@ -1,6 +1,6 @@
 package com.nucleus.client;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.nucleus.NucleusConfig;
 import com.nucleus.client.mixin.GuiSceneAccessor;
@@ -32,12 +32,12 @@ final class CrystalVaultHud {
     // Dimensions are in the same units as the surrounding eleven-unit ore blocks.
     // UV bounds omit transparent margins so the visible edge meets the supporting surface.
     private enum Sample {
-        FRAGMENT("kca:item/mado/divan_fragment",2,2,14,14,5,2),
-        JADE("kca:item/mado/jaderald",1,0,15,16,5.5f,1.5f),
-        MIXTURE("kca:item/mado/gemstone_mixture",2,2,15,15,5,2.5f),
-        RUBY("kca:item/mado/flawless_ruby_gem",2,2,15,13,5,2),
-        PEARL("kca:item/mado/precious_pearl",1,1,15,15,5,2.5f),
-        LANTERN("minecraft:item/lantern",5,1,11,14,3.5f,7.5f);
+        FRAGMENT("kca:block/vault/divan_fragment",2,2,14,14,5,2),
+        JADE("kca:block/vault/jaderald",1,0,15,16,5.5f,1.5f),
+        MIXTURE("kca:block/vault/gemstone_mixture",2,2,15,15,5,2.5f),
+        RUBY("kca:block/vault/flawless_ruby_gem",2,2,15,13,5,2),
+        PEARL("kca:block/vault/precious_pearl",1,1,15,15,5,2.5f),
+        LANTERN("kca:block/vault/lantern",5,1,11,14,3.5f,7.5f);
         final Identifier texture;
         final int left,top,right,bottom;
         final float width,rise;
@@ -300,6 +300,31 @@ final class CrystalVaultHud {
         }
     }
 
+    static final int DYE_FLIGHT=1150;
+    static boolean dyeEnding(){
+        return JackpotAnimation.ending==NucleusConfig.Ending.CrystalVault && JackpotAnimation.type()==JackpotAnimation.DropType.JADE_DYE;
+    }
+    static double dyeAge(double rollup){
+        return JackpotAnimation.reveal==NucleusConfig.Reveal.Classic?rollup:rollup-WinRollup.landAt();
+    }
+    static float dyeSize(double age){
+        return Math.clamp((float)((age-DYE_FLIGHT*.77)/420),0,1);
+    }
+    static void dyeSeal(GuiGraphicsExtractor g,int w,int h,double age){
+        if(age<0 || age>DYE_FLIGHT)return;
+        float t=ease((float)(age/DYE_FLIGHT));
+        var view=new View(w*.50f,h*.585f,Math.min(w/126f,h/100f)*1.07f,143,16,0,-16);
+        float cx=w*.5f,cy=h*.48f;
+        for(int i=0;i<LOCKS.length;i++){
+            var lock=LOCKS[i];
+            float dx=view.x(lock.x,-7)-cx,dy=view.y(lock.y,-7)-cy;
+            double twist=t*2.9;
+            float x=cx+(1-t)*(float)(dx*Math.cos(twist)-dy*Math.sin(twist));
+            float y=cy+(1-t)*(float)(dx*Math.sin(twist)+dy*Math.cos(twist));
+            float alpha=Math.min(1,(float)age/130)*(1-ease((t-.85f)/.15f));
+            lock.crystal.draw(g,w,h,x,y,13*view.factor(-7)*(1-.55f*t),2,1,Math.round(255*alpha),false);
+        }
+    }
     static void draw(GuiGraphicsExtractor g,int w,int h,float p,boolean ending){
         boolean fromVault=JackpotAnimation.game==NucleusConfig.Game.CrystalVault;
         boolean toVault=JackpotAnimation.ending==NucleusConfig.Ending.CrystalVault;

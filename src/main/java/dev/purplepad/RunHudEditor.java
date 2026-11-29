@@ -1,5 +1,9 @@
 package dev.purplepad;
 
+import static com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER;
+import static com.mojang.blaze3d.platform.InputConstants.KEY_RETURN;
+import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -54,12 +58,12 @@ final class RunHudEditor extends Screen {
         addRenderableWidget(new TimerSettingsScreen.PixelButton(cx+4,row,80,20,"Save",KcaTheme.ROSE,b->save()));
     }
     private void save(){RunStats.scale=scale;RunStats.positionX=x;RunStats.positionY=y;RunStats.saveOptions();onClose();}
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
         if(super.mouseClicked(e,twice))return true;
         var b=bounds();
-        if(e.button()==0 && e.x()>=b.x() && e.x()<b.x()+b.width() && e.y()>=b.y() && e.y()<b.y()+b.height()){
+        if(e.button()==MOUSE_BUTTON_LEFT && e.x()>=b.x() && e.x()<b.x()+b.width() && e.y()>=b.y() && e.y()<b.y()+b.height()){
             dragging=true;offsetX=e.x()-b.x();offsetY=e.y()-b.y();return true;
         }
         return false;
@@ -82,7 +86,7 @@ final class RunHudEditor extends Screen {
         return super.mouseReleased(e);
     }
     @Override public boolean keyPressed(KeyEvent e){
-        if(e.key()==257 || e.key()==335){save();return true;}
+        if(e.key()==KEY_RETURN || e.key()==KEY_NUMPADENTER){save();return true;}
         return super.keyPressed(e);
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float tick){g.fill(0,0,width,height,0x801B101B);}

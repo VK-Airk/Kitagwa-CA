@@ -4,6 +4,7 @@ param(
     [string]$FabricApiJar,
     [string]$ModMenuJar,
     [switch]$WithoutKuudra,
+    [switch]$WithoutArtwork,
     [ValidateSet('Nucleus','General','Dungeons','Chat','Kuudra')]
     [string[]]$Branches = @('Nucleus','General','Dungeons','Chat','Kuudra'),
     [string]$Destination
@@ -26,12 +27,13 @@ $variant = ($selected -join '-').ToLowerInvariant()
 if ($Destination) {
     $outputJar = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 } elseif ($WithoutKuudra -and $selected.Count -eq 4) {
-    $outputJar = Join-Path $buildDir 'KCA-without-Kuudra-mc26.1.2.jar'
+    $outputJar = Join-Path $buildDir 'KCA-without-Kuudra-mc26.3.jar'
 } elseif ($custom) {
-    $outputJar = Join-Path $buildDir "KCA-$($manifest.version)-$variant-mc26.1.2.jar"
+    $outputJar = Join-Path $buildDir "KCA-$($manifest.version)-$variant-mc26.3.jar"
 } else {
-    $outputJar = Join-Path $buildDir 'KCA-mc26.1.2.jar'
+    $outputJar = Join-Path $buildDir 'KCA-mc26.3.jar'
 }
+if ($WithoutArtwork -and !$Destination) { $outputJar = [IO.Path]::ChangeExtension($outputJar, $null).TrimEnd('.') + '-no-art.jar' }
 if ([IO.Path]::GetExtension($outputJar) -ne '.jar') { throw 'Choose a .jar output file.' }
 $outputDir = [IO.Path]::GetDirectoryName($outputJar)
 if (!(Test-Path -LiteralPath $outputDir -PathType Container) -and $outputDir -ne $buildDir) { throw 'Output folder does not exist.' }
@@ -43,15 +45,17 @@ try {
 foreach ($path in @($buildDir, $depsDir, $classesDir, $testsDir)) {
     New-Item -ItemType Directory -Force -Path $path | Out-Null
 }
+if (-not $MinecraftJar -and (Test-Path (Join-Path $buildDir 'inputs/minecraft-26.3.jar'))) { $MinecraftJar = Join-Path $buildDir 'inputs/minecraft-26.3.jar' }
 if (-not $MinecraftJar) {
-    $MinecraftJar = Get-ChildItem -LiteralPath (Join-Path $OneClientRoot 'metadata/versions') -Recurse -Filter '26.1.2-*.jar' |
+    $MinecraftJar = Get-ChildItem -LiteralPath (Join-Path $OneClientRoot 'metadata/versions') -Recurse -Filter '26.3-*.jar' |
         Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
 }
+if (-not $FabricApiJar) { $FabricApiJar = Get-ChildItem -LiteralPath (Join-Path $buildDir 'inputs') -Filter 'fabric-api-*+26.3.jar' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName }
 if (-not $FabricApiJar) {
-    $FabricApiJar = Get-ChildItem -LiteralPath (Join-Path $OneClientRoot '.minecraft/mods/26.1.2 Fabric') -Filter 'fabric-api-*+26.1.2.jar' |
+    $FabricApiJar = Get-ChildItem -LiteralPath (Join-Path $OneClientRoot 'metadata/packages/mods/modrinth/P7dR8mSH') -Recurse -Filter 'fabric-api-*+26.3.jar' |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
 }
-if (-not $MinecraftJar -or -not $FabricApiJar) { throw 'Minecraft 26.1.2 and Fabric API JARs are required.' }
+if (-not $MinecraftJar -or -not $FabricApiJar) { throw 'Minecraft 26.3 and Fabric API JARs are required.' }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $api = [System.IO.Compression.ZipFile]::OpenRead($FabricApiJar)
 try {
@@ -71,11 +75,12 @@ try {
 $libraries = @(Get-ChildItem -LiteralPath (Join-Path $OneClientRoot 'metadata/libraries') -Recurse -Filter '*.jar' |
     Select-Object -ExpandProperty FullName)
 $apiLibraries = @(Get-ChildItem -LiteralPath $depsDir -Filter '*.jar' | Select-Object -ExpandProperty FullName)
+if (-not $ModMenuJar) { $ModMenuJar = Get-ChildItem -LiteralPath (Join-Path $buildDir 'inputs') -Filter 'modmenu-21*.jar' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName }
 if (-not $ModMenuJar) {
-    $ModMenuJar = Get-ChildItem -LiteralPath (Join-Path $OneClientRoot '.minecraft/mods/26.1.2 Fabric') -Filter 'modmenu-*.jar' |
+    $ModMenuJar = Get-ChildItem -LiteralPath (Join-Path $OneClientRoot 'metadata/packages/mods/modrinth/mOgUt4GM') -Recurse -Filter 'modmenu-21*.jar' |
         Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
 }
-if (-not $ModMenuJar) { throw 'Mod Menu for Minecraft 26.1.2 is required to compile the optional menu integration.' }
+if (-not $ModMenuJar) { throw 'Mod Menu for Minecraft 26.3 is required to compile the optional menu integration.' }
 $classpath = (@($MinecraftJar, $ModMenuJar, (Join-Path $projectRoot 'src/main/resources/META-INF/jars/jlayer-1.0.1.4.jar')) + $libraries + $apiLibraries) -join [IO.Path]::PathSeparator
 $sources = @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'src/main/java') -Recurse -Filter '*.java' |
     Select-Object -ExpandProperty FullName)
@@ -152,6 +157,21 @@ if ($custom) {
     }
     $manifest.name += ' (' + ($selected -join ', ') + ')'
     [IO.File]::WriteAllText((Join-Path $classesDir 'fabric.mod.json'), ($manifest | ConvertTo-Json -Depth 12))
+}
+if ($WithoutArtwork) {
+    $assets = Join-Path $classesDir 'assets'
+    $artDir = Join-Path $assets 'kca/textures'
+    foreach ($image in (Get-ChildItem -LiteralPath $artDir -File)) {
+        if ($image.Name -match '^(marin_.*|uniform_portrait|kuudra|party_chat|logo)\.png(\.mcmeta)?$') {
+            Remove-Item -LiteralPath $image.FullName
+        }
+    }
+    foreach ($icon in @('kca/icon.png','nucleus/icon.png')) {
+        if (Test-Path -LiteralPath (Join-Path $assets $icon)) {
+            Copy-Item -LiteralPath (Join-Path $artDir 'hyperion.png') -Destination (Join-Path $assets $icon) -Force
+        }
+    }
+    [IO.File]::WriteAllText((Join-Path $assets 'kca/no_artwork.txt'), 'No Kitagawa artwork')
 }
 & jar --create --file $pendingJar -C $classesDir .
 if ($LASTEXITCODE -ne 0) { throw 'JAR packaging failed.' }

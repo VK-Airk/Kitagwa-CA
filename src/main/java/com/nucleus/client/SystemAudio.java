@@ -156,14 +156,8 @@ public final class SystemAudio {
 	}
 
 	/** MP3 asset decode via the bundled JLayer decoder. */
-	private static CachedSound decodeMp3(Minecraft client, Identifier file) {
-		var resource = client.getResourceManager().getResource(file).orElse(null);
-		if (resource == null) {
-			failOnce(file, "missing resource");
-			return null;
-		}
-		try (InputStream in = resource.open()) {
-			javazoom.jl.decoder.Bitstream bitstream = new javazoom.jl.decoder.Bitstream(in);
+    private static CachedSound readMp3(InputStream in) throws Exception {
+            javazoom.jl.decoder.Bitstream bitstream = new javazoom.jl.decoder.Bitstream(in);
 			javazoom.jl.decoder.Decoder decoder = new javazoom.jl.decoder.Decoder();
 			java.io.ByteArrayOutputStream pcm = new java.io.ByteArrayOutputStream();
 			int rate = 0;
@@ -189,23 +183,33 @@ public final class SystemAudio {
 				pcm.write(bb.array(), 0, len * 2);
 				bitstream.closeFrame();
 			}
-			if (first) {
-				failOnce(file, "no audio frames");
-				return null;
-			}
-			AudioFormat format = new AudioFormat(rate, 16, channels, true, false);
-			byte[] bytes = pcm.toByteArray();
-			double prePeak = peakFraction(bytes, format);
-			byte[] norm = normalizePcm(bytes, format);
-			synchronized (LOGGED) {
-				if (LOGGED.add(file.toString())) {
-					NucleusMod.LOGGER.info(
-						"SystemAudio decoded {}: mp3 {}Hz {}ch, {} bytes, pre-norm peak {}%",
-						file, rate, channels, bytes.length, Math.round(prePeak * 100));
-				}
-			}
-			return new CachedSound(norm, format);
-		} catch (Exception e) {
+			if(first)throw new java.io.IOException("MP3 has no audio frames");
+            AudioFormat format=new AudioFormat(rate,16,channels,true,false);
+            return new CachedSound(normalizePcm(pcm.toByteArray(),format),format);
+    }
+
+    static void playLocal(java.io.File file,float volume,float pitch)throws Exception {
+        try(InputStream input=new java.io.BufferedInputStream(new java.io.FileInputStream(file))){
+            if(file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".mp3")){
+                playPcm(readMp3(input),volume,pitch);
+            }else{
+                try(JOrbisAudioStream ogg=new JOrbisAudioStream(input)){
+                    AudioFormat format=ogg.getFormat();ByteBuffer data=ogg.readAll();
+                    byte[] pcm=new byte[data.remaining()];data.get(pcm);
+                    playPcm(new CachedSound(normalizePcm(pcm,format),format),volume,pitch);
+                }
+            }
+        }
+    }
+	private static CachedSound decodeMp3(Minecraft client, Identifier file) {
+		var resource = client.getResourceManager().getResource(file).orElse(null);
+		if (resource == null) {
+			failOnce(file, "missing resource");
+			return null;
+		}
+		try (InputStream in = resource.open()) {
+			return readMp3(in);
+        } catch (Exception e) {
 			failOnce(file, "mp3 decode threw: " + e);
 			return null;
 		}

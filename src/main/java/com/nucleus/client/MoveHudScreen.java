@@ -1,5 +1,7 @@
 package com.nucleus.client;
 
+import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -109,7 +111,7 @@ public class MoveHudScreen extends Screen {
 
 	public static void open(Screen parent) {
 		Minecraft client = Minecraft.getInstance();
-		client.schedule(() -> client.setScreen(new MoveHudScreen(parent)));
+		client.schedule(() -> client.gui.setScreen(new MoveHudScreen(parent)));
 	}
 
 	private static float clampScale(float s) {
@@ -219,6 +221,14 @@ public class MoveHudScreen extends Screen {
             new HudSwitch("Display", () -> NucleusMod.CONFIG.terrorStacksEnabled, value -> NucleusMod.CONFIG.terrorStacksEnabled=value)));
 		entries.add(alertEntry());
         }
+        if(dev.purplepad.KcaEdition.GENERAL){
+            var cfg=NucleusMod.CONFIG;
+            String[] example={"Timer  0:05:00","Stopwatch  0:00:00 (paused)"};
+            entries.add(new Entry("Timer & stopwatch",example,new int[]{0xffffd6e3,0xffdeeddc},HudText.ones(2),
+                cfg.clockLeft(width,font.width(example[1])),cfg.clockY,clampScale(cfg.clockScale),
+                e->{cfg.clockX=e.x;cfg.clockY=e.y;cfg.clockScale=e.scale;},
+                new HudSwitch("Show clocks",()->cfg.clockHud,v->cfg.clockHud=v)));
+        }
         if(dev.purplepad.KcaEdition.DUNGEONS)for(boolean timer:new boolean[]{true,false}){
             var hud=new dev.purplepad.DungeonHudPreview(timer,font,width,height);
             var e=new Entry(timer?"Purple Pad Timer":"Secrets and rooms",new String[0],new int[0],new float[0],hud.x,hud.y,hud.scale,v->hud.save(v.x,v.y,v.scale),
@@ -315,7 +325,7 @@ public class MoveHudScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
 		if(super.mouseClicked(event,doubled))return true;
-        if (event.button() == 0) {
+        if (event.button() == MOUSE_BUTTON_LEFT) {
 			Entry hit = entryAt(event.x(), event.y());
 			if (hit != null) {
 				if(selected!=entries.indexOf(hit))select(entries.indexOf(hit));
@@ -345,7 +355,7 @@ public class MoveHudScreen extends Screen {
 
 	@Override
 	public boolean mouseReleased(MouseButtonEvent event) {
-		if (grabbed != null && event.button() == 0) {
+		if (grabbed != null && event.button() == MOUSE_BUTTON_LEFT) {
 			boolean changed=grabbed.dirty;
             grabbed = null;
             if(changed)saveAll();
@@ -415,7 +425,7 @@ public class MoveHudScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		saveAll(); Minecraft.getInstance().setScreen(parent);
+		saveAll(); Minecraft.getInstance().gui.setScreen(parent);
 	}
 
 	@Override

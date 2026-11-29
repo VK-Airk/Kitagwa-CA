@@ -36,7 +36,7 @@ public final class NucleusKeybinds {
 		SET_WAYPOINTS = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping(
 				"key.nucleus.set_waypoints",
-				InputConstants.Type.KEYSYM,
+				InputConstants.Type.KEYBOARD,
 				InputConstants.KEY_G,
 				KCA_CATEGORY
 			)
@@ -44,7 +44,7 @@ public final class NucleusKeybinds {
 		SET_CUSTOM = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping(
 				"key.nucleus.set_custom_waypoint",
-				InputConstants.Type.KEYSYM,
+				InputConstants.Type.KEYBOARD,
 				InputConstants.KEY_H,
 				KCA_CATEGORY
 			)
@@ -52,16 +52,16 @@ public final class NucleusKeybinds {
 		REMOVE_LAST_CUSTOM = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping(
 				"key.nucleus.remove_last_custom",
-				InputConstants.Type.KEYSYM,
+				InputConstants.Type.KEYBOARD,
 				InputConstants.UNKNOWN.getValue(),
 				KCA_CATEGORY
 			)
 		);
-        SKIP_SPLIT=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nucleus.skip_split",InputConstants.Type.KEYSYM,InputConstants.UNKNOWN.getValue(),KCA_CATEGORY));
+        SKIP_SPLIT=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nucleus.skip_split",InputConstants.Type.KEYBOARD,InputConstants.UNKNOWN.getValue(),KCA_CATEGORY));
 		QUICK_SPIN = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping(
 				"key.nucleus.quick_spin",
-				InputConstants.Type.KEYSYM,
+				InputConstants.Type.KEYBOARD,
 				InputConstants.UNKNOWN.getValue(),
 				KCA_CATEGORY
 			)

@@ -7,7 +7,7 @@ import com.nucleus.NucleusMod;
 
 /**
  * Gambling sound packs: which sounds the wheel animation uses for the peg
- * clicks, the power/luck roll ticks and verdicts, and the win screen's
+ * clicks, and the win screen's
  * counting, tier breaks, jingles and lock. One per Crystal
  * Hollows area, unlocked at the same achievement shares as the menu
  * themes (see {@link NucleusTheme}). The generated music (edge stress bed,

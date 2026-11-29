@@ -1,5 +1,11 @@
 package com.nucleus.client;
 
+import static com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE;
+import static com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE;
+import static com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER;
+import static com.mojang.blaze3d.platform.InputConstants.KEY_RETURN;
+import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+
 import java.util.function.IntConsumer;
 
 import net.minecraft.client.Minecraft;
@@ -36,6 +42,43 @@ public class IntSlider extends AbstractSliderButton {
 	/** Accent color (RGB); the config screen sets it to the tab's color. */
 	public int accent = 0x5AA9FF;
 
+    boolean typing(){return entry!=null;}
+    private String entry;
+    private boolean replaceEntry;
+    private void commit() {
+        if(entry!=null) {
+            try {
+                int number=clamp(Integer.parseInt(entry),min,max);
+                value=fracOf(number);onChange.accept(number);updateMessage();
+            } catch(NumberFormatException ignored) {}
+            entry=null;
+        }
+    }
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event,boolean twice){
+        if(active && visible && event.button()==MOUSE_BUTTON_LEFT && isMouseOver(event.x(),event.y()) && event.y()<getY()+11 && event.x()>getX()+getWidth()-48){
+            entry=Integer.toString(current());replaceEntry=true;return true;
+        }
+        commit();
+        return super.mouseClicked(event,twice);
+    }
+    @Override public void setFocused(boolean focus){if(!focus)commit();super.setFocused(focus);}
+    @Override public boolean charTyped(net.minecraft.client.input.CharacterEvent event){
+        if(entry==null)return super.charTyped(event);
+        String next=(replaceEntry?"":entry)+event.codepointAsString();
+        if(next.matches("-?[0-9]{0,8}")){entry=next;replaceEntry=false;}
+        return true;
+    }
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent key){
+        if(entry==null)return super.keyPressed(key);
+        switch(key.key()){
+            case KEY_RETURN,KEY_NUMPADENTER -> commit();
+            case KEY_ESCAPE -> entry=null;
+            case KEY_BACKSPACE -> {entry=replaceEntry || entry.isEmpty()?"":entry.substring(0,entry.length()-1);replaceEntry=false;}
+            default -> {return false;}
+        }
+        return true;
+    }
+    @Override protected void onDrag(net.minecraft.client.input.MouseButtonEvent e,double dx,double dy){if(entry==null)super.onDrag(e,dx,dy);}
 	private float hover;
 	private long lastNanos = System.nanoTime();
 
@@ -107,7 +150,7 @@ public class IntSlider extends AbstractSliderButton {
 		gfx.text(font, label, x1, y1, labelColor, true);
 
 		// Value chip on the right.
-		String val = current() + suffix;
+		String val = entry==null?current()+suffix:entry+"|";
 		int vw = font.width(val);
 		int cx2 = x2;
 		int cx1 = cx2 - vw - 8;

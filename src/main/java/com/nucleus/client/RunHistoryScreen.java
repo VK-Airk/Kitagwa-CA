@@ -1,5 +1,7 @@
 package com.nucleus.client;
 
+import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -43,10 +45,10 @@ public class RunHistoryScreen extends Screen {
     private List<java.util.Map.Entry<String,Long>> pbSplits=List.of();
     private long[] stats;
     private long averageMs;
-    static void tabs(java.util.function.Consumer<NucleusUi.NButton> add,int cx,int available,int selected,java.util.function.IntConsumer change){
+    static void tabs(java.util.function.Consumer<net.minecraft.client.gui.components.Button> add,int cx,int available,int selected,java.util.function.IntConsumer change){
         String[] labels={"Timer","Personal best","Run history"};
         int w=Math.min(120,(available-8)/3),x=cx-(3*w+8)/2;
-        for(int i=0;i<labels.length;i++){int page=i;add.accept(dev.purplepad.KcaTheme.tab(labels[i],x+i*(w+4),49,w,i==selected,NucleusMod.CONFIG.nucleusAccent,()->change.accept(page)));}
+        for(int i=0;i<labels.length;i++){int page=i;add.accept(dev.purplepad.KcaMenu.windowTab(labels[i],x+i*(w+4),49,w,18,NucleusMod.CONFIG.nucleusAccent,i==selected,()->change.accept(page)));}
     }
     private static final int ROW_H = 24;
 	private static final int LIST_SIZE = 25;
@@ -132,11 +134,11 @@ public class RunHistoryScreen extends Screen {
 	// ------------------------------------------------------------ layout
 
 	private int panelX1() {
-		return Math.max(6, this.width / 2 - 200);
+		return Math.max(6, (this.width - 590) / 2);
 	}
 
 	private int panelX2() {
-		return Math.min(this.width - 6, this.width / 2 + 200);
+		return Math.min(this.width - 6, this.width - panelX1());
 	}
 
 	private int viewTop() {
@@ -175,7 +177,7 @@ public class RunHistoryScreen extends Screen {
 		}
 		int cx = this.width / 2;
         tabs(this::addRenderableWidget,cx,panelX2()-panelX1()-8,personalBest?1:2,page->{
-            if(page==0){minecraft.setScreen(parent);return;}
+            if(page==0){minecraft.gui.setScreen(parent);return;}
             personalBest=page==1;selected=-1;scroll=0;rebuildWidgets();
         });
         if (!personalBest && selected < 0) {
@@ -183,14 +185,10 @@ public class RunHistoryScreen extends Screen {
 			int bw = Math.min(120, (panelX2() - panelX1() - 16) / modes.length);
 			int bx = cx - (bw * modes.length + 4 * (modes.length - 1)) / 2;
 			for (Mode m : modes) {
-				NucleusUi.NButton b = NucleusUi.NButton.create(Component.literal(m.label), btn -> {
-					mode = m;
-					selected = -1;
-					scroll = 0;
-					rebuildWidgets();
-				}).pos(bx, height<225?102:143).size(bw, 20).accent(m.accent).icon(new ItemStack(m.icon)).build();
-				b.selected(m == mode);
-				addRenderableWidget(b);
+                addRenderableWidget(dev.purplepad.KcaMenu.windowTab(m.label,bx,height<225?102:143,bw,20,
+                    0xff000000|m.accent,m==mode,()->{
+                        mode=m; selected=-1; scroll=0; rebuildWidgets();
+                    }));
 				bx += bw + 4;
 			}
 			NucleusUi.NToggle apparatus = NucleusUi.NToggle.builder(
@@ -205,7 +203,7 @@ public class RunHistoryScreen extends Screen {
 				"Run cost = Jungle Key + the 6 robot parts.\nTurn on to count a Precursor Apparatus\ninstead of the robot parts in profit stats.\n(Applies to runs without a stored cost.)")));
 			addRenderableWidget(apparatus);
 		}
-		addRenderableWidget(NucleusUi.NButton.create(
+		if(selected >= 0 || !(minecraft.gui.screen() instanceof dev.purplepad.KcaWindow))addRenderableWidget(NucleusUi.NButton.create(
 			Component.literal(selected >= 0 ? "Back to list" : "Back"),
 			btn -> {
 				if (selected >= 0) {
@@ -214,7 +212,7 @@ public class RunHistoryScreen extends Screen {
 					rebuildWidgets();
 				} else {
 					Minecraft client = Minecraft.getInstance();
-					client.setScreen(parent);
+					client.gui.setScreen(parent);
 				}
 			}).pos(panelX2() - 108, this.height - 28).size(100, 20).accent(0xB8B8C8).build());
 	}
@@ -232,7 +230,7 @@ public class RunHistoryScreen extends Screen {
 
 	@Override
 	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubled) {
-		if (event.button() == 0 && !personalBest && selected < 0 && event.y() >= viewTop() && event.y() <= viewBottom()
+		if (event.button() == MOUSE_BUTTON_LEFT && !personalBest && selected < 0 && event.y() >= viewTop() && event.y() <= viewBottom()
 			&& event.x() >= panelX1() && event.x() <= panelX2()) {
 			int idx = (int) ((event.y() - viewTop() + scroll) / ROW_H);
 			if (idx >= 0 && idx < view.size()) {
@@ -257,17 +255,14 @@ public class RunHistoryScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
-		dev.purplepad.KcaTheme.backdrop(gfx,width,height,dev.purplepad.KcaTheme.Branch.NUCLEUS);
-		dev.purplepad.KcaTheme.panel(gfx,panelX1(),46,panelX2()-panelX1(),this.height-78);
+        dev.purplepad.KcaMenu.round(gfx,panelX1(),43,panelX2()-panelX1(),height-76,7,0xff26262e);
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(gfx, mouseX, mouseY, partialTick);
 		int cx = this.width / 2;
-		dev.purplepad.KcaTheme.heading(gfx,font,"KCA",cx,6,2);
-        String page=personalBest?"Personal best":selected<0?"Run history":"Run history / Splits";
-        gfx.centeredText(font,"Nucleus / Speedruns / "+page,cx,30,NucleusMod.CONFIG.nucleusAccent);
+        heading(gfx,font,panelX1(),selected>=0 && !personalBest?"Run details":"Speedruns");
         if(personalBest || selected<0) drawRecordBanner(gfx);
         if(personalBest){drawPersonalBest(gfx);return;}
 		if (selected >= 0 && selected < view.size()) {
@@ -321,9 +316,8 @@ public class RunHistoryScreen extends Screen {
 		int tw = (x2 - x1 - gap * (tiles.length - 1)) / tiles.length;
 		for (int i = 0; i < tiles.length; i++) {
 			int tx = x1 + i * (tw + gap);
-			int accent = i == timeTile ? 0x5AA9FF : 0xFFD34A;
-			gfx.fillGradient(tx, 104, tx + tw, 135, 0xCB2A2028, 0xCC17121A);
-			gfx.fill(tx, 104, tx + tw, 105, 0xFF000000 | accent);
+			dev.purplepad.KcaMenu.round(gfx,tx,104,tw,31,5,0xff303039);
+			
 			float ls = Math.min(1f, (tw - 4) / (float) Math.max(1, this.font.width(tiles[i][0])));
 			var lp = gfx.pose();
 			lp.pushMatrix();
@@ -349,9 +343,19 @@ public class RunHistoryScreen extends Screen {
 
 	}
 
+    static void heading(GuiGraphicsExtractor g,net.minecraft.client.gui.Font font,int left,String title){
+        g.text(font,"Nucleus",left+8,5,0xffbaabb6,false);
+        var pose=g.pose();
+        pose.pushMatrix();
+        pose.translate(left+8,18);
+        pose.scale(1.6f,1.6f);
+        g.text(font,title,0,0,0xfff7eff4,false);
+        pose.popMatrix();
+    }
+
     private void drawRecordBanner(GuiGraphicsExtractor g){
         int x=panelX1()+8,right=panelX2()-8;
-        g.fill(x,73,right,100,0xFF30202B);g.fill(x,73,x+2,100,ROSE);
+        dev.purplepad.KcaMenu.round(g,x,73,right-x,27,6,0xff39303c);
         g.blit(TROPHY,x+6,77,x+25,96,0,1,0,1);
         g.text(font,"Personal best",x+30,82,ROSE,true);
         long pb=NucleusMod.SPEEDRUN.bestTotalMs;
@@ -378,11 +382,7 @@ public class RunHistoryScreen extends Screen {
 		int y2 = y + ROW_H - 3;
 		Long p = profit(r);
 		int accent = p == null ? 0x8888AA : p >= 0 ? GREEN : RED;
-		gfx.fillGradient(x1, y, x2, y2, hover ? 0xE0303048 : 0xC0202030, hover ? 0xE01A1A2A : 0xC0121220);
-		gfx.fill(x1, y, x1 + 2, y2, 0xFF000000 | accent);
-		if (hover) {
-			gfx.fill(x1, y, x2, y + 1, 0x80000000 | accent);
-		}
+        dev.purplepad.KcaMenu.round(gfx,x1,y,x2-x1,y2-y,4,hover?0xff3b3642:0xff2d2c35);
 		int ty = y + (ROW_H - 3 - 8) / 2;
 		if(r.totalMs>=0 && r.totalMs==NucleusMod.SPEEDRUN.bestTotalMs){
             gfx.blit(TROPHY,x1+6,ty-3,x1+20,ty+11,0,1,0,1);
@@ -473,7 +473,7 @@ public class RunHistoryScreen extends Screen {
 		}
 	}
 
-	@Override public void onClose(){if(selected>=0){selected=-1;scroll=0;rebuildWidgets();}else minecraft.setScreen(parent);}
+	@Override public void onClose(){if(selected>=0){selected=-1;scroll=0;rebuildWidgets();}else minecraft.gui.setScreen(parent);}
 
 	@Override
 	public boolean isPauseScreen() {

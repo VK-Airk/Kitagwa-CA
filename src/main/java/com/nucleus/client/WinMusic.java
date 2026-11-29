@@ -89,8 +89,9 @@ public final class WinMusic {
 		if (riser) {
 			b.add(new Synth.Riser(rnd.nextLong(), 0.75 / sp), -750.0, 0.28);
 		}
-		// The reveal.
-		if (lose) {
+		// Keep the real outcome under wraps until the last chip falls.
+        boolean earlyLoss = lose && JackpotAnimation.reveal==com.nucleus.NucleusConfig.Reveal.Classic;
+		if (earlyLoss) {
 			b.add(new Synth.Thunk(rnd.nextLong()), 0, 0.8);
 			b.add(new Synth.Pad(chordHz(baseKey - 12, new int[] { 0, 3, 7, 10 }), (land + 800) / 1000.0 / sp, 0.4, 1.0, 900),
 				0, 0.35);
@@ -103,7 +104,7 @@ public final class WinMusic {
 		// The count.
 		double sectionStart = REVEAL_RM;
 		int level = 0;
-		for (int k = 0; k < n; k++) {
+		for (int k = 0; land > 0 && k < n; k++) {
 			double segS = segStart[k];
 			double segE = segEnd[k];
 			double crawlAt = segS + (segE - segS) * crawlFrac[k];
@@ -115,7 +116,7 @@ public final class WinMusic {
 			double sectionEnd = isBreak ? segE : land;
 			if (k == n - 1 || isBreak) {
 				int key = baseKey + Math.min(10, 2 * level);
-				if (lose) {
+				if (earlyLoss) {
 					b.loseCount(sectionStart, sectionEnd, key - 12);
 				} else {
 					b.groove(sectionStart, sectionEnd, crawlAt, key, level, tiers);

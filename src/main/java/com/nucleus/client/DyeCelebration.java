@@ -71,7 +71,7 @@ public final class DyeCelebration {
 		if (textureHash == null || !textureHash.matches("[0-9a-f]{64}")) {
 			NucleusMod.LOGGER.warn("Bad head texture hash '{}' for '{}', dye fallback in use",
 				textureHash, displayName);
-			return new ItemStack(Items.CYAN_DYE);
+			return new ItemStack(Items.DYE.pick(net.minecraft.world.item.DyeColor.CYAN));
 		}
 		try {
 			String json = "{\"textures\":{\"SKIN\":{\"url\":\"http://textures.minecraft.net/texture/"
@@ -97,7 +97,7 @@ public final class DyeCelebration {
 			stack.set(DataComponents.CUSTOM_NAME, Component.literal(displayName));
 			return stack;
 		} catch (Exception ignored) {
-			return new ItemStack(Items.CYAN_DYE);
+			return new ItemStack(Items.DYE.pick(net.minecraft.world.item.DyeColor.CYAN));
 		}
 	}
 
@@ -172,7 +172,7 @@ public final class DyeCelebration {
 			if (client.gameRenderer == null) {
 				return;
 			}
-			client.gameRenderer.displayItemActivation(fakeDye().copy());
+			if(client.player!=null)client.player.displayItemActivation(fakeDye().copy());
 			NucleusMod.LOGGER.info("Dye popup submitted (item={})", fakeDye().getItem());
 		} catch (Exception e) {
 			NucleusMod.LOGGER.warn("Dye popup failed: {}", e.toString());

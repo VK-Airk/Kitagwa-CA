@@ -19,7 +19,7 @@ import com.nucleus.NucleusMod;
  * Objective-complete sounds for Nucleus runs. Mode 0 = never, 1 = splits
  * only, 2 = every tracked objective (Yolkar stench, crystal pickups,
  * apparatus, keeper tools, door key, Bal kill, placements, Divan chests).
- * Either a Minecraft sound id or a custom .wav file from disk.
+ * Either a Minecraft sound id or a custom WAV, MP3 or Ogg Vorbis file from disk.
  *
  * <p>Both paths play straight to the OS mixer, so Minecraft's own volume
  * sliders can't mute or quieten them — loudness comes only from the mod's
@@ -184,7 +184,7 @@ public final class ObjectiveSounds {
 		if (volume <= 0f && !force) {
 			return;
 		}
-		if (NucleusMod.CONFIG.customSoundEnabled && playFile(volume, pitch)) {
+		if (NucleusMod.CONFIG.customSoundEnabled && playFile(NucleusMod.CONFIG.customSoundPath,volume, pitch)) {
 			return;
 		}
 		playVanilla(client, Math.max(0.01f, volume), pitch);
@@ -239,23 +239,27 @@ public final class ObjectiveSounds {
 		}
 	}
 
-	/** Custom .wav from disk (OS mixer, background thread, same 0-200% curve). */
-	private static boolean playFile(float volume, float pitch) {
+	/** Custom audio from disk (OS mixer, background thread, same 0-200% curve). */
+	static boolean playFile(String path,float volume, float pitch) {
 		if (volume <= 0.001f) {
 			return true;
 		}
-		String path = NucleusMod.CONFIG.customSoundPath;
 		if (path == null || path.isBlank()) {
 			return false;
 		}
 		File file = new File(path.trim());
-		if (!file.isFile() || !file.getName().toLowerCase().endsWith(".wav")) {
+		String name=file.getName().toLowerCase(java.util.Locale.ROOT);
+        if (!file.isFile() || !(name.endsWith(".wav") || name.endsWith(".ogg") || name.endsWith(".mp3"))) {
 			return false;
 		}
 		final float vol = volume;
 		final float pit = pitch;
 		Thread thread = new Thread(() -> {
-			try (AudioInputStream stream = AudioSystem.getAudioInputStream(file)) {
+			if(!name.endsWith(".wav")){
+                try{SystemAudio.playLocal(file,vol,pit);}catch(Exception ex){NucleusMod.LOGGER.warn("Could not play {}",file.getName(),ex);}
+                return;
+            }
+            try (AudioInputStream stream = AudioSystem.getAudioInputStream(file)) {
 				javax.sound.sampled.AudioFormat format = stream.getFormat();
 				byte[] raw = stream.readAllBytes();
 				byte[] pcm = SystemAudio.scalePcm(
@@ -283,26 +287,11 @@ public final class ObjectiveSounds {
 		return true;
 	}
 
-	/** Opens a native file picker rooted at the Desktop (.wav only). */
+	/** Opens a native file picker for local sound files. */
 	public static String browseWav() {
-		try {
-			java.awt.FileDialog dialog = new java.awt.FileDialog(
-				(java.awt.Frame) null, "Choose objective sound (.wav)", java.awt.FileDialog.LOAD);
-			File desktop = new File(System.getProperty("user.home"), "Desktop");
-			if (desktop.isDirectory()) {
-				dialog.setDirectory(desktop.getAbsolutePath());
-			}
-			dialog.setFile("*.wav");
-			dialog.setVisible(true);
-			String dir = dialog.getDirectory();
-			String name = dialog.getFile();
-			if (dir == null || name == null) {
-				return null;
-			}
-			return new File(dir, name).getAbsolutePath();
-		} catch (Exception e) {
-			NucleusMod.LOGGER.warn("Sound browser failed: {}", e.getMessage());
-			return null;
-		}
-	}
+        try (var memory=org.lwjgl.system.MemoryStack.stackPush()) {
+            return org.lwjgl.util.tinyfd.TinyFileDialogs.tinyfd_openFileDialog("Choose a sound", "",
+                memory.pointers(memory.UTF8("*.wav"),memory.UTF8("*.ogg"),memory.UTF8("*.mp3")), "WAV, MP3 or Ogg Vorbis", false);
+        }
+    }
 }

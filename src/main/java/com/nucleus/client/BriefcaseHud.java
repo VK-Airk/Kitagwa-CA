@@ -1,6 +1,5 @@
 package com.nucleus.client;
 
-import com.nucleus.NucleusConfig;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -13,7 +12,10 @@ import net.minecraft.resources.Identifier;
 
 /** Two banks of three reels share one hinged lid. The matched item releases both catches. */
 final class BriefcaseHud {
-    private static final float[] STOPS={.34f,.52f,.73f,.43f,.62f,.82f};
+    static final int SPIN_MS=11200;
+    // Increasing gaps between clicks, followed by a beat to read the full payline.
+    private static final int[] STOPS_MS={500,1360,2750,4700,7300,9900};
+    private static final int[] MISS_INDEX=new int[STOPS_MS.length];
     private static final Identifier[][] STRIPS=new Identifier[6][JackpotAnimation.DropType.values().length];
     private static final TextureAtlasSprite[][] ATLAS_STRIPS=new TextureAtlasSprite[STRIPS.length][STRIPS[0].length];
     private static final Identifier LEATHER=Identifier.withDefaultNamespace("textures/block/brown_terracotta.png");
@@ -27,9 +29,13 @@ final class BriefcaseHud {
         others.remove(reward);
         Identifier winner=JackpotHud.dropIcon(reward,gem);
         var atlas=Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS);
+        boolean tease=com.nucleus.NucleusMod.CONFIG.nearMiss;
+        var bait=JackpotAnimation.bait(reward);
         for(int bank=0;bank<STRIPS.length;bank++){
             var reel=STRIPS[bank];
             Collections.shuffle(others);
+            // The final reel always shows the earned item. A loss can never produce six matches.
+            MISS_INDEX[bank]=bank==5?0:tease?1+others.indexOf(bait):1+bank%others.size();
             reel[0]=winner;
             for(int i=1;i<reel.length;i++)reel[i]=JackpotHud.dropIcon(others.get(i-1),gem);
             for(int i=0;i<reel.length;i++){
@@ -41,12 +47,13 @@ final class BriefcaseHud {
             }
         }
     }
+    static double duration(){return SPIN_MS*100.0/Math.clamp(com.nucleus.NucleusMod.CONFIG.caseSpeed,50,200);}
     static int locks(float p){
         int count=0;
-        for(float stop:STOPS) if(p>=stop) count++;
+        while(count<STOPS_MS.length && p>=STOPS_MS[count]/(float)SPIN_MS)count++;
         return count;
     }
-    static final float RELEASE=.89f;
+    static final float RELEASE=.905f;
     private static final Identifier MAT=Identifier.fromNamespaceAndPath("kca","textures/casino_mat.png");
     static void backdrop(GuiGraphicsExtractor g,int w,int h){
         float ratio=(float)w/h,source=509f/360f;
@@ -66,10 +73,9 @@ final class BriefcaseHud {
         }
     }
     static void draw(GuiGraphicsExtractor g,int w,int h,float p,boolean ending){
-        boolean paired=JackpotAnimation.game==NucleusConfig.Game.Briefcase;
-        float spin=ending?(paired?1:Math.min(1,p/.25f)):p;
-        float open=ending?ease((p-(paired?.035f:.24f))/.29f)
-            :JackpotAnimation.ending==NucleusConfig.Ending.Briefcase?0:ease((p-RELEASE)/.105f);
+        float spin=ending?1:p;
+        boolean failed=JackpotAnimation.isLoss() && locks(spin)==STRIPS.length;
+        float open=failed?0:ease((spin-RELEASE)/(1-RELEASE));
         if(!ending)backdrop(g,w,h);
         final int depth=86;
         float angle=open*2.58f;
@@ -117,8 +123,8 @@ final class BriefcaseHud {
                     for(int i=0;i<3;i++)reel(g,i*35,0,bank*3+i,spin);
                     pose.popMatrix();
                 }
-                int lift=Math.round(ease((spin-RELEASE)/.07f)*5);
-                panel(g,-7,36-lift,14,22,INK);panel(g,-5,37-lift,10,16,GOLD);
+                int lift=failed?0:Math.round(ease((spin-RELEASE)/.07f)*5);
+                panel(g,-7,36-lift,14,22,INK);panel(g,-5,37-lift,10,16,failed?0xFFCE625C:GOLD);
                 g.fill(-1,41-lift,1,47-lift,INK);
                 for(int side:SIDES){
                     int x=side<0?-74:61;
@@ -151,8 +157,11 @@ final class BriefcaseHud {
     }
     private static void reel(GuiGraphicsExtractor g,int x,int y,int reel,float spin){
         var icons=STRIPS[reel];
-        float progress=Math.min(1,spin/STOPS[reel]);
-        float distance=(1-progress)*(1-progress)*(10+reel*3);
+        float stop=STOPS_MS[reel]/(float)SPIN_MS;
+        float progress=Math.min(1,spin/stop);
+        float remaining=1-progress;
+        int target=JackpotAnimation.isLoss()?MISS_INDEX[reel]:0;
+        float distance=target+remaining*2.5f+remaining*remaining*(3+STOPS_MS[reel]/240f);
         int whole=(int)distance;
         float fraction=distance-whole;
         g.fill(x,y,x+31,y+34,INK);
@@ -166,7 +175,8 @@ final class BriefcaseHud {
         }
         g.fillGradient(x+1,y+1,x+30,y+8,0x990F1920,0x00121921);
         g.fillGradient(x+1,y+26,x+30,y+33,0x00121921,0xAA26202A);
-        int line=spin>=STOPS[reel]?0xFFF9D587:0xFF954D50;
+        boolean lost=JackpotAnimation.isLoss() && locks(spin)==STRIPS.length;
+        int line=lost?0xFFEA645B:spin>=stop?0xFFF9D587:0xFF954D50;
         g.fill(x,y+16,x+4,y+18,line);g.fill(x+27,y+16,x+31,y+18,line);
     }
 }

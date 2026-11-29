@@ -19,8 +19,6 @@ import com.nucleus.NucleusMod;
  * Casino jackpot sequence with a predetermined outcome (the detected drop):
  * <ol>
  * <li>INTRO — "WHEEL FEATURE!" card.</li>
- * <li>POWER — spin-power gamble (hidden 0-100 roll, shown tier).</li>
- * <li>LUCK — luck gamble (hidden rarity-weighted 0-100, shown tier).</li>
  * <li>WHEEL — a segmented wheel (Claw / Alloy / Jaderald / Fragment /
  * Mixture / Flawless / Jade) spins fast, then eases out over ~12s and
  * lands inside the outcome segment. Peg clicks slow down with the wheel
@@ -29,7 +27,7 @@ import com.nucleus.NucleusMod;
  * <li>MAXWIN — white flash, the 3D item pop, and a coin counter rolling up
  * to the drop's live price (see {@link WinRollup}).</li>
  * </ol>
- * Speed scales every phase. Durations: intro 1.6s, power/luck 2.7s each,
+ * Speed scales every phase. Durations: opening title,
  * wheel 7s (weak) to 15s (hypersonic) plus a 0.9s edge hold, maxwin ~5s
  * (sub-500k) up to ~12s (billion-coin drops).
  */
@@ -274,7 +272,7 @@ public final class JackpotAnimation {
 	}
 
 	public enum Stage {
-		INTRO, POWER, LUCK, WHEEL, VAULT_EJECT, CRYSTAL_OPEN, MAXWIN
+		INTRO, WHEEL, VAULT_EJECT, CRYSTAL_OPEN, CASE_SPIN, MAXWIN
 	}
 
 	public static final class Coin {
@@ -287,22 +285,17 @@ public final class JackpotAnimation {
 	}
 
 	private static final long INTRO_MS = 1600L;
-	private static final long POWER_MS = 2700L;
-	private static final long LUCK_MS = 2700L;
 	/** Weak spins run short, hypersonic runs long (7s to 15s pre-speed). */
 	private static final long WHEEL_BASE_MS = 7000L;
 	private static final long WHEEL_POWER_MS = 80L;
 	static final int MAX_COINS = 400;
 	/** Mini-gamble lock point: numbers freeze this far through the stage. */
-	private static final float MINI_LOCK_AT = 0.55f;
 	/** Wheel speed (rpm at 100% wheel speed) where the rim catches fire / burns at full blast. */
 	private static final double FIRE_RPM_MIN = 100.0;
 	private static final double FIRE_RPM_MAX = 125.0;
 	/** Wheel speed (rpm at 100% wheel speed) where motion blur fades in / reaches full smear. */
 	private static final double BLUR_RPM_MIN = 60.0;
 	private static final double BLUR_RPM_MAX = 100.0;
-	/** Luck roll where the rare slices start to sparkle. */
-	private static final int SPARKLE_LUCK_MIN = 60;
 	/** Edge runs: stress kicks in with this many degrees left to travel. */
 	private static final double STRESS_DEG = 90.0;
 	/** Intro lettering: first letter lands here, then one every step (intro ms, pre-speed). */
@@ -361,18 +354,10 @@ public final class JackpotAnimation {
 	private static DropType type = DropType.DIVANS_ALLOY;
 	private static long seqStart = 0L;
 	private static long introEnd = 0L;
-	private static long powerEnd = 0L;
-	private static long luckEnd = 0L;
 	private static long wheelEnd = 0L;
 	private static long seqEnd = 0L;
 	/** Hidden 0-100 spin-power roll (uniform). Drives wheel revolutions. */
 	private static int powerRoll = 50;
-	/** Hidden 0-100 luck roll (rarity-weighted). Boosts the win shower. */
-	private static int luckRoll = 50;
-	private static double luckMult = 1.0;
-	private static boolean powerDinged = false;
-	private static boolean luckDinged = false;
-	private static long nextMiniAt = 0L;
 	private static double wheelStartAngle = 0;
 	private static double wheelTotal = 0;
 	/** The wheel stops here; edge runs then hold still until {@link #wheelEnd}. */
@@ -411,7 +396,8 @@ public final class JackpotAnimation {
 	private static int landedSlice = -1;
 	private static Stage lastStage = null;
 	private static int vaultSounds;
-    private static long crystalOpeningMs;
+    private static long crystalOpeningMs, caseSpinMs;
+    private static int caseLocks;
     private static long ejectDuration;
     private static int ejectionSounds,finaleLocks;
     private static boolean hatchOpened,crystalGateOpened;
@@ -446,7 +432,7 @@ public final class JackpotAnimation {
             ejectionSounds=count;
             playJackpot(client,SoundEvents.VAULT_EJECT_ITEM,.53f,1f);
         }
-        if(crystalOpeningMs==0 && !rewardShown && VaultHud.finalFlight(progress)>0){
+        if(crystalOpeningMs==0 && caseSpinMs==0 && !rewardShown && VaultHud.finalFlight(progress)>0){
             rewardShown=true;
             fireTotem(type());
         }
@@ -466,13 +452,67 @@ public final class JackpotAnimation {
         playJackpot(client,SoundEvents.TRIPWIRE_CLICK_ON,.95f,.76f);
         playJackpot(client,SoundEvents.IRON_TRAPDOOR_OPEN,.58f,1.42f);
     }
+    private static void caseCues(Minecraft client,float spin){
+        int locks=BriefcaseHud.locks(spin);
+        if(locks>caseLocks){
+            caseLocks=locks;
+            if(locks==6 && isLoss()) playJackpot(client,SoundEvents.IRON_TRAPDOOR_CLOSE,.68f,.67f);
+            else playJackpot(client,NucleusSoundPack.current().lock(),.50f,.88f+.11f*locks);
+        }
+        if(spin>=BriefcaseHud.RELEASE && !isLoss())unlatchCase(client);
+    }
 	static com.nucleus.NucleusConfig.Game game=com.nucleus.NucleusConfig.Game.Wheel;
 	static com.nucleus.NucleusConfig.Ending ending=com.nucleus.NucleusConfig.Ending.Classic;
 	private static float finaleSpeed=1f;
+    static com.nucleus.NucleusConfig.Reveal reveal=com.nucleus.NucleusConfig.Reveal.Classic;
+
+    static boolean hasSlots() {
+        return game==com.nucleus.NucleusConfig.Game.Briefcase || ending==com.nucleus.NucleusConfig.Ending.Briefcase;
+    }
+    static boolean uncover(){return reveal==com.nucleus.NucleusConfig.Reveal.Uncover;}
 	private static boolean rewardShown;
     private static net.minecraft.resources.Identifier rewardSprite;
     private static boolean rewardFromHatch;
     private static ItemPopup rewardModel;
+
+    private static final java.util.EnumMap<DropType,ItemPopup> previews=new java.util.EnumMap<>(DropType.class);
+    private static final java.util.EnumSet<DropType> flatPreviews=java.util.EnumSet.noneOf(DropType.class);
+    private static final java.util.EnumMap<DropType,net.minecraft.resources.Identifier> previewSprites=new java.util.EnumMap<>(DropType.class);
+    static DropType decoy;
+
+    static DropType bait(DropType actual) {
+        var rng=ThreadLocalRandom.current();
+        if(actual!=DropType.DIVANS_ALLOY && rng.nextInt(12)==0)return DropType.DIVANS_ALLOY;
+        DropType[] candidates={DropType.QUICK_CLAW,DropType.JADERALD,DropType.GEMSTONE_MIXTURE,DropType.PRECIOUS_PEARL};
+        int i=rng.nextInt(candidates.length);
+        return candidates[i]==actual?candidates[(i+1)%candidates.length]:candidates[i];
+    }
+
+    private static float faceYaw(DropType type) {
+        return switch(type) {
+            case QUICK_CLAW -> 160f;
+            case DIVANS_ALLOY -> 180f;
+            default -> 0f;
+        };
+    }
+
+    static void drawFace(net.minecraft.client.gui.GuiGraphicsExtractor g,DropType face,int x,int y,int half) {
+        if(face==DropType.JADE_DYE && CrystalVaultHud.dyeEnding()){
+            double age=CrystalVaultHud.dyeAge(rollupTimeNow());
+            if(age>=0)half=Math.round(half*CrystalVaultHud.dyeSize(age));
+        }
+        if(half<1)return;
+        if(rewardModel!=null && !flatPreviews.contains(face)){
+            try {
+                var model=face==type()?rewardModel:previews.computeIfAbsent(face,
+                    f->new ItemPopup(f.stack(),faceYaw(f),.5f,wheelEnd,Math.max(1,seqEnd-wheelEnd)));
+                model.draw(g,x,y,half*2,0,System.currentTimeMillis());
+                return;
+            } catch(RuntimeException error){flatPreviews.add(face);}
+        }
+        var sprite=previewSprites.computeIfAbsent(face,f->JackpotHud.dropIcon(f,flawlessGem));
+        g.blit(sprite,x-half,y-half,x+half,y+half,0,1,0,1);
+    }
 
     static void drawReward(net.minecraft.client.gui.GuiGraphicsExtractor gfx, int width, int height, boolean ejecting) {
         if (!rewardShown || rewardSprite == null) return;
@@ -489,9 +529,9 @@ public final class JackpotAnimation {
             spinBlend = blend;
             float flight = ejecting ? VaultHud.finalFlight(stageProgress(Stage.VAULT_EJECT)) : 1f;
             float unit = VaultHud.scale(width, height);
-            float hatchY = height * .61f - 77.5f * unit;
+            float hatchY = VaultHud.centerY(height) - 77.5f * unit;
             float rise = Math.min(hatchY * .80f, 32f * unit) * (2.35f * flight - 1.6f * flight * flight);
-            x = Mth.lerp(blend, x + (9f + 10f * flight) * unit, x);
+            x = Mth.lerp(blend, VaultHud.centerX(width) + (9f + 10f * flight) * unit, x);
             y = Mth.lerp(blend, hatchY - rise, y);
             size = Mth.lerp(blend, Math.min(height * .12f, (hatchY - rise) * 1.2f)
                 * (.45f + .55f * flight) * Math.min(1f, flight * 7f), size);
@@ -499,8 +539,22 @@ public final class JackpotAnimation {
         if (!ejecting) size *= Math.clamp(maxwinRemainingMs(now) / 220f, 0f, 1f);
         int half = Math.round(size * .5f);
         if (half < 1) return;
+        if (reveal != com.nucleus.NucleusConfig.Reveal.Classic
+                && (ejecting || rollupTime(now)<WinRollup.landAt() + (WinRollup.stoneReveal() ? TierReveal.FALL_MS : 0))) {
+            TierReveal.draw(gfx,Math.round(x),Math.round(y),half,ejecting?0:rollupTime(now));
+            return;
+        }
+        if(!ejecting && CrystalVaultHud.dyeEnding()){
+            size*=CrystalVaultHud.dyeSize(CrystalVaultHud.dyeAge(rollupTime(now)));
+            half=Math.round(size*.5f);
+            if(half<1)return;
+        }
         if (rewardModel != null) {
             try {
+                if(reveal != com.nucleus.NucleusConfig.Reveal.Classic) {
+                    double settled=WinRollup.landAt()+(WinRollup.stoneReveal()?TierReveal.FALL_MS:0);
+                    spinBlend *= (float)Math.clamp((rollupTime(now)-settled)/900,0,1);
+                }
                 rewardModel.draw(gfx, x, y, size, spinBlend, now);
                 return;
             } catch (RuntimeException e) {
@@ -520,6 +574,7 @@ public final class JackpotAnimation {
     }
 
     static void rewardRenderFailed(ItemPopup source, RuntimeException error) {
+        previews.forEach((face,model)->{if(model==source)flatPreviews.add(face);});
         if (rewardModel == source) {
             NucleusMod.LOGGER.warn("Could not render {}. Using its bundled drop texture.", type(), error);
             rewardModel = null;
@@ -554,7 +609,7 @@ public final class JackpotAnimation {
 		return s;
 	}
 
-	/** First part: feature text, spin-power and luck stages. */
+	/** First part: opening title. */
 	private static float speedEarly() {
 		return clampSpeed(NucleusMod.CONFIG.jackpotSpeedEarlyPct)*(game==com.nucleus.NucleusConfig.Game.Wheel?1f:2f);
 	}
@@ -597,25 +652,11 @@ public final class JackpotAnimation {
 		active = true;
 		previewRun = preview;
 		seqStart = now;
+        reveal=NucleusMod.CONFIG.rewardReveal;
 
-		// Spin-power mini gamble: uniform 0-100, hidden number, shown tier.
+
+		// Vary wheel duration between spins.
 		powerRoll = ThreadLocalRandom.current().nextInt(101);
-		// Luck mini gamble: rare drops lean above 50, cheap drops (besides
-		// jaderald) lean below — a flat 20% nudge each way.
-		int luck = ThreadLocalRandom.current().nextInt(101);
-		boolean rare = t == DropType.QUICK_CLAW || t == DropType.JADE_DYE || t == DropType.DIVANS_ALLOY;
-		boolean cheap = t == DropType.DIVAN_FRAGMENT || t == DropType.GEMSTONE_MIXTURE
-			|| t == DropType.FLAWLESS_GEMSTONE;
-		if (rare && luck <= 50 && ThreadLocalRandom.current().nextDouble() < 0.2) {
-			luck = 51 + ThreadLocalRandom.current().nextInt(50);
-		} else if (cheap && luck > 50 && ThreadLocalRandom.current().nextDouble() < 0.2) {
-			luck = ThreadLocalRandom.current().nextInt(50);
-		}
-		luckRoll = luck;
-		luckMult = 0.6 + (luckRoll / 100.0) * 0.9;
-		powerDinged = false;
-		luckDinged = false;
-		nextMiniAt = now;
 
 		game=NucleusMod.CONFIG.resolveGame(t.name());
 		float sEarly=speedEarly();
@@ -627,6 +668,16 @@ public final class JackpotAnimation {
             case Briefcase -> com.nucleus.NucleusConfig.Ending.Briefcase;
             default -> throw new IllegalStateException("Unresolved game "+game);
 		};
+        if(hasSlots()) reveal=com.nucleus.NucleusConfig.Reveal.Classic;
+        if(reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot) LootLadder.prepare(now);
+        previewSprites.clear();
+        previews.clear();
+        flatPreviews.clear();
+        decoy=NucleusMod.CONFIG.nearMiss?bait(t):t;
+        DropType openingDrop=uncover()?decoy:t;
+        boolean caseEndingOnly=ending==com.nucleus.NucleusConfig.Ending.Briefcase && game!=com.nucleus.NucleusConfig.Game.Briefcase;
+        caseSpinMs=caseEndingOnly?(long)(BriefcaseHud.duration()/sWheel):0;
+        caseLocks=0;
 		rewardShown=false;
         rewardSprite=null;
         crystalOpeningMs=ending==com.nucleus.NucleusConfig.Ending.CrystalVault
@@ -637,30 +688,27 @@ public final class JackpotAnimation {
         hatchOpened=false;
         crystalGateOpened=false;
         if(game==com.nucleus.NucleusConfig.Game.Vault || ending==com.nucleus.NucleusConfig.Ending.Vault){
-            VaultHud.prepare(t,flawlessGem,seqStart);
+            VaultHud.prepare(openingDrop,flawlessGem,seqStart);
             ejectDuration=(long)(1850/sWheel);
         }
-        if(game==com.nucleus.NucleusConfig.Game.Briefcase || ending==com.nucleus.NucleusConfig.Ending.Briefcase)
-            BriefcaseHud.prepare(t,flawlessGem);
+        if(hasSlots())
+            BriefcaseHud.prepare(openingDrop,flawlessGem);
 		vaultSounds=0;
         caseUnlatched=false;
 		introEnd = now + (NucleusMod.CONFIG.wheelOpening ? (long) (INTRO_MS / sEarly) : 0L);
-		boolean showRolls=NucleusMod.CONFIG.wheelOpening && NucleusMod.CONFIG.wheelRollScreens;
-		powerEnd = introEnd;
-		luckEnd = powerEnd + (showRolls ? (long) (LUCK_MS / sEarly) : 0L);
-		wheelMotionEnd = luckEnd + (long) ((WHEEL_BASE_MS + powerRoll * WHEEL_POWER_MS) / sWheel);
+		wheelMotionEnd = introEnd + (long) ((WHEEL_BASE_MS + powerRoll * WHEEL_POWER_MS) / sWheel);
 		if(game!=com.nucleus.NucleusConfig.Game.Wheel){
             boolean vault=game==com.nucleus.NucleusConfig.Game.CrystalVault || game==com.nucleus.NucleusConfig.Game.Vault;
-            wheelMotionEnd=luckEnd+(long)((vault?4200:3000)/sWheel);
+            wheelMotionEnd=introEnd+(long)((vault?4200:BriefcaseHud.duration())/sWheel);
         }
 
 		edgeRun = false;
 		finale = null;
 		landedSlice = -1;
-		if (game == com.nucleus.NucleusConfig.Game.Wheel) planWheelLanding(t, sWheel);
+		if (game == com.nucleus.NucleusConfig.Game.Wheel) planWheelLanding(openingDrop, sWheel);
 		Synth.jackpotVolume = JackpotAnimation::synthVolume;
 		SynthMixer.prepare();
-		wheelEnd = (edgeRun ? (long) Math.ceil(finale.wheelEnd) : wheelMotionEnd) + ejectDuration + crystalOpeningMs;
+		wheelEnd = (edgeRun ? (long) Math.ceil(finale.wheelEnd) : wheelMotionEnd) + ejectDuration + crystalOpeningMs + caseSpinMs;
 
 		EdgeStress.stop();
 		WinMusic.stop();
@@ -668,7 +716,7 @@ public final class JackpotAnimation {
 		if (edgeRun) {
 			// Stress starts with STRESS_DEG left to travel (inverse of the
 			// ease), kept between ~2s and ~6.5s so it always reads as a sweat.
-			long dur = Math.max(1L, wheelMotionEnd - luckEnd);
+			long dur = Math.max(1L, wheelMotionEnd - introEnd);
 			double uS = Math.pow(Math.min(1.0, STRESS_DEG / Math.max(1.0, wheelTotal)), 1.0 / wheelEase);
 			long len = Math.max(2200L, Math.min(6500L, (long) (uS * dur)));
 			len = Math.min(len, (long) (dur * 0.6));
@@ -735,7 +783,7 @@ public final class JackpotAnimation {
 			}
 		}
 		double targetRead;
-		boolean wantEdge = (!stayOpts.isEmpty() || !flipOpts.isEmpty()) && rnd.nextDouble() < 0.65;
+		boolean wantEdge = (!stayOpts.isEmpty() || !flipOpts.isEmpty()) && NucleusMod.CONFIG.nearMiss && rnd.nextDouble() < 0.65;
 		if (wantEdge) {
 			boolean flip;
 			if (!stayOpts.isEmpty() && !flipOpts.isEmpty()) {
@@ -823,7 +871,7 @@ public final class JackpotAnimation {
 		}
 		float[] data = pcm[0];
 		int rate = (int) pcm[1][0];
-		double d = Math.max(1L, wheelMotionEnd - luckEnd);
+		double d = Math.max(1L, wheelMotionEnd - introEnd);
 		java.util.List<Double> times = new java.util.ArrayList<>();
 		for (int i = 0; i < FlapperPhysics.PEGS; i++) {
 			double base = FlapperPhysics.slipDeg(i) - FlapperPhysics.PEG_ANG[i];
@@ -836,7 +884,7 @@ public final class JackpotAnimation {
 					continue;
 				}
 				double u = 1.0 - Math.pow(1.0 - frac, 1.0 / wheelEase);
-				times.add(luckEnd + u * d);
+				times.add(introEnd + u * d);
 			}
 		}
 		if (edgeRun && finale != null && finale.flip) {
@@ -845,14 +893,14 @@ public final class JackpotAnimation {
 		java.util.Collections.sort(times);
 		Synth.ScoreTrack st = new Synth.ScoreTrack(0.2);
 		double last = -1e9;
-		double span = Math.max(1.0, wheelEnd - crystalOpeningMs - ejectDuration - luckEnd);
+		double span = Math.max(1.0, wheelEnd - crystalOpeningMs - ejectDuration - introEnd);
 		long nowMs = System.currentTimeMillis();
 		for (double t : times) {
 			if (t - last < 38.0 || t < nowMs) {
 				continue;
 			}
 			last = t;
-			float pitch = (float) (1.0 + 0.5 * Math.min(1.0, (t - luckEnd) / span)) * pack.clickPitch();
+			float pitch = (float) (1.0 + 0.5 * Math.min(1.0, (t - introEnd) / span)) * pack.clickPitch();
 			st.add(new Synth.SampleVoice(data, rate, pitch).at(t).gain(0.4 * pack.clickGain()).send(0.0));
 		}
 		st.sort();
@@ -878,7 +926,7 @@ public final class JackpotAnimation {
 				return;
 			}
 			if (st != Stage.WHEEL) {
-				// Only once the wheel is up: the intro and the power/luck
+				// Only once the wheel is up: the opening title
 				// gambles always play.
 				return;
 			}
@@ -903,8 +951,6 @@ public final class JackpotAnimation {
 		}
 		seqStart -= delta;
 		introEnd -= delta;
-		powerEnd -= delta;
-		luckEnd -= delta;
 		wheelMotionEnd -= delta;
 		wheelEnd -= delta;
 		seqEnd -= delta;
@@ -946,7 +992,7 @@ public final class JackpotAnimation {
 	 * bundle that can't be priced) fall back to the drop's own price.
 	 */
 	private static synchronized void planRollup() {
-		long coins = DropPrices.price(type, flawlessGem);
+		long coins = previewRun && type==DropType.BUNDLE ? 125_000L : DropPrices.price(type, flawlessGem);
 		if (!previewRun) {
 			long bundle = DropPrices.bundleValue(JackpotDetector.recentBundleLines(BUNDLE_MAX_AGE_MS));
 			// The drop is one of the bundle's lines, so the total is at least
@@ -954,8 +1000,10 @@ public final class JackpotAnimation {
 			coins = Math.max(coins, bundle);
 		}
 		plannedCoins = coins;
-		double ms = WinRollup.plan(coins, type == DropType.JADE_DYE ? 3200.0 : 0.0);
-		finaleSpeed=ending==com.nucleus.NucleusConfig.Ending.Classic?1f:(float)Math.max(1,ms/4800);
+		double bonus=type==DropType.JADE_DYE?3200:0;
+        double ms=hasSlots()?WinRollup.settle(coins,bonus):WinRollup.plan(coins,bonus,
+            uncover(), reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot ? 0 : -1);
+		finaleSpeed=reveal!=com.nucleus.NucleusConfig.Reveal.Classic || ending==com.nucleus.NucleusConfig.Ending.Classic?1f:(float)Math.max(1,ms/4800);
 		seqEnd = wheelEnd + (long) (ms / speedCeleb());
 	}
 
@@ -985,7 +1033,7 @@ public final class JackpotAnimation {
 
 	/** Preview-drop picker ids for the config screen (first = random). */
 	public static final String[] PREVIEW_OPTIONS = {
-		"random", "alloy", "claw", "jade", "jaderald", "fragment", "mixture", "flawless", "pearl"
+		"random", "alloy", "claw", "jade", "jaderald", "fragment", "mixture", "flawless", "pearl", "loss"
 	};
 
 	public static String previewLabel(String id) {
@@ -993,7 +1041,8 @@ public final class JackpotAnimation {
 			return "Random";
 		}
 		return switch (id.trim().toLowerCase()) {
-			case "alloy" -> "Divan's Alloy";
+			case "loss" -> "Loss (loot bundle)";
+            case "alloy" -> "Divan's Alloy";
 			case "claw" -> "Quick Claw";
 			case "jade" -> "Jade Dye";
 			case "jaderald" -> "Jaderald";
@@ -1029,7 +1078,8 @@ public final class JackpotAnimation {
 			return DropType.FLAWLESS_GEMSTONE;
 		}
 		DropType t = switch (id.trim().toLowerCase()) {
-			case "alloy" -> DropType.DIVANS_ALLOY;
+			case "loss" -> DropType.BUNDLE;
+            case "alloy" -> DropType.DIVANS_ALLOY;
 			case "claw" -> DropType.QUICK_CLAW;
 			case "jade" -> DropType.JADE_DYE;
 			case "jaderald" -> DropType.JADERALD;
@@ -1118,90 +1168,6 @@ public final class JackpotAnimation {
 	}
 
 	/** Spin-power tier name for the hidden roll (Weak..HYPERSONIC). */
-	public static synchronized String powerLabel() {
-		int r = powerRoll;
-		if (r < 25) {
-			return "Weak";
-		}
-		if (r < 50) {
-			return "Decent";
-		}
-		if (r < 80) {
-			return "Powerful";
-		}
-		return "HYPERSONIC";
-	}
-
-	public static synchronized int powerColor() {
-		int r = powerRoll;
-		if (r < 25) {
-			return 0xFF777777;
-		}
-		if (r < 50) {
-			return 0xFF55FF55;
-		}
-		if (r < 80) {
-			return 0xFFFFAA00;
-		}
-		return 0xFF55FFFF;
-	}
-
-	/** Luck tier name for the hidden roll. */
-	public static synchronized String luckLabel() {
-		int r = luckRoll;
-		if (r < 20) {
-			return "Super unlucky";
-		}
-		if (r < 40) {
-			return "Unlucky";
-		}
-		if (r < 60) {
-			return "Average";
-		}
-		if (r < 80) {
-			return "Lucky";
-		}
-		return "SUPER LUCKY!";
-	}
-
-	public static synchronized int luckColor() {
-		int r = luckRoll;
-		if (r < 20) {
-			return 0xFF555555;
-		}
-		if (r < 40) {
-			return 0xFF888888;
-		}
-		if (r < 60) {
-			return 0xFFFFAA00;
-		}
-		if (r < 80) {
-			return 0xFF55FF55;
-		}
-		return 0xFFFFD700;
-	}
-
-	/** Number to show: flickering roll until it locks. */
-	public static synchronized int powerShown(float progress, long now) {
-		if (progress > MINI_LOCK_AT) {
-			return powerRoll;
-		}
-		return (int) ((now / 75L * 37L) % 101L);
-	}
-
-	/** Number to show: flickering roll until it locks. */
-	public static synchronized int luckShown(float progress, long now) {
-		if (progress > MINI_LOCK_AT) {
-			return luckRoll;
-		}
-		return (int) ((now / 75L * 53L) % 101L);
-	}
-
-	/** True once the mini-gamble number has locked in. */
-	public static synchronized boolean miniLocked(Stage s) {
-		return stageProgress(s) > MINI_LOCK_AT;
-	}
-
 	public static synchronized Stage stage() {
 		if (!active) {
 			return Stage.MAXWIN;
@@ -1210,15 +1176,11 @@ public final class JackpotAnimation {
 		if (now < introEnd) {
 			return Stage.INTRO;
 		}
-		if (now < powerEnd) {
-			return Stage.POWER;
-		}
-		if (now < luckEnd) {
-			return Stage.LUCK;
-		}
-		if (now < wheelEnd - crystalOpeningMs - ejectDuration) return Stage.WHEEL;
-        if (now < wheelEnd-crystalOpeningMs) return Stage.VAULT_EJECT;
-        if (now < wheelEnd) return Stage.CRYSTAL_OPEN;
+		long caseStart=wheelEnd-caseSpinMs;
+        if (now < caseStart-crystalOpeningMs-ejectDuration) return Stage.WHEEL;
+        if (now < caseStart-crystalOpeningMs) return Stage.VAULT_EJECT;
+        if (now < caseStart) return Stage.CRYSTAL_OPEN;
+        if (now < wheelEnd) return Stage.CASE_SPIN;
 		return Stage.MAXWIN;
 	}
 
@@ -1232,25 +1194,21 @@ public final class JackpotAnimation {
 				from = seqStart;
 				to = introEnd;
 			}
-			case POWER -> {
-				from = introEnd;
-				to = powerEnd;
-			}
-			case LUCK -> {
-				from = powerEnd;
-				to = luckEnd;
-			}
 			case WHEEL -> {
-				from = luckEnd;
-                to = wheelEnd-crystalOpeningMs-ejectDuration;
+				from = introEnd;
+                to = wheelEnd-caseSpinMs-crystalOpeningMs-ejectDuration;
             }
             case VAULT_EJECT -> {
-                from = wheelEnd-crystalOpeningMs-ejectDuration;
-                to = wheelEnd-crystalOpeningMs;
+                from = wheelEnd-caseSpinMs-crystalOpeningMs-ejectDuration;
+                to = wheelEnd-caseSpinMs-crystalOpeningMs;
             }
             case CRYSTAL_OPEN -> {
-                from = wheelEnd-crystalOpeningMs;
-                to = wheelEnd;
+                from = wheelEnd-caseSpinMs-crystalOpeningMs;
+                to = wheelEnd-caseSpinMs;
+            }
+            case CASE_SPIN -> {
+                from=wheelEnd-caseSpinMs;
+                to=wheelEnd;
 			}
 			default -> {
 				from = wheelEnd;
@@ -1275,10 +1233,10 @@ public final class JackpotAnimation {
 	/** 0..1 progress of the wheel's motion (reaches 1 at the stop, before any edge hold). */
 	private static synchronized double wheelMotionProgress() {
 		long now = System.currentTimeMillis();
-		if (wheelMotionEnd <= luckEnd) {
+		if (wheelMotionEnd <= introEnd) {
 			return 1.0;
 		}
-		return Mth.clamp((now - luckEnd) / (double) (wheelMotionEnd - luckEnd), 0.0, 1.0);
+		return Mth.clamp((now - introEnd) / (double) (wheelMotionEnd - introEnd), 0.0, 1.0);
 	}
 
 	/** Current wheel rotation in degrees (clockwise): cubic ease keeps a
@@ -1344,7 +1302,7 @@ public final class JackpotAnimation {
 			return 0.0;
 		}
 		double u = 1.0 - wheelMotionProgress();
-		double durSec = Math.max(1L, wheelMotionEnd - luckEnd) / 1000.0;
+		double durSec = Math.max(1L, wheelMotionEnd - introEnd) / 1000.0;
 		return 3.0 * wheelTotal * u * u / durSec / s / 6.0;
 	}
 
@@ -1365,21 +1323,13 @@ public final class JackpotAnimation {
 		if (u <= 0.0) {
 			return 0.0;
 		}
-		double durSec = Math.max(1L, wheelMotionEnd - luckEnd) / 1000.0;
+		double durSec = Math.max(1L, wheelMotionEnd - introEnd) / 1000.0;
 		return wheelEase * wheelTotal * Math.pow(u, wheelEase - 1.0) / durSec;
 	}
 
 	/** Rim fire intensity 0..1 (0 = no fire). */
 	public static synchronized double wheelHeat() {
 		return wheelHeat;
-	}
-
-	/** Rare-slice sparkle intensity 0..1 from the luck roll (0 below "Lucky"). */
-	public static synchronized float luckSparkle() {
-		if (luckRoll < SPARKLE_LUCK_MIN) {
-			return 0f;
-		}
-		return 0.2f + 0.8f * (luckRoll - SPARKLE_LUCK_MIN) / (100f - SPARKLE_LUCK_MIN);
 	}
 
 	/**
@@ -1430,7 +1380,7 @@ public final class JackpotAnimation {
 	/** What the flapper reads at rotation {@code theta} (pass the frame's own theta). */
 	public static DropType leaderType(double theta) {
 		int slot=readSlice(theta);
-        return type==DropType.BUNDLE && slot==2?DropType.BUNDLE:SLICES[slot].type();
+        return !uncover() && type==DropType.BUNDLE && slot==2?DropType.BUNDLE:SLICES[slot].type();
 	}
 
 	/** Wheel segment fill color (bright for visibility on the dim backdrop). */
@@ -1488,11 +1438,6 @@ public final class JackpotAnimation {
 			t = type;
 		}
 
-		if (stage == Stage.WHEEL && !previewRun && powerEnd == introEnd && !powerDinged) {
-			powerDinged = luckDinged = true;
-			Achievements.onGambleRoll(true,powerRoll());
-			Achievements.onGambleRoll(false,luckRoll());
-		}
 		if (stage != lastStage) {
 			lastStage = stage;
 			onEnterStage(stage, client);
@@ -1512,7 +1457,7 @@ public final class JackpotAnimation {
 		double rate = 0.0;
 		if (stage == Stage.MAXWIN) {
 			int rt = WinRollup.tier(rollupTime(now));
-			rate = (25.0 + 38.0 * (rt + 1)) * s * luckMult*NucleusMod.CONFIG.confettiPercent/100.0;
+			rate = (25.0 + 38.0 * (rt + 1)) * s * NucleusMod.CONFIG.confettiPercent/100.0;
 		}
 		int w = screenW;
 		int h = screenH;
@@ -1538,34 +1483,18 @@ public final class JackpotAnimation {
 			}
 		}
 
-		if (stage == Stage.WHEEL) {
-			if(game==com.nucleus.NucleusConfig.Game.Briefcase){
-                float spin=stageProgress(Stage.WHEEL);
-                int cue=BriefcaseHud.locks(spin);
-                if(spin>=BriefcaseHud.RELEASE)unlatchCase(client);
-                if(cue>vaultSounds){
-                    vaultSounds=cue;
-                    playJackpot(client,NucleusSoundPack.current().lock(),.50f,1f+.15f*cue);
-                }
-			} else if(game==com.nucleus.NucleusConfig.Game.Wheel)tickWheelSounds(client, now, s, (float) dt);
+        if (stage==Stage.CASE_SPIN || stage==Stage.WHEEL && game==com.nucleus.NucleusConfig.Game.Briefcase) {
+            caseCues(client,stageProgress(stage));
+        } else if (stage==Stage.WHEEL && game==com.nucleus.NucleusConfig.Game.Wheel) {
+            tickWheelSounds(client,now,s,(float)dt);
         } else if (stage == Stage.MAXWIN) {
-                if(ending==com.nucleus.NucleusConfig.Ending.Briefcase &&
-                    (game==com.nucleus.NucleusConfig.Game.Briefcase || stageProgress(Stage.MAXWIN)>=.25f*BriefcaseHud.RELEASE))unlatchCase(client);
-                float revealAt=switch(ending){
-				case Vault -> 0f;
-                case Briefcase -> game==com.nucleus.NucleusConfig.Game.Briefcase ? .19f : .40f;
-				case CrystalVault -> 0f;
-				default -> 0f;
-			};
-			if(!rewardShown && stageProgress(Stage.MAXWIN)>=revealAt){
+            if(!rewardShown){
 				rewardShown=true;
-                if(ending==com.nucleus.NucleusConfig.Ending.Briefcase)playJackpot(client,SoundEvents.CHEST_OPEN,.65f,.92f);
+                
 				fireTotem(type());
 			}
 			// Roll-up sounds run per render frame (see frame()).
 			tickFlapperDecay((float) dt);
-		} else if (stage == Stage.POWER || stage == Stage.LUCK) {
-			tickMiniSounds(client, now, s, stage);
 		} else {
 			// Let the spring settle outside the wheel phase.
 			tickFlapperDecay((float) dt);
@@ -1577,94 +1506,6 @@ public final class JackpotAnimation {
 	 * verdict chord the moment it locks — dragon roar for the top rolls,
 	 * bright ding for good ones, sad low tones for the bad ones.
 	 */
-	private static void tickMiniSounds(Minecraft client, long now, float s, Stage stage) {
-		tickFlapperDecay(0.05f);
-		if (client.player == null) {
-			return;
-		}
-		float p = stageProgress(stage);
-		boolean locked = p > MINI_LOCK_AT;
-		boolean wasDinged = stage == Stage.POWER ? powerDinged : luckDinged;
-		if (locked && !wasDinged) {
-			if (stage == Stage.POWER) {
-				powerDinged = true;
-			} else {
-				luckDinged = true;
-			}
-			// Config-screen previews are just for show: never unlock achievements.
-			if (!previewRun) {
-				Achievements.onGambleRoll(stage == Stage.POWER, stage == Stage.POWER ? powerRoll() : luckRoll());
-			}
-			miniLockSound(client, stage);
-			return;
-		}
-		if (!locked && now >= nextMiniAt) {
-			nextMiniAt = now + (long) (90 / s);
-			try {
-				playJackpot(client, NucleusSoundPack.current().tick(), 0.4f, 0.8f + p * 0.6f);
-			} catch (Exception ignored) {
-			}
-		}
-	}
-
-	/** Raw hidden rolls for the lock verdict (0-100). */
-	public static synchronized int powerRoll() {
-		return powerRoll;
-	}
-
-	/** Raw hidden rolls for the lock verdict (0-100). */
-	public static synchronized int luckRoll() {
-		return luckRoll;
-	}
-
-	/** Lock verdict: dragon roar above 60, ding for good, thud for bad. */
-	private static void miniLockSound(Minecraft client, Stage stage) {
-		NucleusSoundPack.Pack pack = NucleusSoundPack.current();
-		try {
-			if (stage == Stage.POWER) {
-				if (powerRoll() > 60) {
-					playJackpot(client, pack.big(), 0.9f, 1.0f);
-					playJackpot(client, pack.good(), 0.7f, verdictPitch(pack, 1.6f));
-					return;
-				}
-				String label = powerLabel();
-				if (label.equals("Powerful")) {
-					playJackpot(client, pack.good(), 0.7f, verdictPitch(pack, 1.5f));
-				} else if (label.equals("Decent")) {
-					playJackpot(client, pack.good(), 0.6f, verdictPitch(pack, 1.2f));
-				} else {
-					playJackpot(client, pack.bad(), 0.5f, verdictPitch(pack, 0.45f));
-				}
-				return;
-			}
-			if (luckRoll() > 60) {
-				playJackpot(client, pack.big(), 0.9f, 1.1f);
-				playJackpot(client, pack.good(), 0.7f, verdictPitch(pack, 1.7f));
-				return;
-			}
-			String label = luckLabel();
-			if (label.equals("Lucky")) {
-				playJackpot(client, pack.good(), 0.7f, verdictPitch(pack, 1.5f));
-			} else if (label.equals("Average")) {
-				playJackpot(client, pack.good(), 0.6f, verdictPitch(pack, 1.0f));
-			} else if (label.equals("Unlucky")) {
-				playJackpot(client, pack.bad(), 0.5f, verdictPitch(pack, 0.6f));
-			} else {
-				playJackpot(client, pack.bad(), 0.5f, verdictPitch(pack, 0.4f));
-				playJackpot(client, pack.bad(), 0.4f, verdictPitch(pack, 0.3f));
-			}
-		} catch (Exception ignored) {
-		}
-	}
-
-	/** Classic pitches its one sound up and down to tell verdicts apart; other packs have their own sounds, so stay nearer their real pitch. */
-	private static float verdictPitch(NucleusSoundPack.Pack pack, float pitch) {
-		if (pack.id().equals("classic")) {
-			return pitch;
-		}
-		return Math.max(0.5f, Math.min(2.0f, 1.0f + (pitch - 1.0f) * 0.4f));
-	}
-
 	/**
 	 * Jackpot chime via the OS mixer (ignores Minecraft's volume sliders),
 	 * scaled by the mod's own "Jackpot volume" slider. Falls back to the
@@ -1696,13 +1537,9 @@ public final class JackpotAnimation {
 			planRollup();
 			scheduleMusic();
 			scheduleClicks();
-		} else if(stage==Stage.VAULT_EJECT || stage==Stage.CRYSTAL_OPEN){
+		} else if(stage==Stage.VAULT_EJECT || stage==Stage.CRYSTAL_OPEN || stage==Stage.CASE_SPIN){
             // The first rendered hatch frame collects and sounds the drops.
             return;
-        } else if (stage == Stage.POWER || stage == Stage.LUCK) {
-			// Mini gambles open quietly; the rollover ticks + lock ding
-			// come from tickMiniSounds.
-			nextMiniAt = now;
 		} else {
 			// MAXWIN opening: flash is rendered; fanfare here, plus the
 			// 3D item pop stretched across the whole phase (same popup
@@ -1724,7 +1561,7 @@ public final class JackpotAnimation {
 					// The generated score carries the hit; keep SkyBlock's ding on top.
 					playJackpot(client, NucleusSoundPack.current().lock(), 0.6f, 1.0f);
 				} else if (client.player != null) {
-					DropType t = type();
+					DropType t = uncover()?DropType.DIVANS_ALLOY:type();
 					switch (t.tier) {
 						case LOSE, SMALL -> {
 							playJackpot(client, NucleusSoundPack.current().lock(), 0.7f, 1.0f);
@@ -1838,12 +1675,7 @@ public final class JackpotAnimation {
                 }
             }
             float peak = (float) Mth.clamp((peakAt / speedCeleb() + 250.0) / duration, .2, .75);
-            float yaw = switch (t) {
-                case QUICK_CLAW -> 160f;
-                case DIVANS_ALLOY -> 180f;
-                default -> 0f;
-            };
-            rewardModel = new ItemPopup(t.stack(), yaw, peak, now, duration);
+            rewardModel = new ItemPopup(t.stack(), faceYaw(t), peak, now, duration);
         } catch (RuntimeException e) {
             NucleusMod.LOGGER.warn("Could not prepare the 3D reward for {}. Using its bundled icon.", t, e);
         }
@@ -1972,7 +1804,9 @@ public final class JackpotAnimation {
 				}
 			}
 		} else if (stage == Stage.MAXWIN) {
-			WinRollup.frame(client, rollupTime(prev), rollupTime(now), speedCeleb());
+			double previous=rollupTime(prev), current=rollupTime(now);
+            if(reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot) LootLadder.sound(client,previous,current);
+            WinRollup.frame(client, previous,current, speedCeleb());
 		}
 	}
 
@@ -1989,6 +1823,7 @@ public final class JackpotAnimation {
 	}
 
 	private static Coin randomCoin(int w, DropType t, boolean neutral) {
+        if(uncover() && rollupTimeNow()<WinRollup.landAt()) t=decoy;
 		Coin c = new Coin();
 		c.x = Math.random() * Math.max(1, w);
 		c.y = -12 - Math.random() * 30;

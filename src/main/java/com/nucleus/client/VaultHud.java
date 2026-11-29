@@ -19,15 +19,28 @@ final class VaultHud {
     private static final org.joml.Matrix3x2f TOP_FACE=new org.joml.Matrix3x2f(1,0,-.14f,.21f,-46.08f,-90.88f);
     private static Identifier reward;
     private static Identifier[] drops={};
+    private static int[] lights={0xffffffff};
+    private static int rewardLight;
     private static long bundle;
+    private static int rarityLight(JackpotAnimation.DropType drop){
+        return switch(drop){
+            case BUNDLE,DIVAN_FRAGMENT -> 0xffbfd2db;
+            case GEMSTONE_MIXTURE,JADERALD,FLAWLESS_GEMSTONE,PRECIOUS_PEARL -> 0xff78c6f8;
+            case QUICK_CLAW -> 0xffcf86ff;
+            case DIVANS_ALLOY -> 0xffffbd4a;
+            case JADE_DYE -> 0xff67ffad;
+        };
+    }
     static void prepare(JackpotAnimation.DropType drop,String gem,long start){
         reward=JackpotHud.dropIcon(drop,gem);
+        rewardLight=rarityLight(drop);
+        lights=new int[]{rewardLight};
         bundle=JackpotDetector.bundleForReward(start);
         drops=new Identifier[]{reward};
     }
     static void collectDrops(boolean preview){
         var icons=new java.util.LinkedHashSet<Identifier>();
-        if(preview){
+        if(preview || JackpotAnimation.uncover()){
             icons.add(JackpotHud.dropIcon(JackpotAnimation.DropType.DIVAN_FRAGMENT,""));
             icons.add(JackpotHud.dropIcon(JackpotAnimation.DropType.GEMSTONE_MIXTURE,""));
         } else {
@@ -45,12 +58,20 @@ final class VaultHud {
         icons.remove(reward);
         icons.add(reward);
         drops=icons.toArray(Identifier[]::new);
+        lights=new int[drops.length];
+        for(int i=0;i<drops.length;i++){
+            lights[i]=rewardLight;
+            for(var kind:JackpotAnimation.DropType.values())
+                if(JackpotHud.dropIcon(kind,"").equals(drops[i])){lights[i]=rarityLight(kind);break;}
+        }
     }
     static float finalFlight(float progress){
         float start=LAUNCH+(drops.length-1)*.15f;
         return Math.clamp((progress-start)/(1-start),0f,1f);
     }
-    static float scale(int w,int h){return Math.min(w/185f,h/209f);}
+    static float scale(int w,int h){return Math.min(w/305f,h/510f);}
+    static float centerX(int w){return w*.5f;}
+    static float centerY(int h){return h*.70f;}
     static int launched(float progress){
         if(progress<LAUNCH)return 0;
         return Math.min(drops.length,1+(int)((progress-LAUNCH)/.15f));
@@ -94,10 +115,18 @@ final class VaultHud {
         float impact=opening ? 2*shake(eject-.055f) :
             locked==0?0:shake(keys-(FLIGHT+TURN+(locked-1)*STEP))*(locked==5?3:1.2f);
         float scale=scale(w,h)*(.90f+.10f*enter);
-        float cx=w*.5f+impact*scale,cy=h*.61f+((1-enter)*12+impact*.5f)*scale;
+        float cx=centerX(w)+impact*scale,cy=centerY(h)+((1-enter)*12+impact*.5f)*scale;
         backdrop(g,w,h,enter);
         boolean cool=com.nucleus.NucleusMod.CONFIG.coolTrialAccent;
         int accent=cool?0xFFC4D9FC:0xFFF6B1CE;
+        float light=0;
+        int glow=accent;
+        if(opening && eject>=LAUNCH){
+            int item=Math.clamp(launched(eject)-1,0,lights.length-1);
+            light=.78f+.16f*(float)Math.cos(Math.max(0,eject-LAUNCH-item*.15f)*16);
+            glow=lights[item];
+            accent=net.minecraft.util.ARGB.srgbLerp(light,accent,glow);
+        }
         var pose=g.pose();
         pose.pushMatrix();
         pose.translate(cx,cy);pose.scale(scale,scale);
@@ -110,7 +139,7 @@ final class VaultHud {
         pose.popMatrix();
         stamp(g,FRAME,-64,-64,128,accent);
         Identifier front=opening?(cool?EJECTING:PINK_EJECTING):locked==5?(cool?LIT:PINK_LIT):(cool?CLOSED:PINK_CLOSED);
-        stamp(g,front,-54,-54,108,0xFFFFFFFF);
+        stamp(g,front,-54,-54,108,net.minecraft.util.ARGB.srgbLerp(light*.57f,0xffffffff,glow));
         for(int i=0;i<KEYS.length;i++)
             g.fill(-28+i*12,59,-20+i*12,61,i<locked?0xFF000000|KEYS[i].rgb:0xFF493A4C);
         pose.popMatrix();

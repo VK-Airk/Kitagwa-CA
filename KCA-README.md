@@ -8,7 +8,7 @@
 - Under Nucleus → HUD & alerts, enable Low tools alert and Mole check on tool reminder to see your pet status when restocking. Enable SkyBlock’s Pet tab widget to identify your active pet before a summon or swap.
 - To award a pink **BETA** badge, edit `src/main/resources/assets/kca/beta-testers.txt` before building. Enter one Minecraft Java username or hyphenated UUID per line. Save the file, run `.\build.ps1` in the project folder, and distribute the updated JAR to viewers. General → Appearance → Beta badges controls visibility on each viewer’s client.
 
-KCA is a client-side Fabric mod for Minecraft 26.1.2. Open its skill tree with `/kca` or the configure button in Mod Menu. Select Nucleus, General, Dungeons, Chat (fourth branch) or Kuudra. Type a setting in the search bar, or search from chat with `/kca secrets color`. Select a result to open its page. General has two home-screen shortcuts, Achievements and Move all HUD. Select the CN Gambling leaf on the Nucleus branch to open its animation settings directly.
+KCA is a client-side Fabric mod for Minecraft 26.3. Open its skill tree with `/kca` or the configure button in Mod Menu. Select Nucleus, General, Dungeons, Chat (fourth branch) or Kuudra. Type a setting in the search bar, or search from chat with `/kca secrets color`. Select a result to open its page. General has two home-screen shortcuts, Achievements and Move all HUD. Select the CN Gambling leaf on the Nucleus branch to open its animation settings directly.
 
 ## Party reports and Nucleus settings in 1.11.0
 
@@ -20,9 +20,9 @@ KCA is a client-side Fabric mod for Minecraft 26.1.2. Open its skill tree with `
 
 ## Install
 
-1. Close Minecraft and put `KCA-1.13.12-mc26.1.2.jar` in your active 26.1.2 Fabric mods folder.
+1. Close Minecraft and put `KCA-1.13.12-mc26.3.jar` in your active 26.3 Fabric mods folder.
 2. Replace your previous KCA JAR. Move any standalone Purple Pad Timer or Mado Nucleus Utilities JAR out of the active folder. KCA uses the existing Nucleus, dungeon and timer settings. Other Noamm features still require Noamm. If you keep Noamm and see two dungeon reports, switch off one chat printer.
-3. Use Java 25+, Fabric Loader 0.19.5+, and Fabric API 0.155.3+ for 26.1.2. Mod Menu is optional.
+3. Use Java 25+, Fabric Loader 0.19.5+, and Fabric API 0.161.0+ for 26.3. Mod Menu is optional.
 
 ## Party chat commands
 
@@ -85,7 +85,7 @@ Select the Kuudra branch or use `/kca kuudra` to open the supplied Kitagawa illu
 - **Secrets message** changes the wording on the counter and in the final chat report. For example, enter `{name} found {secrets} secrets in {rooms} rooms`. The editable default is `{name} | Secrets: {secrets} | Rooms: {rooms} | Deaths: {deaths}`. You can also use `{solo}`, `{shared}` and `{deaths}`. Check the preview, then select **Save**. **Default** followed by **Save** restores the original wording.
 - **General → Achievements** includes three single-run dungeon milestones for your own totals. Find 10 secrets, clear 5 rooms solo, or share 3 room clears in one completed run.
 - A line like `Archer: 3-5 Rooms | 9 Secrets` means three rooms cleared alone and two more with another player present. Rooms are credited from the first observed map checkmark and player positions. Clears missed by your client can be absent from the report.
-- KCA samples `/secretcount` at the start and end of a run. The live display refreshes secret samples about every 30 seconds. Rooms update approximately every quarter second. A question mark means that KCA lacks a matching pair of samples.
+- KCA reads `/secretcount` during the countdown, at the start, at boss entry and on the score screen. If the party disbands or warps before the final response, the recap can use the boss-entry reading. The live display refreshes about every 30 seconds during the clear. Rooms update approximately every quarter second. A question mark means that KCA lacks a matching pair of samples.
 - For teammate totals unavailable from the game command, KCA can query the official Hypixel player API when the launcher inherits a personal key in `KCA_HYPIXEL_API_KEY`. Set it in your environment before starting OneClient. The key goes to api.hypixel.net. Cached API totals can lag behind the run. Teammate coverage and end results can differ from Noamm's service.
 
 ## Achievement milestones
@@ -165,11 +165,13 @@ Tool Finder searches for the Jade anchor across multiple client ticks. Each slic
 
 Unzip the source and run `pwsh -File ./build.ps1` with a JDK 25 toolchain on PATH. The script uses the installed OneClient libraries and Mod Menu compile-time API. Use `-OneClientRoot`, `-MinecraftJar`, `-FabricApiJar` or `-ModMenuJar` to override paths. It compiles, runs timer, HUD geometry and dungeon report tests, and packages the JAR in the build directory.
 
-The dungeon tests cover solo and shared room credit, repeated checkmarks, previously cleared maps, and missing or reset secret counters. The menu, global search, master switch, test-command switch, counter scale persistence, and shared HUD editor were also checked in an isolated Minecraft 26.1.2 client. Live Hypixel parity and FPS gains have not been measured.
+The dungeon tests cover solo and shared room credit, repeated checkmarks, previously cleared maps, and missing or reset secret counters. The menu, global search, master switch, test-command switch, counter scale persistence, and shared HUD editor were also checked in an isolated Minecraft 26.3 client. Live Hypixel parity and FPS gains have not been measured.
 
 General offers Full, Subtle and Off for Menu FX. The General achievements include using global search, changing Menu FX, opening Credits and editing the HUD. In Nucleus, open HUD & alerts for the Alerts and NPC highlights subtabs.
 
-In **Nucleus → Speedruns**, Personal best shows your fastest saved time and its cumulative splits. Run history marks matching times with a pink trophy. In **Nucleus → CN Gambling → Timing**, switch off Opening sequence to spin immediately. With the opening enabled, Power and luck rolls controls just the number reveals. Gold pointer mount restores the large disc and Wheel sparkles controls the glints on rare slices.
+Drag a settings window by its title bar or resize it from the lower-right corner. Timer, Personal best and Run history use the same window position and size. In **General → Move all HUD**, drag **Timer & stopwatch** to place it and scroll over it to resize it. Its editor preview is available even when both clocks are idle.
+
+In **Nucleus → Speedruns**, Personal best shows your fastest saved time and its cumulative splits. Run history marks matching times with a pink trophy. In **Nucleus → CN Gambling → Timing**, switch off Opening sequence to spin immediately. Gold pointer mount restores the large disc and Wheel sparkles controls the glints on rare slices.
 
 ### Nucleus vault and dungeon milestones
 
@@ -193,3 +195,22 @@ Double-click **Export KCA.cmd** in the project folder. Check Nucleus, General, D
 Choose **Export together** for one installable jar with the selected branches. Choose **Export separately** for one standalone jar per selected branch. Every edition uses the same KCA mod ID. Install one edition per Minecraft instance. To give someone two branches together, send a combined export.
 
 In PowerShell, `./build.ps1 -Branches Nucleus,General` creates that combination under `build`. You can also supply `-Destination` with a full jar path. Running `./build.ps1` produces the full edition.
+
+### Reward reveals, menus and clocks
+
+Open Nucleus → CN Gambling → Animation. Pick a preview drop and use **Test animation** to compare the same reward with these settings.
+
+- **Classic** shows the item at the original reveal. **Loot ladder** climbs from bundle through Divan Fragment, Jaderald and Quick Claw to Divan’s Alloy. Each change lands on a break in the music. The last two holds are the longest. **Uncover item** plays on every bundle. A mossy shell breaks apart through six win titles. With Near misses enabled, the last piece can expose a decoy such as Quick Claw or, rarely, Alloy. It slides away as the actual drop appears. A loss falls to Max Lose. Both alternate reveals hand off to the full reward at the final lock.
+- **Near misses** controls wheel teeters and the final feint on the loot ladder and decoys on Uncover and Briefcase losses. The server determines the actual reward.
+- With **Legacy 3D reward** enabled, X, Y and Z offset the model's rotation in degrees. Zero uses the original pose. Click a slider’s displayed value, type a number and press Enter. Escape cancels the edit.
+- **Win sound** and **Loss sound** accept local PCM WAV, MP3 and Ogg Vorbis files. The clip plays on the final lock at the final reveal volume. **Default** restores the stock cue.
+
+Choose **Branches** for the diagram or **Browse** for rounded branch tabs and a searchable settings list. KCA remembers the layout. Drag the KCA home window by its title bar and resize it from the lower-right grip. Branch settings open inside the window. HUD placement uses the full Minecraft screen so the preview matches gameplay.
+
+Open **Credits → Fan art folder** to edit the gallery for this Minecraft instance. Add PNG or JPEG images or remove any of the starter pictures. Reopen the KCA menu to pick from the updated folder. The files named kuudra.png and party_chat.png control those branch icons. An empty folder stays empty.
+
+Open **General → Timer** to start or cancel a countdown, start or pause the stopwatch, or toggle the clock HUD. Use `/kca timer 15` to start a 15-minute countdown, `/kca timer` to check it and `/kca timer cancel` to clear it. Use `/kca stopwatch start`, `pause`, `resume`, `status` or `reset` for elapsed time. Active clocks start in the upper-right corner and follow the position you choose in the HUD editor. General → Settings → **Ubik reminder** tracks a separate two-hour cooldown when you open Split or Steal. A server cooldown message corrects its deadline. KCA saves this reminder per Minecraft account across restarts.
+
+In 1.15.1, use **Browse** at the top of the home window for rounded branch tabs. In a Crystal Hollows lobby, type /kca set mines_of_divan here (or /kca set mines of divan here) to pin your current block. Explicit coordinates and /kca map set still work.
+
+**Trial vault** opens with the five crystal keys and ejects its reward through the lid. Briefcase slots settles six reels from left to right with longer gaps between stops. Adjust **Briefcase reel speed** under **CN Gambling → Style**. A winning line opens the case. A loss leaves a broken line and a red latch, then shows the actual payout. Selecting Briefcase as the game or ending skips Loot ladder and Uncover for that spin. In CN Gambling, preview **Loss (loot bundle)** with the Crystal vault ending and either Loot ladder or Uncover item. Near misses can be switched off.

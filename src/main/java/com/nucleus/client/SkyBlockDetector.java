@@ -38,7 +38,7 @@ public final class SkyBlockDetector {
 		onSkyBlock = detectsSkyBlock(client);
 	}
 
-	private static boolean detectsSkyBlock(Minecraft client) {
+	public static boolean detectsSkyBlock(Minecraft client) {
 		ClientLevel level = client.level;
 		if (level == null) {
 			return false;

@@ -1,5 +1,12 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
+
 package dev.purplepad;
+
+import static com.mojang.blaze3d.platform.InputConstants.KEY_DOWN;
+import static com.mojang.blaze3d.platform.InputConstants.KEY_LEFT;
+import static com.mojang.blaze3d.platform.InputConstants.KEY_RIGHT;
+import static com.mojang.blaze3d.platform.InputConstants.KEY_UP;
+import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 
 import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -42,8 +49,8 @@ public final class TimerHudEditor extends Screen {
             "Done", KcaTheme.PETAL, b -> {
                 if(parent instanceof TimerSettingsScreen settings) settings.acceptPlacement(draft);
                 else try { PurplePadClient.applySettings(draft); }
-                catch(java.io.IOException ex){minecraft.gui.getChat().addClientSystemMessage(Component.literal("Could not save timer placement."));return;}
-                minecraft.setScreen(parent);
+                catch(java.io.IOException ex){minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("Could not save timer placement."));return;}
+                minecraft.gui.setScreen(parent);
             }));
     }
 
@@ -66,7 +73,7 @@ public final class TimerHudEditor extends Screen {
 
     @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         if (super.mouseClicked(event, doubleClick)) return true;
-        if (event.button() != 0) return false;
+        if (event.button() != MOUSE_BUTTON_LEFT) return false;
         var bounds = bounds();
         resizing = onHandle(event.x(), event.y(), bounds);
         moving = !resizing && bounds.contains(event.x(), event.y());
@@ -81,7 +88,7 @@ public final class TimerHudEditor extends Screen {
     }
 
     @Override public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (event.button() == 0 && (moving || resizing)) {
+        if (event.button() == MOUSE_BUTTON_LEFT && (moving || resizing)) {
             if (resizing) {
                 draft.scale = HudGeometry.resizeScale(startScale, event.x() - mouseStartX,
                     event.y() - mouseStartY, baseWidth(), baseHeight());
@@ -95,7 +102,7 @@ public final class TimerHudEditor extends Screen {
     }
 
     @Override public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == 0 && (moving || resizing)) {
+        if (event.button() == MOUSE_BUTTON_LEFT && (moving || resizing)) {
             moving = resizing = false;
             return true;
         }
@@ -114,18 +121,18 @@ public final class TimerHudEditor extends Screen {
 
     @Override public boolean keyPressed(KeyEvent event) {
         // Arrow keys nudge the timer only when a footer button is not focused.
-        if (getFocused() == null && event.key() >= 262 && event.key() <= 265) {
+        if (getFocused() == null && event.key() >= KEY_RIGHT && event.key() <= KEY_UP) {
             var bounds = bounds();
-            int step = (event.modifiers() & 1) != 0 ? 10 : 1;
-            float x = bounds.x() + (event.key() == 262 ? step : event.key() == 263 ? -step : 0);
-            float y = bounds.y() + (event.key() == 264 ? step : event.key() == 265 ? -step : 0);
+            int step = event.hasShiftDown() ? 10 : 1;
+            float x = bounds.x() + (event.key() == KEY_RIGHT ? step : event.key() == KEY_LEFT ? -step : 0);
+            float y = bounds.y() + (event.key() == KEY_DOWN ? step : event.key() == KEY_UP ? -step : 0);
             place(x, y);
             return true;
         }
         return super.keyPressed(event);
     }
 
-    @Override public void onClose() { minecraft.setScreen(parent); }
+    @Override public void onClose() { minecraft.gui.setScreen(parent); }
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {

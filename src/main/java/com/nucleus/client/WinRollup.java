@@ -40,6 +40,8 @@ public final class WinRollup {
 
 	private static long price = 0L;
 	private static int tiers = 0;
+    private static int payoutTiers;
+    private static boolean stoneReveal, ladder;
 	/** Segment k counts from[k] to to[k] over [start[k], end[k]); the last one is the final crawl. */
 	private static double[] segStart = new double[0];
 	private static double[] segEnd = new double[0];
@@ -48,7 +50,8 @@ public final class WinRollup {
 	private static double landAt = 0.0;
 	private static double totalMs = 0.0;
 
-	private static double nextTickAt = 0.0;
+	private static boolean lockPlayed;
+    private static double nextTickAt = 0.0;
 	private static double nextBlastAt = 0.0;
 
 	/** Lays out the count for {@code coins}; returns the MAXWIN length in roll-up ms. */
@@ -61,12 +64,34 @@ public final class WinRollup {
 
 	/** Same, with {@code bonusHoldMs} more celebration after the lock (the Jade Dye's encore). */
 	public static synchronized double plan(long coins, double bonusHoldMs) {
+        return plan(coins, bonusHoldMs, false);
+    }
+
+    public static synchronized double plan(long coins, double bonusHoldMs, boolean stone) {
+        return plan(coins,bonusHoldMs,stone,-1);
+    }
+    static synchronized double settle(long coins,double bonusHoldMs) {
+        plan(coins,bonusHoldMs);
+        // The reels already built up to the result. Land every earned tier on the payout frame.
+        java.util.Arrays.fill(segStart,0);
+        java.util.Arrays.fill(segEnd,0);
+        landAt=0;
+        totalMs=END_HOLD_MS+bonusHold;
+        nextBlastAt=450;
+        return totalMs;
+    }
+    static synchronized double plan(long coins,double bonusHoldMs,boolean stone,double ladderOpening) {
+        stoneReveal = stone;
+        ladder=ladderOpening>=0;
 		bonusHold = Math.max(0.0, bonusHoldMs);
 		price = Math.max(1L, coins);
 		int n = 0;
-		while (n < TIER_COINS.length && TIER_COINS[n] < price) {
+		while (n < TIER_COINS.length && TIER_COINS[n] <= price) {
 			n++;
 		}
+		payoutTiers = n;
+        if (stone) n = TIER_COINS.length;
+        if(ladder)n=4;
 		tiers = n;
 		segStart = new double[n + 1];
 		segEnd = new double[n + 1];
@@ -76,12 +101,12 @@ public final class WinRollup {
 		// billion, then jumps straight onto the real price instead of
 		// breaking to 1,000,000,000 and counting on. INSANE WIN and the
 		// lock land on the same frame (zero-length final segment).
-		boolean jump = n == TIER_COINS.length;
+		boolean jump = !stone && n == TIER_COINS.length;
 		double t = REVEAL_MS;
 		for (int i = 0; i < n; i++) {
 			segStart[i] = t;
 			// Each tier takes a little longer to reach than the last.
-			t += 820.0 + 100.0 * i;
+			t += stone ? 930.0 + 130.0 * i : 820.0 + 100.0 * i;
 			segEnd[i] = t;
 			segFrom[i] = i == 0 ? 0L : TIER_COINS[i - 1];
 			segTo[i] = TIER_COINS[i];
@@ -91,19 +116,31 @@ public final class WinRollup {
 		}
 		segStart[n] = t;
 		if (!jump) {
-			t += n == 0 ? 2200.0 : 1300.0;
+			t += stone ? 1150.0 : n == 0 ? 2200.0 : 1300.0;
 		}
 		segEnd[n] = t;
 		segFrom[n] = n == 0 ? 0L : TIER_COINS[n - 1];
 		segTo[n] = price;
+        if (ladderOpening >= 0) {
+            for(int i=0;i<=n;i++){
+                segStart[i]=i==0?REVEAL_MS:LootLadder.BEATS[i]+BANNER_HOLD_MS;
+                segEnd[i]=LootLadder.BEATS[i+1];
+            }
+            segTo[n]=Math.max(segFrom[n],TIER_COINS[4]);
+            t=segEnd[n];
+        }
 		landAt = t;
 		totalMs = t + END_HOLD_MS + bonusHold;
-		nextTickAt = REVEAL_MS;
+		lockPlayed=false;
+        nextTickAt = REVEAL_MS;
 		nextBlastAt = landAt + 450.0;
 		return totalMs;
 	}
 
-	public static synchronized long price() {
+	static synchronized boolean stoneReveal() { return stoneReveal; }
+    static synchronized double breakTime(int tier) { return segEnd[tier]; }
+
+    public static synchronized long price() {
 		return price;
 	}
 
@@ -142,6 +179,7 @@ public final class WinRollup {
 
 	/** Coins shown at roll-up time {@code t}. */
 	public static synchronized long value(double t) {
+		if (segStart.length!=0 && t>=landAt) return price;
 		if (segStart.length == 0 || t < REVEAL_MS) {
 			return 0L;
 		}
@@ -175,6 +213,7 @@ public final class WinRollup {
 
 	/** Index of the highest tier broken by {@code t}, or -1. */
 	public static synchronized int tier(double t) {
+		if ((stoneReveal || ladder) && t >= landAt) return payoutTiers - 1;
 		int r = -1;
 		for (int i = 0; i < tiers; i++) {
 			if (t >= segEnd[i]) {
@@ -186,6 +225,7 @@ public final class WinRollup {
 
 	/** Roll-up ms since the latest tier break (huge when none yet). */
 	public static synchronized double sinceTier(double t) {
+		if ((stoneReveal || ladder) && t >= landAt) return t-landAt;
 		int r = tier(t);
 		return r < 0 ? 1e9 : t - segEnd[r];
 	}
@@ -261,9 +301,9 @@ public final class WinRollup {
 		double land;
 		int total;
 		synchronized (WinRollup.class) {
-			ends = segEnd.clone();
+			ends = segEnd; // plan() publishes a new array for each reward.
 			land = landAt;
-			total = tiers;
+			total = t >= landAt ? payoutTiers : tiers;
 		}
 		if (ends.length == 0) {
 			return;
@@ -305,6 +345,7 @@ public final class WinRollup {
 				continue;
 			}
 			if (prevT < ends[i] && t >= ends[i]) {
+                if (stoneReveal) play(client, SoundEvents.STONE_HIT, .58f, .8f + .08f*i);
 				if (!scored) {
 					play(client, pack.tierUp(), 0.45f + 0.07f * i, 0.9f + 0.08f * i);
 				} else if (!pack.id().equals("classic")) {
@@ -319,8 +360,13 @@ public final class WinRollup {
 		}
 		// Final lock: the RARE DROP jingle, longer the bigger the drop; the
 		// crazy-rare ones get the ender dragon growl like SkyBlock does.
-		if (prevT < land && t >= land) {
-			play(client, pack.lock(), 0.7f + 0.05f * total, 1.0f);
+		if (!lockPlayed && t >= land) {
+            if (stoneReveal) play(client, SoundEvents.STONE_BREAK, .85f, .74f);
+            lockPlayed=true;
+			var config=com.nucleus.NucleusMod.CONFIG;
+            boolean custom=ObjectiveSounds.playFile(JackpotAnimation.isLoss()?config.lossWav:config.winWav,
+                (float)JackpotAnimation.finalSynthVolume(),1f);
+            if(!custom)play(client, pack.lock(), 0.7f + 0.05f * total, 1.0f);
 			if (total >= 5) {
 				play(client, pack.big(), 0.6f, 1.0f);
 			}

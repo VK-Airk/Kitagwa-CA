@@ -41,7 +41,7 @@ public final class BalPetDrop implements HudElement {
 			// The real Bal pet head (NEU BAL;3 / BAL;4: one skin, slim model),
 			// popped with vanilla's own item activation.
 			if (client.gameRenderer != null) {
-				client.gameRenderer.displayItemActivation(DyeCelebration.head(
+				if(client.player!=null)client.player.displayItemActivation(DyeCelebration.head(
 					"c469ba2047122e0a2de3c7437ad3dd5d31f1ac2d27abde9f8841e1d92a8c5b75",
 					"704396fb-e7f0-3a33-bb57-d9bd34d6c7c9",
 					(isLegendary ? "\u00a76" : "\u00a75") + "Bal", true));
@@ -65,7 +65,7 @@ public final class BalPetDrop implements HudElement {
 			return;
 		}
 		Minecraft client = Minecraft.getInstance();
-		if (client.level == null || client.player == null || client.screen instanceof MoveHudScreen) {
+		if (client.level == null || client.player == null || client.gui.screen() instanceof MoveHudScreen) {
 			return;
 		}
 		try {

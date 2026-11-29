@@ -51,6 +51,6 @@ final class DamageSettingsScreen extends Screen {
         g.centeredText(font,preview==null?Component.literal("Hidden"):preview,width/2,top+132,0xFFFFFFFF);
         super.extractRenderState(g,x,y,t);
     }
-    @Override public void onClose(){minecraft.setScreen(parent);}
+    @Override public void onClose(){minecraft.gui.setScreen(parent);}
     @Override public boolean isPauseScreen(){return false;}
 }

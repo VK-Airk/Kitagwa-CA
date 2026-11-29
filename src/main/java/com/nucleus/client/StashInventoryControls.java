@@ -1,5 +1,7 @@
 package com.nucleus.client;
 
+import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+
 import com.nucleus.NucleusMod;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
@@ -51,7 +53,7 @@ final class StashInventoryControls {
             if(visible)SpeedrunHud.drawHudLine(g,StashHud.hudText(),x,y,NucleusMod.CONFIG.stashScale,PINK);
         });
         ScreenMouseEvents.allowMouseClick(screen).register((s,event)->{
-            if(event.button()!=0 || !visible)return true;
+            if(event.button()!=MOUSE_BUTTON_LEFT || !visible)return true;
             for(var child:buttons) {
                 if(child.visible && child.isMouseOver(event.x(),event.y())){
                     child.mouseClicked(event,false);
@@ -65,7 +67,7 @@ final class StashInventoryControls {
             return false;
         });
         ScreenMouseEvents.allowMouseDrag(screen).register((s,event,dx,dy)->{
-            if(!dragging || event.button()!=0)return true;
+            if(!dragging || event.button()!=MOUSE_BUTTON_LEFT)return true;
             var cfg=NucleusMod.CONFIG;
             cfg.stashX=clampX((int)Math.round(event.x()-grabX),w);
             cfg.stashY=clampY((int)Math.round(event.y()-grabY),h);
@@ -73,7 +75,7 @@ final class StashInventoryControls {
             return false;
         });
         ScreenMouseEvents.allowMouseRelease(screen).register((s,event)->{
-            if(!dragging || event.button()!=0)return true;
+            if(!dragging || event.button()!=MOUSE_BUTTON_LEFT)return true;
             finishDrag();
             return false;
         });
