@@ -167,7 +167,7 @@ public final class JackpotDetector {
 		// SkyHanni parity; matching below does not depend on it).
 		if (trimmed.startsWith("crystal nucleus loot bundle")) {
             if (SkyBlockDetector.isOnSkyBlock()) ToolSets.completedBundle();
-            finishForced();forcedBundle=forcePending=NucleusMod.CONFIG.everyBundle && NucleusMod.CONFIG.jackpotEnabled;
+            finishForced();forcedBundle=forcePending=(NucleusMod.CONFIG.everyBundle || NucleusMod.CONFIG.rewardReveal == com.nucleus.NucleusConfig.Reveal.Uncover) && NucleusMod.CONFIG.jackpotEnabled;
             featured=null;featuredGem=null;
 			Achievements.closeBundle();
 			Achievements.openBundle();

@@ -16,7 +16,7 @@ final class SettingLabels {
         Map.entry("Legacy wheel",List.of("Original wheel arrow","Gold pointer mount","Wheel sparkles","Zoom level")),
         Map.entry("Vaults",List.of("Cool trial vault accents","Vault key loops","Vault light trails","Vault lock sounds")),
         Map.entry("Drops",List.of("Animate every bundle","Divan's Alloy","Precious Pearl","Jaderald")),
-        Map.entry("Timing",List.of("Opening sequence", "Power and luck rolls", "Opening speed", "Game speed", "Final reveal speed", "Quick-spin hotkey")),
+        Map.entry("Timing",List.of("Opening sequence", "Reward reveal", "Opening speed", "Game speed", "Final reveal speed", "Quick-spin hotkey")),
         Map.entry("Sounds",List.of("Overwrite Minecraft sound menu", "Custom sound file", "Sound volume", "Gambling animation volume", "Achievement unlock volume", "Preview", "Browse...", "King Yolkar's stench", "Apparatus delivered", "Keeper tool returned", "Jungle Key delivered", "Bal defeated", "Crystal obtained", "Crystal placed", "Divan treasure chest")),
         Map.entry("Speedruns",List.of("Start distance", "Safe mode", "Auto safe mode", "Runs in lobby", "Speedrun timer", "Show summary after lobby leave", "Skip split", "Reset run"))
     );

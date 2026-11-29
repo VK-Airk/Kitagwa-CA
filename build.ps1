@@ -4,6 +4,7 @@ param(
     [string]$FabricApiJar,
     [string]$ModMenuJar,
     [switch]$WithoutKuudra,
+    [switch]$WithoutArtwork,
     [ValidateSet('Nucleus','General','Dungeons','Chat','Kuudra')]
     [string[]]$Branches = @('Nucleus','General','Dungeons','Chat','Kuudra'),
     [string]$Destination
@@ -32,6 +33,7 @@ if ($Destination) {
 } else {
     $outputJar = Join-Path $buildDir 'KCA-mc26.2.jar'
 }
+if ($WithoutArtwork -and !$Destination) { $outputJar = [IO.Path]::ChangeExtension($outputJar, $null).TrimEnd('.') + '-no-art.jar' }
 if ([IO.Path]::GetExtension($outputJar) -ne '.jar') { throw 'Choose a .jar output file.' }
 $outputDir = [IO.Path]::GetDirectoryName($outputJar)
 if (!(Test-Path -LiteralPath $outputDir -PathType Container) -and $outputDir -ne $buildDir) { throw 'Output folder does not exist.' }
@@ -153,6 +155,21 @@ if ($custom) {
     }
     $manifest.name += ' (' + ($selected -join ', ') + ')'
     [IO.File]::WriteAllText((Join-Path $classesDir 'fabric.mod.json'), ($manifest | ConvertTo-Json -Depth 12))
+}
+if ($WithoutArtwork) {
+    $assets = Join-Path $classesDir 'assets'
+    $artDir = Join-Path $assets 'kca/textures'
+    foreach ($image in (Get-ChildItem -LiteralPath $artDir -File)) {
+        if ($image.Name -match '^(marin_.*|uniform_portrait|kuudra|party_chat|logo)\.png(\.mcmeta)?$') {
+            Remove-Item -LiteralPath $image.FullName
+        }
+    }
+    foreach ($icon in @('kca/icon.png','nucleus/icon.png')) {
+        if (Test-Path -LiteralPath (Join-Path $assets $icon)) {
+            Copy-Item -LiteralPath (Join-Path $artDir 'hyperion.png') -Destination (Join-Path $assets $icon) -Force
+        }
+    }
+    [IO.File]::WriteAllText((Join-Path $assets 'kca/no_artwork.txt'), 'No Kitagawa artwork')
 }
 & jar --create --file $pendingJar -C $classesDir .
 if ($LASTEXITCODE -ne 0) { throw 'JAR packaging failed.' }

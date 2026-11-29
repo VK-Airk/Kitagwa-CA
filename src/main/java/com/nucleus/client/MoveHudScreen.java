@@ -219,6 +219,14 @@ public class MoveHudScreen extends Screen {
             new HudSwitch("Display", () -> NucleusMod.CONFIG.terrorStacksEnabled, value -> NucleusMod.CONFIG.terrorStacksEnabled=value)));
 		entries.add(alertEntry());
         }
+        if(dev.purplepad.KcaEdition.GENERAL){
+            var cfg=NucleusMod.CONFIG;
+            String[] example={"Timer  0:05:00","Stopwatch  0:00:00 (paused)"};
+            entries.add(new Entry("Timer & stopwatch",example,new int[]{0xffffd6e3,0xffdeeddc},HudText.ones(2),
+                cfg.clockLeft(width,font.width(example[1])),cfg.clockY,clampScale(cfg.clockScale),
+                e->{cfg.clockX=e.x;cfg.clockY=e.y;cfg.clockScale=e.scale;},
+                new HudSwitch("Show clocks",()->cfg.clockHud,v->cfg.clockHud=v)));
+        }
         if(dev.purplepad.KcaEdition.DUNGEONS)for(boolean timer:new boolean[]{true,false}){
             var hud=new dev.purplepad.DungeonHudPreview(timer,font,width,height);
             var e=new Entry(timer?"Purple Pad Timer":"Secrets and rooms",new String[0],new int[0],new float[0],hud.x,hud.y,hud.scale,v->hud.save(v.x,v.y,v.scale),

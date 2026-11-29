@@ -55,7 +55,8 @@ final class ItemPopup {
         float radians = (float)(Math.PI / 180);
         var rotation = new Quaternionf().rotationX((float)Math.PI).rotateY(yaw * radians).rotateX(20f * radians)
             .rotateY((30f + 1080f * spinBlend * swing) * radians)
-            .rotateX(tilt * radians).rotateZ(tilt * radians);
+            .rotateX(tilt * radians).rotateZ(tilt * radians)
+            .rotateXYZ(com.nucleus.NucleusMod.CONFIG.rewardPitch*radians,com.nucleus.NucleusMod.CONFIG.rewardYaw*radians,com.nucleus.NucleusMod.CONFIG.rewardRoll*radians);
         // Project the original totem camera path into GUI pixels. Its projected scale grows
         // tenfold between the distant entrance and the closest approach.
         float depth = 10f - 9f * Mth.sin(Math.PI * curve);
@@ -63,6 +64,8 @@ final class ItemPopup {
         float focal = h * .714074f; // half-height / tan(70-degree HUD FOV / 2)
         float fade = Math.clamp((1f-p)/.15f, 0f, 1f);
         float scale = Mth.lerp(spinBlend,hatchSize/extent,.65f*focal/depth) * fade * fade;
+        boolean anchored=JackpotAnimation.reveal!=com.nucleus.NucleusConfig.Reveal.Classic || CrystalVaultHud.dyeEnding();
+        if(anchored)scale=hatchSize/extent;
         if (scale < .5f) return;
         float drift = .3f * focal / depth * Math.abs(Mth.sin(2*Math.PI*curve));
         if (mirror) {
@@ -70,8 +73,8 @@ final class ItemPopup {
             if (p>.3f && p<.7f) drift *= .5f-.5f*Mth.cos(5*Math.PI*(p-.5f));
         }
         // x/y already interpolate from the hatch to the normal reveal position.
-        int cx = Math.round(x + spinBlend * offX * (w/h) * drift);
-        int cy = Math.round(y + spinBlend * (.02f*h - offY * drift));
+        int cx = anchored?Math.round(x):Math.round(x + spinBlend * offX * (w/h) * drift);
+        int cy = anchored?Math.round(y):Math.round(y + spinBlend * (.02f*h - offY * drift));
         int radius = (int)Math.ceil(h*.36f);
         ((GuiSceneAccessor)gfx).kcaSceneState().addPicturesInPictureState(
             new Frame(this, rotation, scale, cx-radius, cy-radius, cx+radius, cy+radius));

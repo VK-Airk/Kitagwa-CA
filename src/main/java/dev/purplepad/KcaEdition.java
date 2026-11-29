@@ -7,7 +7,7 @@ public final class KcaEdition {
     public static final boolean DUNGEONS=true;
     public static final boolean CHAT=true;
     public static final boolean KUUDRA=true;
-    public static final boolean HAS_HUD=NUCLEUS || DUNGEONS;
+    public static final boolean HAS_HUD=GENERAL || NUCLEUS || DUNGEONS;
 
     static boolean includesNode(int node){
         return switch(node){

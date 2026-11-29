@@ -56,7 +56,7 @@ public final class KcaCommands {
                 .then(ClientCommands.literal("pause").executes(ctx -> reply(ctx, SpeedrunManager.toggleDowntime())))
                 .then(ClientCommands.literal("resume").executes(ctx -> reply(ctx, SpeedrunManager.resumeRun())))
                 .then(runsCommands())
-                .then(mapCommands())
+                .then(mapCommands()).then(locationSet())
                 .then(ClientCommands.literal("stash").executes(ctx -> reply(ctx, StashHud.label())))
                 .then(ClientCommands.literal("tools").then(ClientCommands.literal("scan").executes(ctx -> ToolSets.scan(ctx.getSource()::sendFeedback))))
                 .then(ClientCommands.literal("speedrun")
@@ -97,17 +97,34 @@ public final class KcaCommands {
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> mapCommands() {
+        return ClientCommands.literal("map").then(locationSet()).then(ClientCommands.literal("share")
+            .executes(ctx->reply(ctx,HollowsMap.share(ctx.getSource().getClient()))));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<FabricClientCommandSource> locationSet() {
         var set=ClientCommands.literal("set");
         for (var place:HollowsMap.Place.values()) {
-            set.then(ClientCommands.literal(place.name().toLowerCase(java.util.Locale.ROOT))
+            var here=ClientCommands.literal("here").executes(ctx->{
+                var mc=ctx.getSource().getClient();
+                if(mc.player==null)return reply(ctx,"Enter a world to set a landmark.");
+                var pos=mc.player.blockPosition();
+                return reply(ctx,HollowsMap.set(mc,place,pos.getX(),pos.getY(),pos.getZ()));
+            });
+            String id=place.name().toLowerCase(java.util.Locale.ROOT);
+            if(id.contains("_")){
+                var tail=here;
+                var words=id.split("_");
+                for(int i=words.length-1;i>=0;i--)tail=ClientCommands.literal(words[i]).then(tail);
+                set.then(tail);
+            }
+            set.then(ClientCommands.literal(id).then(here)
                 .then(ClientCommands.argument("x",com.mojang.brigadier.arguments.IntegerArgumentType.integer(202,823))
                 .then(ClientCommands.argument("y",com.mojang.brigadier.arguments.IntegerArgumentType.integer(0,255))
                 .then(ClientCommands.argument("z",com.mojang.brigadier.arguments.IntegerArgumentType.integer(202,823))
                 .executes(ctx->reply(ctx,HollowsMap.set(ctx.getSource().getClient(),place,
                     ctx.getArgument("x",Integer.class),ctx.getArgument("y",Integer.class),ctx.getArgument("z",Integer.class))))))));
         }
-        return ClientCommands.literal("map").then(set).then(ClientCommands.literal("share")
-            .executes(ctx->reply(ctx,HollowsMap.share(ctx.getSource().getClient()))));
+        return set;
     }
 
     private static int reply(CommandContext<FabricClientCommandSource> ctx, String message) {

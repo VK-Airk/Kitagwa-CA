@@ -11,6 +11,7 @@ final class CreditsScreen extends Screen {
         super(Component.literal("Credits"));this.parent=parent;this.artwork=artwork;
     }
     @Override protected void init(){
+        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Fan art folder"),b->net.minecraft.util.Util.getPlatform().openPath(FanArt.folder)).bounds(8,height-23,96,18).build());
         addRenderableWidget(new TimerSettingsScreen.PixelButton(width/2-40,height-25,80,19,"Back",KcaTheme.MUTED,b->onClose()));
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t){KcaTheme.backdrop(g,width,height,KcaTheme.Branch.GENERAL);}
@@ -18,7 +19,7 @@ final class CreditsScreen extends Screen {
         KcaTheme.heading(g,font,"KCA",width/2,5,2);
         g.centeredText(font,"Credits",width/2,29,KcaTheme.PETAL);
         artwork.draw(g,10,42,width-20,Math.max(1,height-108));
-        g.centeredText(font,artwork.credit+"  ·  "+artwork.width+" × "+artwork.height,width/2,height-60,KcaTheme.PETAL);
+        if(artwork.visible())g.centeredText(font,artwork.credit+"  ·  "+artwork.width+" × "+artwork.height,width/2,height-60,KcaTheme.PETAL);
         g.centeredText(font,"Mado (Madobrick)",width/2,height-47,KcaTheme.PETAL);
         g.centeredText(font,"Original wheel animation and final drop reveal",width/2,height-37,KcaTheme.MUTED);
         super.extractRenderState(g,x,y,t);

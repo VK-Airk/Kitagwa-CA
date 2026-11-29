@@ -45,6 +45,7 @@ public final class PurplePadClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         if(KcaEdition.KUUDRA)ClientCommandRegistrationCallback.EVENT.register((dispatcher,context)->
             dispatcher.register(literal("kca").then(literal("kuudra").executes(c->KcaMenu.openKuudra()))));
+        if(KcaEdition.GENERAL)KcaClocks.register();
         if(KcaEdition.DUNGEONS)RunStats.init();
         if(KcaEdition.CHAT){PartyChat.init();Shortcuts.load();}
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {
@@ -99,6 +100,7 @@ public final class PurplePadClient implements ClientModInitializer {
                     +(KcaEdition.DUNGEONS?"timer | secrets | report | lowest":""))));
                 root.then(previews);
             }
+            if(KcaEdition.GENERAL)KcaClocks.commands(root);
             dispatcher.register(root);
             if(KcaEdition.NUCLEUS)dispatcher.register(literal("kac").then(literal("set").then(literal("waypoint")
                 .executes(c -> placeWaypoints(c.getSource(), com.nucleus.NucleusMod.CONFIG.useReferenceOffsets)))));

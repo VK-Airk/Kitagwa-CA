@@ -140,14 +140,6 @@ public final class Achievements {
 			HARD, Kind.EVENT, 0),
 		new Entry("blimey", "Blimey!", "Find a Pickonimbus 2000 in a treasure chest",
 			CHALLENGING, Kind.EVENT, 0),
-		new Entry("pow100", "Gigachad", "Roll 100 spin power on the gambling wheel",
-			HARD, Kind.EVENT, 0),
-		new Entry("pow0", "Soy", "Roll 0 spin power on the gambling wheel",
-			HARD, Kind.EVENT, 0),
-		new Entry("luck100", "Hope you got an alloy!", "Roll 100 luck on the gambling wheel",
-			HARD, Kind.EVENT, 0),
-		new Entry("luck0", "Try again!", "Roll 0 luck on the gambling wheel",
-			HARD, Kind.EVENT, 0),
 		new Entry("b2b_frag", "b2b Frag", "Roll a Divan Fragment 2 runs in a row",
 			MEDIUM, Kind.EVENT, 0),
 		new Entry("b2b2b_frag", "b2b2b Frag", "Roll a Divan Fragment 3 runs in a row",
@@ -438,7 +430,7 @@ public final class Achievements {
 		}
 		migrated = true;
 		var store = NucleusMod.SPEEDRUN;
-		boolean changed = false;
+		boolean changed = store.unlockedFun.removeAll(List.of("pow100", "pow0"));
 		String[] runIds = { "run1", "run50", "run500", "run1000", "run10000" };
 		String[] timeIds = { "time600", "time300", "time120", "time90", "time60" };
 		String[] gIds = { "g_fragment", "g_jaderald", "g_claw", "g_alloy", "g_jade" };
@@ -811,24 +803,6 @@ public final class Achievements {
 		}
 		if (NucleusMod.SPEEDRUN.gamblerDrops.add(gamblerId)) {
 			NucleusMod.SPEEDRUN.save();
-		}
-	}
-
-	/** Power/luck mini-gamble lock (called once per lock by the animation). */
-	public static void onGambleRoll(boolean power, int roll) {
-        if(!dev.purplepad.KcaEdition.GENERAL)return;
-		if (power) {
-			if (roll == 100) {
-				unlockFun("pow100");
-			} else if (roll == 0) {
-				unlockFun("pow0");
-			}
-		} else {
-			if (roll == 100) {
-				unlockFun("luck100");
-			} else if (roll == 0) {
-				unlockFun("luck0");
-			}
 		}
 	}
 

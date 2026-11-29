@@ -273,7 +273,7 @@ public final class KcaNucleusSettings extends Screen {
 		new Section(Tab.WAYPOINTS, 2, "Waypoints", "Jungle Temple and custom waypoint settings.", net.minecraft.world.item.Items.COMPASS),
 		new Section(Tab.MISC, 0, "CN Gambling", "Wheel, vaults and briefcase slots, reward endings and previews.",
 			net.minecraft.world.item.Items.GOLD_INGOT),
-		new Section(Tab.MISC, 2, "Titles", "Edit the headings, luck verdicts and reward banners.", net.minecraft.world.item.Items.NAME_TAG),
+		new Section(Tab.MISC, 2, "Titles", "Edit the win and loss headings for the reward reveal.", net.minecraft.world.item.Items.NAME_TAG),
 		new Section(Tab.MISC, 3, "Gambling guide", "How to preview drops or add a game and ending in the source.", net.minecraft.world.item.Items.BOOK),
 		new Section(Tab.MISC, 4, "Timing", "Opening sequence, game and reveal speeds, and quick-spin hotkey.", net.minecraft.world.item.Items.CLOCK),
         new Section(Tab.MISC, 5, "Legacy wheel", "Pointer, sparkles and landing zoom.", net.minecraft.world.item.Items.CLOCK),
@@ -341,7 +341,7 @@ public final class KcaNucleusSettings extends Screen {
 	private int navLeft(){return Math.max(5,(width-590)/2);}
     private int navWidth(){return Math.clamp(width/4,78,119);}
     private void layout() {
-		contentX1 = currentTab==Tab.ACHIEVEMENTS?navLeft():navLeft()+navWidth()+6;
+		contentX1 = currentTab==Tab.ACHIEVEMENTS || currentTab==Tab.SPEEDRUNS?navLeft():navLeft()+navWidth()+6;
         contentX2 = width-navLeft();
 		contentZoom = pickZoom();
 	}
@@ -502,6 +502,10 @@ public final class KcaNucleusSettings extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
+        if(currentTab==Tab.SPEEDRUNS){
+            dev.purplepad.KcaMenu.round(gfx,contentX1,43,contentX2-contentX1,height-89,7,0xff26262e);
+            return;
+        }
 		dev.purplepad.KcaTheme.backdrop(gfx,width,height,currentTab==Tab.ACHIEVEMENTS?dev.purplepad.KcaTheme.Branch.GENERAL:dev.purplepad.KcaTheme.Branch.NUCLEUS);
 		if(currentTab!=Tab.ACHIEVEMENTS)dev.purplepad.KcaTheme.panel(gfx,navLeft(),CONTENT_PANEL_TOP,navWidth(),this.height-46-CONTENT_PANEL_TOP);
         dev.purplepad.KcaTheme.panel(gfx,contentX1,CONTENT_PANEL_TOP,contentX2-contentX1,this.height-46-CONTENT_PANEL_TOP);
@@ -572,7 +576,7 @@ public final class KcaNucleusSettings extends Screen {
 		} else {
 			buildWaypointsTab(cx, contentY);
 		}
-		if(currentTab!=Tab.ACHIEVEMENTS)addNavigation();
+		if(currentTab!=Tab.ACHIEVEMENTS && currentTab!=Tab.SPEEDRUNS)addNavigation();
         if(hasSubtabs())addSubtabs();
         // Sliders wear the tab's color, like the rest of the page.
 		int accent = tabAccent(currentTab);
@@ -1468,8 +1472,9 @@ public final class KcaNucleusSettings extends Screen {
         y=guideLine(cx,y,"Playing a reveal",true);
         y=guideLine(cx,y,"Mado (Madobrick) created the original wheel animation and final drop reveal for Nucleus Utilities.",false);
         y=guideLine(cx,y,"Choose a game and an ending in Animation. Auto pairs each game with its own ending. Open Timing to adjust the three speeds, bind quick-spin or skip the opening sequence.",false);
-        y=guideLine(cx,y,"Crystal vault turns each crystal in its lock to light the outer geodes and open the treasure chamber. Briefcase slots spins two banks of three item reels. Listen for the metal latch after the sixth match. Trial vault ejects loot through its top shutter before the final reveal. Turn off Vault key loops, Vault light trails, or Vault lock sounds under Style. Your drop comes from the loot announcement, so another roll cannot change an Alloy into a different item.",false);
+        y=guideLine(cx,y,"Crystal vault turns each crystal in its lock to light the outer geodes and open the treasure chamber. Briefcase slots spins two banks of three item reels. Each reel takes longer to stop. A full match opens the latch. On a loss the line breaks and the latch stays red. Both go straight to the actual reward, including when Briefcase is selected as the ending. Trial vault ejects loot through its top shutter before the final reveal. Adjust Briefcase reel speed or turn off Vault key loops, Vault light trails, or Vault lock sounds under Style. Your drop comes from the loot announcement, so another roll cannot change an Alloy into a different item.",false);
         y=guideLine(cx,y,"Select a Preview drop and press Test animation in a world. Titles edits the wording. Confetti controls the particles. Gambling animation volume controls the music and effects. The same slider is also under Sounds.",false);
+        y=guideLine(cx,y,"Classic shows the original reward, Loot ladder changes one bundle into a Fragment, Jaderald, Quick Claw and Alloy. Uncover cracks a mossy Alloy shell on every bundle. Each chip takes you closer to Insane Win. With Near misses on, a Quick Claw or another decoy can slip away at the last chip. Alloy is a rare decoy. Preview Loss (loot bundle) to test either loss reveal. The win and loss sound pickers accept WAV, MP3 or Ogg Vorbis files.",false);
         y=guideLine(cx,y,"Working with the mod source",true);
         y=guideLine(cx,y,"1. In src/main/java/com/nucleus/client, JackpotDetector reads bundle and drop messages and passes a DropType to JackpotAnimation.start. startPreview supplies the same type for testing.",false);
         y=guideLine(cx,y,"2. To add a game, extend NucleusConfig.Game, select its timing and sound cues in JackpotAnimation, then draw it from JackpotHud during Stage.WHEEL. CrystalVaultHud animates five keys into fixed sockets before its gate opens.",false);
@@ -1477,10 +1482,23 @@ public final class KcaNucleusSettings extends Screen {
         y=guideLine(cx,y,"4. Use playJackpot for a timed sound so the volume setting applies. Run build.ps1 with Java 25, replace the test profile jar, and preview a fixed Alloy, Jade Dye and low-value drop.",false);
         finishScrollable(Tab.MISC,cx,y);
     }
+    private int outcomeAudio(int cx,int y,boolean win){
+        var cfg=NucleusMod.CONFIG;
+        String file=win?cfg.winWav:cfg.lossWav;
+        String name=file==null || file.isBlank()?"Default":new java.io.File(file).getName();
+        var pick=NucleusUi.NButton.create(Component.literal((win?"Win":"Loss")+" sound - "+font.plainSubstrByWidth(name,145)),b->{
+            String selected=ObjectiveSounds.browseWav();
+            if(selected!=null){if(win)cfg.winWav=selected;else cfg.lossWav=selected;cfg.save();rebuildWidgets();}
+        }).pos(cx-150,y).size(232,20).build();
+        tip(pick,"Choose a local WAV, MP3 or Ogg Vorbis file for the final landing. Final reveal volume applies.");
+        addRenderableWidget(pick);
+        var reset=NucleusUi.NButton.create(Component.literal("Default"),b->{if(win)cfg.winWav="";else cfg.lossWav="";cfg.save();rebuildWidgets();}).pos(cx+85,y).size(65,20).build();
+        addRenderableWidget(reset);return y+22;
+    }
     private void buildGambleTitles(int cx,int y){
         y=guideLine(cx,y,"Type a new title. Clear the field to use its default. Edits apply to all games.",false);
-        var labels=java.util.List.of("LEGENDARY WIN","SUPER LUCKY!","BIG WIN","SUPER WIN","MEGA WIN","EPIC WIN",
-            "INSANE WIN","MAX LOSE","LUCK","Super unlucky","Unlucky","Average","Lucky");
+        var labels=java.util.List.of("LEGENDARY WIN","BIG WIN","SUPER WIN","MEGA WIN","EPIC WIN",
+            "INSANE WIN","MAX LOSE");
         var cfg=NucleusMod.CONFIG;
         int i=0;
         for(String original:labels){
@@ -1497,8 +1515,7 @@ public final class KcaNucleusSettings extends Screen {
         var cfg=NucleusMod.CONFIG;
         int rowH=22;
         y=option(cx,y,"Opening sequence",cfg.wheelOpening,v->cfg.wheelOpening=v,"Turn off to start the selected game immediately.");
-        y=option(cx,y,"Luck roll",cfg.wheelRollScreens,v->cfg.wheelRollScreens=v,"Show the luck verdict after the opening title.");
-        y=guideLine(cx,y,"The opening shows the title, then the optional luck roll. Switch off Opening sequence to go straight to your game.",false);
+        y=guideLine(cx,y,"The opening shows the title before the game. Switch off Opening sequence to go straight to your game.",false);
 		quickSpinKeyButton = NucleusUi.NButton.create(quickSpinKeyLabel(), btn -> {
 			listeningForKey = false;
 			listeningForCustomKey = false;
@@ -1511,10 +1528,10 @@ public final class KcaNucleusSettings extends Screen {
 		y += rowH;
 
         y=guideLine(cx,y,"During a roll, press this key to jump to its last second. The landing and final reveal still play.",false);
-        y=guideLine(cx,y,"100% is normal speed. Lower values play more slowly. Opening speed controls the title and rolls, Game speed controls the main animation, and Final reveal speed controls the reward celebration.",false);
+        y=guideLine(cx,y,"100% is normal speed. Lower values play more slowly. Opening speed controls the opening title, Game speed controls the main animation, and Final reveal speed controls the reward celebration.",false);
 		IntSlider speedEarlySlider = new IntSlider(cx - 150, y, 300, "Opening speed",
 			50, 200, NucleusMod.CONFIG.jackpotSpeedEarlyPct, "%", v -> NucleusMod.CONFIG.jackpotSpeedEarlyPct = v);
-		tip(speedEarlySlider, "Speed of the opening title and luck roll. Higher is faster.\n100% is normal speed.");
+		tip(speedEarlySlider, "Speed of the opening title. Higher is faster.\n100% is normal speed.");
 		addRenderableWidget(speedEarlySlider);
 		y += rowH;
 
@@ -1548,6 +1565,9 @@ public final class KcaNucleusSettings extends Screen {
 		y += rowH;
 
         }else if(currentSection==6){
+        var reels=new IntSlider(cx-150,y,300,"Briefcase reel speed",50,200,cfg.caseSpeed,"%",v->cfg.caseSpeed=v);
+        tip(reels,"Lower values draw out the final reels. Click the number to type an exact speed.");
+        addRenderableWidget(reels);y+=rowH;
         y=option(cx,y,"Vault key loops",cfg.vaultKeyLoops,v->cfg.vaultKeyLoops=v,"Loop every Trial key and the Crystal vault Topaz. Off uses the shorter curved paths.");
         y=option(cx,y,"Vault light trails",cfg.vaultKeyTrails,v->cfg.vaultKeyTrails=v,"Show a colored ribbon behind each flying key.");
         y=option(cx,y,"Vault lock sounds",cfg.vaultLockSounds,v->cfg.vaultLockSounds=v,"Play the key clicks and the shutter sound when a vault unlocks.");
@@ -1574,7 +1594,7 @@ public final class KcaNucleusSettings extends Screen {
     private void buildDropRules(int cx,int y){
         var cfg=NucleusMod.CONFIG;
         int rowH=22;
-        y=option(cx,y,"Animate every bundle",cfg.everyBundle,v->cfg.everyBundle=v,"Show one reveal per bundle, even when it contains ordinary loot.");
+        y=option(cx,y,"Animate every bundle",cfg.everyBundle,v->cfg.everyBundle=v,"Show one reveal per bundle, including ordinary loot. Uncover always plays on every bundle while gambling animations are enabled.");
         y=guideLine(cx,y,"Every bundle uses its highest-priority recognized drop. Other bundles show their loot bundle. With this off, the four odds below control eligible loot lines.",false);
 		y += 16; // room for the odds labels above the fields (label sits 12px above box)
 		oddsJaderaldBox = oddsBox(cx - 150, y, NucleusMod.CONFIG.jackpotOddsJaderald, "Jaderald 1-in-N odds.");
@@ -1662,7 +1682,24 @@ public final class KcaNucleusSettings extends Screen {
 		addRenderableWidget(testButton);
 		y += rowH;
 
+        Button reveal=NucleusUi.NButton.create(Component.literal("Reveal - "+cfg.rewardReveal),b->{
+            var values=com.nucleus.NucleusConfig.Reveal.values();
+            cfg.rewardReveal=values[(cfg.rewardReveal.ordinal()+1)%values.length];cfg.save();rebuildWidgets();
+        }).pos(cx-150,y).size(300,20).build();
+        tip(reveal,"Loot ladder holds each rarer item longer. Uncover always exposes an Alloy decoy under mossy stone. The last chip reveals your actual drop. Briefcase uses its own reels for either reveal setting. Both show the full reward at the final lock.");
+        addRenderableWidget(reveal);y+=rowH;
+        y=option(cx,y,"Near misses",cfg.nearMiss,v->cfg.nearMiss=v,"The wheel teeters on a peg, Loot ladder briefly shows the next item, slips back, then holds the Alloy, and the last piece of cobblestone wobbles before it breaks. Uncover always climbs through all six tiers.");
         y=option(cx,y,"Legacy 3D reward",cfg.legacyRewardPopup,v->cfg.legacyRewardPopup=v,"Use the original totem zoom and spin. Turn off for the flat 1.13.8 drop reveal.");
+        if(cfg.legacyRewardPopup){
+            for(String axis:java.util.List.of("X","Y","Z")){
+                int angle=axis.equals("X")?cfg.rewardPitch:axis.equals("Y")?cfg.rewardYaw:cfg.rewardRoll;
+                var slider=new IntSlider(cx-150,y,300,"Reward rotation "+axis,-180,180,angle,"°",v->{
+                    switch(axis){case "X"->cfg.rewardPitch=v;case "Y"->cfg.rewardYaw=v;default->cfg.rewardRoll=v;}
+                });
+                addRenderableWidget(slider);y+=rowH;
+            }
+        }
+        y=outcomeAudio(cx,y,true);y=outcomeAudio(cx,y,false);
         y=option(cx,y,"Reward banner",cfg.revealBanner,v->cfg.revealBanner=v,"Show your custom win or loss heading during the final reveal.");
         y=option(cx,y,"Reveal flashes",cfg.revealFlashes,v->cfg.revealFlashes=v,"Show full-screen flashes and the flashing border during the final reveal.");
         Button confetti=NucleusUi.NButton.create(Component.literal("Confetti - "+cfg.confettiPercent+"%"),btn->{
@@ -1733,7 +1770,7 @@ public final class KcaNucleusSettings extends Screen {
 				NucleusMod.CONFIG.bypassMinecraftVolume = val;
 				NucleusMod.CONFIG.save();
 			}).build();
-		tip(bypassBox, "ON: mod sounds ignore Minecraft's volume sliders\nand use only the mod's own sliders.\nOFF: sounds go through the vanilla mixer\n(Master and category sliders apply).\nCustom .wav files always play directly.");
+		tip(bypassBox, "ON: mod sounds ignore Minecraft's volume sliders\nand use only the mod's own sliders.\nOFF: sounds go through the vanilla mixer\n(Master and category sliders apply).\nCustom audio files always play directly.");
 		addRenderableWidget(bypassBox);
 		y += rowH;
 
@@ -1760,7 +1797,7 @@ public final class KcaNucleusSettings extends Screen {
 				NucleusMod.CONFIG.customSoundEnabled = val;
 				NucleusMod.CONFIG.save();
 			}).build();
-		tip(customBox, "Play a .wav file instead of a Minecraft sound.");
+		tip(customBox, "Play an audio file instead of a Minecraft sound.");
 		addRenderableWidget(customBox);
 		Button previewButton = NucleusUi.NButton.create(Component.literal("Preview"), btn ->
 			ObjectiveSounds.preview()).pos(cx + 5, y).size(145, 20).build();
@@ -1772,7 +1809,7 @@ public final class KcaNucleusSettings extends Screen {
 		customPathBox.setMaxLength(260);
 		customPathBox.setValue(NucleusMod.CONFIG.customSoundPath);
 		customPathBox.setHint(Component.literal("C:\\...\\sound.wav"));
-		tip(customPathBox, "Path to your .wav file.");
+		tip(customPathBox, "Path to your WAV, MP3 or OGG file.");
 		addRenderableWidget(customPathBox);
 		Button browseButton = NucleusUi.NButton.create(Component.literal("Browse..."), btn -> {
 			String picked = ObjectiveSounds.browseWav();
@@ -1785,7 +1822,7 @@ public final class KcaNucleusSettings extends Screen {
 					"§d[KCA] §7Custom sound set. Press Preview to hear it."));
 			}
 		}).pos(cx + 5, y).size(145, 20).build();
-		tip(browseButton, "Pick a .wav file from your computer.");
+		tip(browseButton, "Pick an audio file from your computer.");
 		addRenderableWidget(browseButton);
 		y += rowH;
 
@@ -2012,6 +2049,7 @@ public final class KcaNucleusSettings extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+        if(getFocused() instanceof IntSlider slider && slider.typing())return slider.keyPressed(event);
 		if (listeningForQuickSpinKey) {
 			if (event.key() != InputConstants.KEY_ESCAPE) {
 				var key = InputConstants.getKey(event);
@@ -2098,8 +2136,11 @@ public final class KcaNucleusSettings extends Screen {
 			super.extractRenderState(gfx, mouseX, mouseY, partialTick);
 			return null;
 		});
-        dev.purplepad.KcaTheme.heading(gfx,font,TITLE_TEXT,width/2,6,2);
-        gfx.centeredText(font,breadcrumb(),width/2,30,0xFF000000|tabAccent(currentTab));
+        if(currentTab==Tab.SPEEDRUNS) RunHistoryScreen.heading(gfx,font,contentX1,"Speedruns");
+        else {
+            dev.purplepad.KcaTheme.heading(gfx,font,TITLE_TEXT,width/2,6,2);
+            gfx.centeredText(font,breadcrumb(),width/2,30,0xFF000000|tabAccent(currentTab));
+        }
 		if (zoomed()) {
 			drawZoomedContent(gfx, mouseX, mouseY, partialTick);
 		} else if (currentTab == Tab.ACHIEVEMENTS) {
@@ -2360,8 +2401,6 @@ public final class KcaNucleusSettings extends Screen {
 			case "g_claw", "b2b_claw" -> JackpotAnimation.DropType.QUICK_CLAW.stack();
 			case "g_jade", "showoff" -> JackpotAnimation.DropType.JADE_DYE.stack();
 			case "b2b_recall", "terraria" -> recallIcon();
-			case "pow100", "pow0" -> vanilla(net.minecraft.world.item.Items.BLAZE_POWDER);
-			case "luck100", "luck0" -> vanilla(net.minecraft.world.item.Items.RABBIT_FOOT);
 			case "dopamine" -> DyeCelebration.fakeDye();
 			case "blimey" -> vanilla(net.minecraft.world.item.Items.DIAMOND_PICKAXE);
 			case "why" -> vanilla(net.minecraft.world.item.Items.BLUE_EGG);
