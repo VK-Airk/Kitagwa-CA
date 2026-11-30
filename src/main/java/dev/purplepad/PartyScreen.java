@@ -15,7 +15,7 @@ final class PartyScreen extends Screen {
     private int tab,page,rows;
     private String query="",triggers,markers,error="";
     private PartyCatalog.Entry detail;
-    private static final String[] TABS={"Commands","Routing","Shortcuts","Tester"};
+    private static final String[] TABS={"Commands","Chat routing","Shortcuts","Test commands"};
     private Shortcuts.Group group=Shortcuts.Group.COMMAND;
     private boolean editing,recording;
     private final LinkedHashSet<String> recorded=new LinkedHashSet<>();

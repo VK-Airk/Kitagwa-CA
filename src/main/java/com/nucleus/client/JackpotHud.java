@@ -27,6 +27,17 @@ import com.nucleus.client.JackpotAnimation.Stage;
  * mode the Gui mixin hides the whole HUD pass underneath it.
  */
 public final class JackpotHud implements HudElement {
+    private static final java.text.NumberFormat COINS = java.text.NumberFormat.getIntegerInstance(Locale.ROOT);
+    private static long lastCoinValue;
+    private static String lastCoinText;
+
+    private static String coinText(long value) {
+        if (lastCoinText == null || value != lastCoinValue) {
+            lastCoinText = COINS.format(value);
+            lastCoinValue = value;
+        }
+        return lastCoinText;
+    }
 	public static final JackpotHud INSTANCE = new JackpotHud();
 
 	private static final Identifier WHEEL_ID = NucleusMod.id("textures/jackpot/wheel.png");
@@ -123,12 +134,26 @@ public final class JackpotHud implements HudElement {
 				case Vault -> VaultHud.draw(gfx,w,h,JackpotAnimation.stageProgress(Stage.WHEEL));
 				case CrystalVault -> CrystalVaultHud.draw(gfx,w,h,JackpotAnimation.stageProgress(Stage.WHEEL),false);
                 case Briefcase -> BriefcaseHud.draw(gfx,w,h,JackpotAnimation.stageProgress(Stage.WHEEL),false);
-				case Wheel -> drawWheelStage(gfx,client,w,h,cx,now);
+				case Wheel, PrismWheel -> drawWheelStage(gfx,client,w,h,cx,now);
 			}
 			return;
 		}
 
-		drawMaxWin(gfx, client, w, h, cx, now);
+		double strain=JackpotAnimation.reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot
+            ?LootLadder.strain(JackpotAnimation.rollupTimeNow()):0;
+        if(strain>0){
+            var pose=gfx.pose();
+            pose.pushMatrix();
+            try{
+                pose.translate(cx,h*.46f);
+                pose.scale((float)(1+.085*strain),(float)(1+.035*strain));
+                pose.translate(-cx,-h*.46f);
+                drawMaxWin(gfx,client,w,h,cx,now);
+            }finally{pose.popMatrix();}
+            drawEdgeVignette(gfx,w,h,cx,h*.46f,(float)strain*.72f,(float)strain);
+        }else{
+            drawMaxWin(gfx,client,w,h,cx,now);
+        }
         JackpotAnimation.drawReward(gfx, w, h, false);
 	}
 
@@ -151,6 +176,7 @@ public final class JackpotHud implements HudElement {
 		double since = WinRollup.sinceTier(rt);
 		double sinceLand = rt - WinRollup.landAt();
 		boolean landed = sinceLand >= 0;
+        if(landed)tier=JackpotAnimation.itemTitleTier;
 		boolean edging = WinRollup.edging(rt);
 		int tierColor = tier >= 0 ? WinRollup.TIER_COLORS[tier] : 0xFFFFD700;
 		if (tier == WinRollup.TIER_NAMES.length - 1) {
@@ -160,7 +186,7 @@ public final class JackpotHud implements HudElement {
 		if(JackpotAnimation.ending==com.nucleus.NucleusConfig.Ending.Briefcase)BriefcaseHud.backdrop(gfx,w,h);
         if(JackpotAnimation.ending==com.nucleus.NucleusConfig.Ending.CrystalVault)CrystalVaultHud.backdrop(gfx,w,h);
         if(JackpotAnimation.ending==com.nucleus.NucleusConfig.Ending.Vault)VaultHud.backdrop(gfx,w,h,1);
-        float bannerY=h*(JackpotAnimation.ending==com.nucleus.NucleusConfig.Ending.CrystalVault?.22f:.14f);
+        float bannerY=h*(JackpotAnimation.ending==com.nucleus.NucleusConfig.Ending.CrystalVault?.18f:.14f);
         // Backdrop: dark, with the tier's colour breathing in and getting hotter.
 		gfx.fill(0, 0, w, h, NucleusTheme.wheelBackdrop((int) (0x88 * fade)));
 		NucleusUi.wheelThemeLayer(gfx, w, h, fade * 0.7f);
@@ -235,7 +261,7 @@ public final class JackpotHud implements HudElement {
 		float sy = shake * (float) Math.cos(now * 1.37);
 
 		// Tier banner: slams in big, settles, letters dance harder each tier.
-		if (NucleusMod.CONFIG.revealBanner && tier >= 0 && a > 3) {
+		if (NucleusMod.CONFIG.revealBanner && !(landed && JackpotAnimation.type()==DropType.JADE_DYE) && tier >= 0 && a > 3) {
 			String name = NucleusMod.CONFIG.gambleTitle(WinRollup.TIER_NAMES[tier]);
 			float slam = (float) easeOutBackD(Math.min(1.0, since / 380.0));
 			float bs = (2.6f + 0.28f * tier) * u * (0.35f + 0.65f * slam) + 0.12f * u * pulse(now, 240.0);
@@ -254,7 +280,7 @@ public final class JackpotHud implements HudElement {
 
 		// Under 1m coins it's a loss whatever the item: a grey MAX LOSE drops
 		// in on the lock (BIG WIN starts at 1m, so the two never overlap).
-		if (NucleusMod.CONFIG.revealBanner && tier < 0 && landed && a > 3 && JackpotAnimation.isLoss()) {
+		if (NucleusMod.CONFIG.revealBanner && tier < 0 && landed && a > 3 && JackpotAnimation.type()!=DropType.JADE_DYE) {
 			String lose = NucleusMod.CONFIG.gambleTitle("MAX LOSE");
 			float drop = (float) easeOutBackD(Math.min(1.0, sinceLand / 420.0));
 			float bs = 2.6f * u * (0.4f + 0.6f * drop);
@@ -273,7 +299,7 @@ public final class JackpotHud implements HudElement {
 		float shine = landed ? (float) ((sinceLand % 1100.0) / 700.0) : -1f;
 		if (landed || !WinRollup.stoneReveal()) {
 			long value = WinRollup.value(rt);
-			String num = String.format(Locale.ROOT, "%,d", value);
+			String num = coinText(value);
 			float ns = (3.2f + 0.25f * Math.max(0, tier)) * u;
 			if (edging) {
 				ns += 0.22f * u * pulse(now, 150.0);
@@ -328,22 +354,27 @@ public final class JackpotHud implements HudElement {
 		double sinceLand, int a, float u) {
 		float in = (float) Math.min(1.0, sinceLand / 400.0);
 		float fa = a / 255f * in;
-		drawRays(gfx, cx, h * 0.45f, 22, 0xFF2BFF9A, 0.26f * fa, -now / 650.0, Math.max(w, h));
+		if(NucleusMod.CONFIG.dyeHalo){
+        drawRays(gfx, cx, h * 0.45f, 22, 0xFF2BFF9A, 0.26f * fa, -now / 650.0, Math.max(w, h));
 		// Green/gold strobe border.
 		int rgb = ((now / 85L) % 2L == 0L) ? 0x0033FF88 : 0x00FFD700;
-		int col = ((int) (210 * fa) << 24) | rgb;
+		if(NucleusMod.CONFIG.revealFlashes){
+        int col = ((int) (210 * fa) << 24) | rgb;
 		int t = 12;
 		gfx.fill(0, 0, w, t, col);
 		gfx.fill(0, h - t, w, h, col);
 		gfx.fill(0, t, t, h - t, col);
 		gfx.fill(w - t, t, w, h - t, col);
-		// Pulsing jade glow behind the item.
+		}
+        // Pulsing jade glow behind the item.
 		if (hasTexture(GLOW_ID)) {
 			float gs = Math.min(w, h) * (0.85f + 0.12f * pulse(now, 420.0));
 			sprite(gfx, GLOW_ID, cx, h * 0.45f, 0f, gs, gs, 128, 128, false, argb(90f * fa, 0x22FF88));
 		}
 		// The banner.
-		String text = "JADE DYE!";
+		}
+        if(!NucleusMod.CONFIG.revealBanner)return;
+        String text = NucleusMod.CONFIG.gambleTitle("JADE DYE!");
 		float slam = (float) easeOutBackD(Math.min(1.0, sinceLand / 450.0));
 		float beat = pulse(now, 300.0);
 		float bs = fitScale(font, text, (3.2f + 0.25f * beat) * u * (0.4f + 0.6f * slam), w * 0.9f);
@@ -354,7 +385,7 @@ public final class JackpotHud implements HudElement {
 		float shake = (float) (Math.max(0.0, 1.0 - (sinceLand % 900.0) / 260.0) * 2.5 * u);
 		float jx = shake * (float) Math.sin(now * 0.9);
 		float jy = shake * (float) Math.cos(now * 1.3);
-		casinoLine(gfx, font, text, cx + jx, h * 0.25f + jy, bs, faces, (int) (a * in), 2.2f * u, now,
+		casinoLine(gfx, font, text, cx + jx, h * 0.14f + jy, bs, faces, (int) (a * in), 2.2f * u, now,
 			(float) ((sinceLand % 1300.0) / 800.0));
 	}
 
@@ -599,44 +630,28 @@ public final class JackpotHud implements HudElement {
 	/** Casino line with uniform per-letter alpha/scale (banner, counter). */
 	private static void casinoLine(GuiGraphicsExtractor gfx, Font font, String text, float cx, float cy,
 		float scale, int[] faces, int alpha, float bob, long now, float shine) {
-		float[] scales = new float[text.length()];
-		int[] alphas = new int[text.length()];
-		int[] lit = faces.clone();
-		for (int i = 0; i < text.length(); i++) {
-			scales[i] = 1f;
-			alphas[i] = alpha;
-			if (shine >= 0f) {
-				float l = Math.max(0f, 1f - Math.abs(shine * 1.4f - 0.2f - i / (float) Math.max(1, text.length() - 1)) * 5f);
-				lit[i] = mix(faces[i], 0xFFFFFFFF, Math.min(1f, l * 0.8f));
-			}
-		}
-		casinoLineFx(gfx, font, text, cx, cy, scale, lit, scales, alphas, bob, now);
-	}
-
-	/**
-	 * Lays a line out centred on (cx, cy) at the base scale (so a letter
-	 * slamming in never shoves its neighbours), then draws each glyph at
-	 * its own scale/alpha, bobbing on a wave.
-	 */
-	private static void casinoLineFx(GuiGraphicsExtractor gfx, Font font, String text, float cx, float cy,
-		float scale, int[] faces, float[] scales, int[] alphas, float bob, long now) {
-		float x = cx - lineWidth(font, text, scale) / 2f;
-		for (int i = 0; i < text.length(); i++) {
-			String ch = String.valueOf(text.charAt(i));
-			int cw = font.width(ch);
-			if (!ch.isBlank()) {
-				float yOff = bob * (float) Math.sin(now / 140.0 + i * 0.6);
-				plainGlyph(gfx, font, ch, x + (cw - 1) * scale / 2f, cy + yOff, scale * scales[i], faces[i], alphas[i]);
-			}
-			x += cw * scale;
-		}
-	}
-
-	/** One glyph centred on (x, y): plain colour with Minecraft's own drop shadow. */
-	private static void plainGlyph(GuiGraphicsExtractor gfx, Font font, String ch, float x, float y,
-		float scale, int face, int alpha) {
-		plainGlyph(gfx, font, ch, x, y, scale, face, alpha, true);
-	}
+        if (scale<=.05f || alpha<=3) return;
+        float x=cx-lineWidth(font,text,scale)/2f;
+        var pose=gfx.pose();
+        for (int i=0;i<text.length();i++) {
+            String ch=String.valueOf(text.charAt(i));
+            if (!ch.isBlank()) {
+                int color=faces[i];
+                if (shine>=0) {
+                    float light=Math.max(0f,1f-Math.abs(shine*1.4f-.2f-i/(float)Math.max(1,text.length()-1))*5f);
+                    color=mix(color,0xFFFFFFFF,Math.min(1f,light*.8f));
+                }
+                float yOff=bob==0 ? 0 : bob*(float)Math.sin(now/140.0+i*.6);
+                pose.pushMatrix();
+                try {
+                    pose.translate(x,cy+yOff-3.5f*scale);
+                    pose.scale(scale,scale);
+                    gfx.text(font,ch,0,0,withAlpha(color,alpha),true);
+                } finally { pose.popMatrix(); }
+            }
+            x+=font.width(ch)*scale;
+        }
+    }
 
 	/** One glyph centred on (x, y), with or without the vanilla drop shadow. */
 	private static void plainGlyph(GuiGraphicsExtractor gfx, Font font, String ch, float x, float y,
@@ -841,7 +856,13 @@ public final class JackpotHud implements HudElement {
 			lx, leaderY, lz, withAlpha(leaderCol, fa));
 	}
 
-	private static void drawWheelStageInner(GuiGraphicsExtractor gfx, Minecraft client,
+	private static final Identifier[] PRISM_FACES={
+        Identifier.fromNamespaceAndPath("kca","textures/prism/aurora.png"),
+        Identifier.fromNamespaceAndPath("kca","textures/prism/ember.png"),
+        Identifier.fromNamespaceAndPath("kca","textures/prism/midnight.png")
+    };
+    private static final int[] PRISM_LIGHTS={0xadfff0,0xffb26b,0xd2c1ff};
+    private static void drawWheelStageInner(GuiGraphicsExtractor gfx, Minecraft client,
 		int w, int h, int cx, int cy, int r, double theta, long now, int fa) {
 		int tint = (fa << 24) | 0x00FFFFFF;
 		// Rim fire sits behind the wheel so the flames lick out from under
@@ -858,7 +879,20 @@ public final class JackpotHud implements HudElement {
 		// gated by high RPM so it only shows while the wheel rips.
 		float blurDeg = (float) (Math.min(26.0, JackpotAnimation.wheelDegPerSec() * 0.032)
 			* JackpotAnimation.wheelBlur());
-		drawWheelTexture(gfx, cx, cy, theta, r, wheelTint, blurDeg);
+		if(JackpotAnimation.game==com.nucleus.NucleusConfig.Game.PrismWheel){
+            var palette=NucleusMod.CONFIG.wheelPalette;
+            sprite(gfx,PRISM_FACES[palette.ordinal()],cx,cy,(float)Math.toRadians(theta),r*2,r*2,512,512,false,tint);
+            if(NucleusMod.CONFIG.wheelSparkles){
+                int light=PRISM_LIGHTS[palette.ordinal()];
+                for(int i=0;i<36;i++){
+                    double angle=Math.toRadians(i*10+theta);
+                    int x=cx+(int)(r*.981*Math.sin(angle)),y=cy-(int)(r*.981*Math.cos(angle));
+                    if(y<0 || y>h)continue;
+                    int alpha=(int)(fa*(.55+.45*Math.cos(i*Math.PI/6-now*.006)));
+                    gfx.fill(x-1,y-1,x+2,y+2,alpha<<24|light);
+                }
+            }
+        }else drawWheelTexture(gfx, cx, cy, theta, r, wheelTint, blurDeg);
 		// A few flames lick over the front of the rim too.
 		drawWheelFire(gfx, cx, cy, r, heat, now, fa, true);
 		if (NucleusMod.CONFIG.wheelSparkles)

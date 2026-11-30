@@ -13,7 +13,7 @@ final class SettingLabels {
         Map.entry("HUD & alerts",List.of("Crystal Hollows map","Wrong pet alert", "Low tools alert", "Bad lobby alert", "Lobby day display", "Bal timer", "Timer background", "Bal Detector", "Bal pet drop animation", "Test", "Terror stacks overlay")),
         Map.entry("Customization",List.of("Seasonal effects", "Themed gambling visuals")),
         Map.entry("CN Gambling",List.of("Preview drop", "Reset to defaults", "Gambling animation", "Animation - Wheel, Trial vault, Crystal vault, Briefcase slots", "Ending", "Confetti", "Test animation", "Hide bundle")),
-        Map.entry("Legacy wheel",List.of("Original wheel arrow","Gold pointer mount","Wheel sparkles","Zoom level")),
+        Map.entry("Wheels",List.of("Prism colors","Prism roll","Original wheel arrow","Gold pointer mount","Wheel sparkles","Zoom level")),
         Map.entry("Vaults",List.of("Cool trial vault accents","Vault key loops","Vault light trails","Vault lock sounds")),
         Map.entry("Drops",List.of("Animate every bundle","Divan's Alloy","Precious Pearl","Jaderald")),
         Map.entry("Timing",List.of("Opening sequence", "Reward reveal", "Opening speed", "Game speed", "Final reveal speed", "Quick-spin hotkey")),

@@ -113,6 +113,9 @@ public final class TimerSettingsScreen extends Screen {
     }
 
     static void card(GuiGraphicsExtractor g, int x, int y, int w, int h, int edge, int fill) {
+        if(BrowseDetail.drawing()){
+            KcaTheme.rounded(g,x,y,w,h,2,0xd51b2028);return;
+        }
         g.fill(x, y, x + w, y + h, edge);
         g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
         // Pixel corner accents, inspired by SkyBlock rarity cards.
@@ -136,8 +139,8 @@ public final class TimerSettingsScreen extends Screen {
             boolean highlighted = isHoveredOrFocused();
             KcaTheme.button(graphics,getX(),getY(),getWidth(),getHeight(),highlighted,active,accent,ink);
             var font = Minecraft.getInstance().font;
-            graphics.text(font, getMessage(), getX() + (getWidth() - font.width(getMessage())) / 2,
-                getY() + (getHeight() - font.lineHeight) / 2 + 1, highlighted ? KcaTheme.PETAL : KcaTheme.tint(accent,0xFFF7E9EA,55), false);
+            KcaTheme.centeredLabel(graphics,font,getMessage(),getX()+getWidth()/2,
+                getY()+(getHeight()-8)/2,active?(highlighted?KcaTheme.PETAL:KcaTheme.tint(accent,0xFFF7E9EA,65)):KcaTheme.MUTED);
         }
     }
 }

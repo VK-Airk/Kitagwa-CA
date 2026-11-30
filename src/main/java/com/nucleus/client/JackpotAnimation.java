@@ -18,13 +18,13 @@ import com.nucleus.NucleusMod;
 /**
  * Casino jackpot sequence with a predetermined outcome (the detected drop):
  * <ol>
- * <li>INTRO — "WHEEL FEATURE!" card.</li>
- * <li>WHEEL — a segmented wheel (Claw / Alloy / Jaderald / Fragment /
+ * <li>INTRO â€” "WHEEL FEATURE!" card.</li>
+ * <li>WHEEL â€” a segmented wheel (Claw / Alloy / Jaderald / Fragment /
  * Mixture / Flawless / Jade) spins fast, then eases out over ~12s and
  * lands inside the outcome segment. Peg clicks slow down with the wheel
  * for tension. Edge runs crawl longer onto a rare boundary under a stress
  * bed and a closing black vignette, then hold still for a beat.</li>
- * <li>MAXWIN — white flash, the 3D item pop, and a coin counter rolling up
+ * <li>MAXWIN â€” white flash, the 3D item pop, and a coin counter rolling up
  * to the drop's live price (see {@link WinRollup}).</li>
  * </ol>
  * Speed scales every phase. Durations: opening title,
@@ -67,7 +67,7 @@ public final class JackpotAnimation {
 		/**
 		 * The real item for totem popups and HUD icons (NEU item DB form):
 		 * Alloy rides on paper (its true vanilla base), Claw and Jade are
-		 * player heads wearing their skins. Built once and shared — neither
+		 * player heads wearing their skins. Built once and shared â€” neither
 		 * the totem nor the HUD mutates the stack.
 		 */
 		public ItemStack stack() {
@@ -115,7 +115,7 @@ public final class JackpotAnimation {
 			// NEU PRECIOUS_PEARL: paper base wearing Hypixel's own pearl
 			// model (real look with the server pack on).
 			ItemStack s = new ItemStack(Items.PAPER);
-			s.set(DataComponents.CUSTOM_NAME, Component.literal("§5Precious Pearl"));
+			s.set(DataComponents.CUSTOM_NAME, Component.literal("Â§5Precious Pearl"));
 			try {
 				s.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.fromNamespaceAndPath(
 					"hypixel_skyblock", "item/power_stones/precious_pearl"));
@@ -143,7 +143,7 @@ public final class JackpotAnimation {
 		if (alloyStack == null) {
 			// Keep the pack's ingot and Minecraft's enchantment shimmer in standalone previews.
 			ItemStack s = new ItemStack(Items.PAPER);
-			s.set(DataComponents.CUSTOM_NAME, Component.literal("§6Divan's Alloy"));
+			s.set(DataComponents.CUSTOM_NAME, Component.literal("Â§6Divan's Alloy"));
 			s.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.fromNamespaceAndPath("kca", "divan_alloy"));
 			s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
 			alloyStack = s;
@@ -159,12 +159,12 @@ public final class JackpotAnimation {
     }
 
     private static synchronized ItemStack clawStack() {
-        if (clawStack == null) clawStack = rewardHead("quick_claw", "§6Quick Claw");
+        if (clawStack == null) clawStack = rewardHead("quick_claw", "Â§6Quick Claw");
         return clawStack;
     }
 
     private static synchronized ItemStack jadeStack() {
-        if (jadeStack == null) jadeStack = rewardHead("jade_dye", "§2Jade Dye");
+        if (jadeStack == null) jadeStack = rewardHead("jade_dye", "Â§2Jade Dye");
         return jadeStack;
     }
 
@@ -173,7 +173,7 @@ public final class JackpotAnimation {
 			// NEU JADERALD: paper base wearing Hypixel's own jaderald
 			// model (real look with the server pack on).
 			ItemStack s = new ItemStack(Items.PAPER);
-			s.set(DataComponents.CUSTOM_NAME, Component.literal("§9Jaderald"));
+			s.set(DataComponents.CUSTOM_NAME, Component.literal("Â§9Jaderald"));
 			try {
 				s.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.fromNamespaceAndPath(
 					"hypixel_skyblock", "item/reforge_stones/jaderald"));
@@ -189,7 +189,7 @@ public final class JackpotAnimation {
 			// NEU DIVAN_FRAGMENT: paper base wearing Hypixel's own
 			// fragment model (real look with the server pack on).
 			ItemStack s = new ItemStack(Items.PAPER);
-			s.set(DataComponents.CUSTOM_NAME, Component.literal("§5Divan Fragment"));
+			s.set(DataComponents.CUSTOM_NAME, Component.literal("Â§5Divan Fragment"));
 			try {
 				s.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.fromNamespaceAndPath(
 					"hypixel_skyblock", "item/uncategorized/divan_fragment"));
@@ -205,7 +205,7 @@ public final class JackpotAnimation {
 			// NEU GEMSTONE_MIXTURE: paper base wearing Hypixel's own
 			// mixture model (real look with the server pack on).
 			ItemStack s = new ItemStack(Items.PAPER);
-			s.set(DataComponents.CUSTOM_NAME, Component.literal("§9Gemstone Mixture"));
+			s.set(DataComponents.CUSTOM_NAME, Component.literal("Â§9Gemstone Mixture"));
 			try {
 				s.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.fromNamespaceAndPath(
 					"hypixel_skyblock", "item/uncategorized/gemstone_mixture"));
@@ -226,7 +226,7 @@ public final class JackpotAnimation {
 		// NEU FLAWLESS_<GEM>_GEM form: paper base wearing Hypixel's own
 		// per-gem model (real look with the server pack on).
 		ItemStack s = new ItemStack(Items.PAPER);
-		s.set(DataComponents.CUSTOM_NAME, Component.literal("§5" + name + " Gemstone"));
+		s.set(DataComponents.CUSTOM_NAME, Component.literal("Â§5" + name + " Gemstone"));
 		try {
 			s.set(DataComponents.ITEM_MODEL, net.minecraft.resources.Identifier.fromNamespaceAndPath(
 				"hypixel_skyblock", "item/collections/gemstone/" + gem + "/flawless_" + gem + "_gem"));
@@ -469,6 +469,11 @@ public final class JackpotAnimation {
     static boolean hasSlots() {
         return game==com.nucleus.NucleusConfig.Game.Briefcase || ending==com.nucleus.NucleusConfig.Ending.Briefcase;
     }
+    static boolean nearMissEnabled(){
+        var config = NucleusMod.CONFIG;
+        return config.nearMiss && (!game.wheel() || config.wheelNearMiss)
+            && (!hasSlots() || config.briefcaseNearMiss);
+    }
     static boolean uncover(){return reveal==com.nucleus.NucleusConfig.Reveal.Uncover;}
 	private static boolean rewardShown;
     private static net.minecraft.resources.Identifier rewardSprite;
@@ -480,6 +485,10 @@ public final class JackpotAnimation {
     private static final java.util.EnumMap<DropType,net.minecraft.resources.Identifier> previewSprites=new java.util.EnumMap<>(DropType.class);
     static DropType decoy;
 
+    static DropType cobbleFace(DropType actual,boolean nearMiss,java.util.Random random){
+        return nearMiss && random.nextInt(100)==0 ? bait(actual) : actual;
+    }
+
     static DropType bait(DropType actual) {
         var rng=ThreadLocalRandom.current();
         if(actual!=DropType.DIVANS_ALLOY && rng.nextInt(12)==0)return DropType.DIVANS_ALLOY;
@@ -488,9 +497,24 @@ public final class JackpotAnimation {
         return candidates[i]==actual?candidates[(i+1)%candidates.length]:candidates[i];
     }
 
-    private static float faceYaw(DropType type) {
+    static DropType previewItem(String id){
+        if(id==null)return null;
+        return switch (id.trim().toLowerCase()) {
+			case "flawless" -> DropType.FLAWLESS_GEMSTONE;
+            case "loss" -> DropType.BUNDLE;
+            case "alloy" -> DropType.DIVANS_ALLOY;
+			case "claw" -> DropType.QUICK_CLAW;
+			case "jade" -> DropType.JADE_DYE;
+			case "jaderald" -> DropType.JADERALD;
+			case "fragment" -> DropType.DIVAN_FRAGMENT;
+			case "mixture" -> DropType.GEMSTONE_MIXTURE;
+			case "pearl" -> DropType.PRECIOUS_PEARL;
+			default -> null;
+		};
+    }
+    static float faceYaw(DropType type) {
         return switch(type) {
-            case QUICK_CLAW -> 160f;
+            case QUICK_CLAW -> 180f;
             case DIVANS_ALLOY -> 180f;
             default -> 0f;
         };
@@ -504,14 +528,53 @@ public final class JackpotAnimation {
         if(half<1)return;
         if(rewardModel!=null && !flatPreviews.contains(face)){
             try {
-                var model=face==type()?rewardModel:previews.computeIfAbsent(face,
-                    f->new ItemPopup(f.stack(),faceYaw(f),.5f,wheelEnd,Math.max(1,seqEnd-wheelEnd)));
-                model.draw(g,x,y,half*2,0,System.currentTimeMillis());
+                var model=stageModel(face);
+                model.drawStage(g,x,y,half*2);
                 return;
             } catch(RuntimeException error){flatPreviews.add(face);}
         }
         var sprite=previewSprites.computeIfAbsent(face,f->JackpotHud.dropIcon(f,flawlessGem));
-        g.blit(sprite,x-half,y-half,x+half,y+half,0,1,0,1);
+        drawSprite(g,sprite,x,y,half,0f);
+    }
+
+    private static ItemPopup stageModel(DropType face) {
+        return face==type() ? rewardModel : previews.computeIfAbsent(face,
+            f->new ItemPopup(f.stack(),faceYaw(f),.5f,wheelEnd,Math.max(1,seqEnd-wheelEnd)));
+    }
+
+    static void drawPrizeStrip(net.minecraft.client.gui.GuiGraphicsExtractor g, DropType current,
+                               DropType next, int x, int y, int half, double travel) {
+        if (half < 1) return;
+        int window = Math.round(half*1.55f);
+        int spacing = window + (int)Math.ceil(half*1.4);
+        float offset = (float)(spacing*travel);
+        if (rewardModel!=null && !flatPreviews.contains(current) && !flatPreviews.contains(next)) {
+            DropType resolving=current;
+            try {
+                ItemPopup first=stageModel(current);
+                resolving=next;
+                ItemPopup.drawStrip(g,first,stageModel(next),x,y,half,window,spacing,offset);
+                return;
+            } catch (RuntimeException failure) {
+                flatPreviews.add(resolving);
+            }
+        }
+        g.enableScissor(x-window,y-window,x+window,y+window);
+        try {
+            drawSprite(g,previewSprites.computeIfAbsent(current,f->JackpotHud.dropIcon(f,flawlessGem)),x-offset,y,half,0);
+            drawSprite(g,previewSprites.computeIfAbsent(next,f->JackpotHud.dropIcon(f,flawlessGem)),x-offset+spacing,y,half,0);
+        } finally { g.disableScissor(); }
+    }
+
+    private static void drawSprite(net.minecraft.client.gui.GuiGraphicsExtractor g,net.minecraft.resources.Identifier sprite,
+                                   float x,float y,int half,float turn){
+        var pose=g.pose();
+        pose.pushMatrix();
+        try{
+            pose.translate(x,y);
+            if(NucleusMod.CONFIG.spin2dRewards)pose.rotate((float)Math.toRadians(turn%360f));
+            g.blit(sprite,-half,-half,half,half,0,1,0,1);
+        }finally{pose.popMatrix();}
     }
 
     static void drawReward(net.minecraft.client.gui.GuiGraphicsExtractor gfx, int width, int height, boolean ejecting) {
@@ -539,38 +602,57 @@ public final class JackpotAnimation {
         if (!ejecting) size *= Math.clamp(maxwinRemainingMs(now) / 220f, 0f, 1f);
         int half = Math.round(size * .5f);
         if (half < 1) return;
-        if (reveal != com.nucleus.NucleusConfig.Reveal.Classic
-                && (ejecting || rollupTime(now)<WinRollup.landAt() + (WinRollup.stoneReveal() ? TierReveal.FALL_MS : 0))) {
-            TierReveal.draw(gfx,Math.round(x),Math.round(y),half,ejecting?0:rollupTime(now));
+        double clock=ejecting ? 0 : rollupTime(now);
+        double settled=WinRollup.landAt()+(WinRollup.stoneReveal()?TierReveal.FALL_MS:0);
+        if (reveal != com.nucleus.NucleusConfig.Reveal.Classic && (ejecting || clock<settled)) {
+            TierReveal.draw(gfx,Math.round(x),Math.round(y),half,clock);
             return;
         }
         if(!ejecting && CrystalVaultHud.dyeEnding()){
-            size*=CrystalVaultHud.dyeSize(CrystalVaultHud.dyeAge(rollupTime(now)));
+            size*=CrystalVaultHud.dyeSize(CrystalVaultHud.dyeAge(clock));
             half=Math.round(size*.5f);
             if(half<1)return;
         }
+        boolean classic=reveal==com.nucleus.NucleusConfig.Reveal.Classic;
+        double start=classic ? 0 : settled;
+        if(CrystalVaultHud.dyeEnding()){
+            double emerging=(classic ? 0 : WinRollup.landAt())+CrystalVaultHud.dyeEmergence();
+            start=Math.max(start,emerging);
+        }
+        double finish=Math.max(start+1,WinRollup.totalMs()-850);
+        boolean dye=type()==DropType.JADE_DYE;
+        float progress=turnProgress((clock-start)*(dye ? 1.17 : 1.0)/(finish-start));
+        float turn;
+        if(dye){
+            turn=1080f*progress;
+        }else if(isLoss()){
+            turn=720f*progress;
+        }else{
+            // Classic shows the prize during the count. Finish its first revolution at
+            // the lock so the win gets a distinct turn with no change of orientation.
+            float countTurn=classic && settled>0 ? turnProgress(clock/settled) : 0f;
+            float winTurn=turnProgress((clock-settled)/Math.max(1,finish-settled));
+            turn=360f*(countTurn+winTurn);
+        }
+        // A shallow rising arc through the turns, then a still, front-facing hold.
+        float lift=(float)Math.sin(Math.PI*progress);
+        x+=size*.12f*lift*(float)Math.sin(2*Math.PI*progress);
+        y-=size*.055f*lift;
         if (rewardModel != null) {
             try {
-                if(reveal != com.nucleus.NucleusConfig.Reveal.Classic) {
-                    double settled=WinRollup.landAt()+(WinRollup.stoneReveal()?TierReveal.FALL_MS:0);
-                    spinBlend *= (float)Math.clamp((rollupTime(now)-settled)/900,0,1);
-                }
-                rewardModel.draw(gfx, x, y, size, spinBlend, now);
+                rewardModel.draw(gfx,x,y,size,spinBlend,now,turn,progress);
                 return;
             } catch (RuntimeException e) {
                 NucleusMod.LOGGER.warn("Could not draw the 3D reward for {}. Using its bundled icon.", type(), e);
                 rewardModel = null;
             }
         }
-        var pose = gfx.pose();
-        pose.pushMatrix();
-        try {
-            pose.translate(x, y);
-            pose.rotate(.09f * (float) Math.sin(elapsed / 260.0));
-            gfx.blit(rewardSprite, -half, -half, half, half, 0f, 1f, 0f, 1f);
-        } finally {
-            pose.popMatrix();
-        }
+        drawSprite(gfx,rewardSprite,x,y,half,turn);
+    }
+
+    static float turnProgress(double fraction){
+        float p=(float)Math.clamp(fraction,0,1);
+        return p*p*(3-2*p);
     }
 
     static void rewardRenderFailed(ItemPopup source, RuntimeException error) {
@@ -611,7 +693,7 @@ public final class JackpotAnimation {
 
 	/** First part: opening title. */
 	private static float speedEarly() {
-		return clampSpeed(NucleusMod.CONFIG.jackpotSpeedEarlyPct)*(game==com.nucleus.NucleusConfig.Game.Wheel?1f:2f);
+		return clampSpeed(NucleusMod.CONFIG.jackpotSpeedEarlyPct)*(game.wheel()?1f:2f);
 	}
 
 	/** Second part: the wheel spin. */
@@ -662,18 +744,19 @@ public final class JackpotAnimation {
 		float sEarly=speedEarly();
 		ending=NucleusMod.CONFIG.selectedEnding();
 		if(ending==com.nucleus.NucleusConfig.Ending.Auto)ending=switch(game){
-			case Wheel -> com.nucleus.NucleusConfig.Ending.Classic;
+			case Wheel, PrismWheel -> com.nucleus.NucleusConfig.Ending.Classic;
 			case Vault -> com.nucleus.NucleusConfig.Ending.Vault;
 			case CrystalVault -> com.nucleus.NucleusConfig.Ending.CrystalVault;
             case Briefcase -> com.nucleus.NucleusConfig.Ending.Briefcase;
             default -> throw new IllegalStateException("Unresolved game "+game);
 		};
         if(hasSlots()) reveal=com.nucleus.NucleusConfig.Reveal.Classic;
-        if(reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot) LootLadder.prepare(now);
+        if(reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot) LootLadder.prepare(t,nearMissEnabled(),ThreadLocalRandom.current());
         previewSprites.clear();
         previews.clear();
         flatPreviews.clear();
-        decoy=NucleusMod.CONFIG.nearMiss?bait(t):t;
+        if(uncover())TierReveal.prepare(ThreadLocalRandom.current());
+        decoy=uncover()?cobbleFace(t,nearMissEnabled(),ThreadLocalRandom.current()):t;
         DropType openingDrop=uncover()?decoy:t;
         boolean caseEndingOnly=ending==com.nucleus.NucleusConfig.Ending.Briefcase && game!=com.nucleus.NucleusConfig.Game.Briefcase;
         caseSpinMs=caseEndingOnly?(long)(BriefcaseHud.duration()/sWheel):0;
@@ -697,7 +780,7 @@ public final class JackpotAnimation {
         caseUnlatched=false;
 		introEnd = now + (NucleusMod.CONFIG.wheelOpening ? (long) (INTRO_MS / sEarly) : 0L);
 		wheelMotionEnd = introEnd + (long) ((WHEEL_BASE_MS + powerRoll * WHEEL_POWER_MS) / sWheel);
-		if(game!=com.nucleus.NucleusConfig.Game.Wheel){
+		if(!game.wheel()){
             boolean vault=game==com.nucleus.NucleusConfig.Game.CrystalVault || game==com.nucleus.NucleusConfig.Game.Vault;
             wheelMotionEnd=introEnd+(long)((vault?4200:BriefcaseHud.duration())/sWheel);
         }
@@ -705,7 +788,7 @@ public final class JackpotAnimation {
 		edgeRun = false;
 		finale = null;
 		landedSlice = -1;
-		if (game == com.nucleus.NucleusConfig.Game.Wheel) planWheelLanding(openingDrop, sWheel);
+		if (game.wheel()) planWheelLanding(openingDrop, sWheel);
 		Synth.jackpotVolume = JackpotAnimation::synthVolume;
 		SynthMixer.prepare();
 		wheelEnd = (edgeRun ? (long) Math.ceil(finale.wheelEnd) : wheelMotionEnd) + ejectDuration + crystalOpeningMs + caseSpinMs;
@@ -783,7 +866,7 @@ public final class JackpotAnimation {
 			}
 		}
 		double targetRead;
-		boolean wantEdge = (!stayOpts.isEmpty() || !flipOpts.isEmpty()) && NucleusMod.CONFIG.nearMiss && rnd.nextDouble() < 0.65;
+		boolean wantEdge = (!stayOpts.isEmpty() || !flipOpts.isEmpty()) && nearMissEnabled() && rnd.nextDouble() < 0.65;
 		if (wantEdge) {
 			boolean flip;
 			if (!stayOpts.isEmpty() && !flipOpts.isEmpty()) {
@@ -836,9 +919,18 @@ public final class JackpotAnimation {
 		// The pointer reads rest-angle -theta, so landing on targetRead
 		// means theta = -targetRead (mod 360).
 		double delta = ((-targetRead - wheelStartAngle) % 360.0 + 720.0) % 360.0;
-		wheelTotal = spins * 360.0 + delta;
+		if(game==com.nucleus.NucleusConfig.Game.PrismWheel){
+            spins=switch(NucleusMod.CONFIG.wheelRoll){
+                case Sprint -> spins+4;
+                case Glide -> Math.max(2,spins/2);
+                default -> spins;
+            };
+        }
+        wheelTotal = spins * 360.0 + delta;
 		wheelParkAngle = wheelStartAngle + wheelTotal;
 		wheelEase = edgeRun ? 4.0 : 3.0;
+        if(game==com.nucleus.NucleusConfig.Game.PrismWheel)
+            wheelEase+=switch(NucleusMod.CONFIG.wheelRoll){case Sprint -> 1.3; case Glide -> -.8; default -> 0;};
 	}
 
 	/** True when this spin's flapper clicks were queued on the audio clock. */
@@ -861,7 +953,7 @@ public final class JackpotAnimation {
 			SynthMixer.remove(clickTrack);
 			clickTrack = null;
 		}
-		if (game!=com.nucleus.NucleusConfig.Game.Wheel || !FlapperPhysics.reaches() || !SynthMixer.ready()) {
+		if (!game.wheel() || !FlapperPhysics.reaches() || !SynthMixer.ready()) {
 			return;
 		}
 		NucleusSoundPack.Pack pack = NucleusSoundPack.current();
@@ -959,7 +1051,7 @@ public final class JackpotAnimation {
 		}
 		// Flap posed as if the wheel had crawled here (a reset would start it
 		// inside a pressing peg and shove it out on the wrong side).
-		if (game == com.nucleus.NucleusConfig.Game.Wheel) FlapperPhysics.settleAt(wheelAngle(), now);
+		if (game.wheel()) FlapperPhysics.settleAt(wheelAngle(), now);
 		EdgeStress.stop();
 		WinMusic.stop();
 		if (edgeRun && finale != null) {
@@ -991,23 +1083,29 @@ public final class JackpotAnimation {
 	 * this once all of the bundle's chat lines are in. Previews (and a
 	 * bundle that can't be priced) fall back to the drop's own price.
 	 */
-	private static synchronized void planRollup() {
+	static int itemTitleTier;
+    private static synchronized void planRollup() {
 		long coins = previewRun && type==DropType.BUNDLE ? 125_000L : DropPrices.price(type, flawlessGem);
-		if (!previewRun) {
+		itemTitleTier=WinRollup.valueTier(coins);
+        if (!previewRun) {
 			long bundle = DropPrices.bundleValue(JackpotDetector.recentBundleLines(BUNDLE_MAX_AGE_MS));
 			// The drop is one of the bundle's lines, so the total is at least
 			// its price unless a line failed to parse: never show less.
 			coins = Math.max(coins, bundle);
 		}
 		plannedCoins = coins;
+        if(type==DropType.BUNDLE)itemTitleTier=WinRollup.valueTier(coins);
 		double bonus=type==DropType.JADE_DYE?3200:0;
-        double ms=hasSlots()?WinRollup.settle(coins,bonus):WinRollup.plan(coins,bonus,
-            uncover(), reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot ? 0 : -1);
+        double ms;
+        if(hasSlots())ms=WinRollup.settle(coins,bonus);
+        else if(reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot)ms=WinRollup.planLadder(coins,bonus,itemTitleTier);
+        else ms=WinRollup.plan(coins,bonus,uncover());
 		finaleSpeed=reveal!=com.nucleus.NucleusConfig.Reveal.Classic || ending==com.nucleus.NucleusConfig.Ending.Classic?1f:(float)Math.max(1,ms/4800);
+        if (!hasSlots() && reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot) finaleSpeed=LootLadder.BASE_SPEED;
 		seqEnd = wheelEnd + (long) (ms / speedCeleb());
 	}
 
-	/** Test button: a real gamble — slice-weighted spin, wheel reveals it. */
+	/** Test button: a real gamble â€” slice-weighted spin, wheel reveals it. */
 	public static synchronized DropType startTest() {
 		// Weighted by the slices' real widths, so it always matches the wheel.
 		double total = 0;
@@ -1077,17 +1175,7 @@ public final class JackpotAnimation {
 			start(DropType.FLAWLESS_GEMSTONE, true);
 			return DropType.FLAWLESS_GEMSTONE;
 		}
-		DropType t = switch (id.trim().toLowerCase()) {
-			case "loss" -> DropType.BUNDLE;
-            case "alloy" -> DropType.DIVANS_ALLOY;
-			case "claw" -> DropType.QUICK_CLAW;
-			case "jade" -> DropType.JADE_DYE;
-			case "jaderald" -> DropType.JADERALD;
-			case "fragment" -> DropType.DIVAN_FRAGMENT;
-			case "mixture" -> DropType.GEMSTONE_MIXTURE;
-			case "pearl" -> DropType.PRECIOUS_PEARL;
-			default -> null;
-		};
+		DropType t = previewItem(id);
 		if (t == null) {
 			return startTest();
 		}
@@ -1288,7 +1376,7 @@ public final class JackpotAnimation {
 	/**
 	 * Live wheel speed in revolutions per minute (derivative of the ease in
 	 * {@link #wheelAngle()}). Measured at 100% wheel speed, so the speed
-	 * slider never decides whether the wheel burns — only spin power does.
+	 * slider never decides whether the wheel burns â€” only spin power does.
 	 * Always the cubic-ease speed: an edge run's quartic crawl starts a
 	 * third faster, and that must not light up fire/blur the same spin
 	 * power wouldn't otherwise earn.
@@ -1420,7 +1508,7 @@ public final class JackpotAnimation {
 			long now = System.currentTimeMillis();
 			if (now >= seqEnd) {
 				active = false;
-				if (game==com.nucleus.NucleusConfig.Game.Wheel && !previewRun && type != DropType.DIVANS_ALLOY && landedSlice >= 0) {
+				if (game.wheel() && !previewRun && type != DropType.DIVANS_ALLOY && landedSlice >= 0) {
 					int ns = SLICES.length;
 					if (SLICES[(landedSlice + 1) % ns].type() == DropType.DIVANS_ALLOY
 						|| SLICES[(landedSlice + ns - 1) % ns].type() == DropType.DIVANS_ALLOY) {
@@ -1449,7 +1537,7 @@ public final class JackpotAnimation {
 		long dtMs = lastTickMillis == 0L ? 50L : Math.min(250L, now - lastTickMillis);
 		lastTickMillis = now;
 		double dt = dtMs / 1000.0;
-		if (game == com.nucleus.NucleusConfig.Game.Wheel) tickHeat(stage, dt);
+		if (game.wheel()) tickHeat(stage, dt);
 
 		// The sky stays clean until the reveal: coins only fall in MAXWIN.
 		// (Pre-wheel golds would leak the outcome's intensity early.)
@@ -1485,7 +1573,7 @@ public final class JackpotAnimation {
 
         if (stage==Stage.CASE_SPIN || stage==Stage.WHEEL && game==com.nucleus.NucleusConfig.Game.Briefcase) {
             caseCues(client,stageProgress(stage));
-        } else if (stage==Stage.WHEEL && game==com.nucleus.NucleusConfig.Game.Wheel) {
+        } else if (stage==Stage.WHEEL && game.wheel()) {
             tickWheelSounds(client,now,s,(float)dt);
         } else if (stage == Stage.MAXWIN) {
             if(!rewardShown){
@@ -1503,7 +1591,7 @@ public final class JackpotAnimation {
 
 	/**
 	 * Mini-gamble rollover: rapid ticks while the number flickers, then a
-	 * verdict chord the moment it locks — dragon roar for the top rolls,
+	 * verdict chord the moment it locks â€” dragon roar for the top rolls,
 	 * bright ding for good ones, sad low tones for the bad ones.
 	 */
 	/**

@@ -101,7 +101,9 @@ public class NucleusClient implements ClientModInitializer {
 		});
 
 
-		ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+		ClientEntityEvents.ENTITY_UNLOAD.register(BalWatch::entityUnloaded);
+        ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            BalWatch.entityLoaded(entity, world);
             if(!NucleusMod.CONFIG.kcaEnabled)return;
 			try {
 				MobHighlight.onEntityLoad(entity, world);

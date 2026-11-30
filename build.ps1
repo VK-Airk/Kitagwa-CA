@@ -144,7 +144,7 @@ if ($custom) {
         $manifest.mixins = @($manifest.mixins | Where-Object { $_ -ne 'nucleus.mixins.json' })
         $manifest.jars = @()
         $omit += @('assets/nucleus/*','assets/minecraft/atlases/blocks.json','assets/kca/items/*','assets/kca/models/*',
-            'assets/kca/textures/item/*','assets/kca/textures/block/*','assets/kca/textures/casino_mat.png',
+            'assets/kca/textures/item/*','assets/kca/textures/prism/*','assets/kca/textures/block/*','assets/kca/textures/casino_mat.png',
             'assets/kca/textures/pb_trophy.png*','META-INF/jars/jlayer*.jar','nucleus.mixins.json','com/nucleus/client/mixin/*.class')
     }
     foreach ($file in (Get-ChildItem -LiteralPath $classesDir -Recurse -File)) {

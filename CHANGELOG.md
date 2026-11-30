@@ -1,5 +1,15 @@
 # KCA changelog
 
+## 1.17.14 · November 29, 2026
+
+Available for Minecraft 26.2 and 26.3.
+
+- Brighter lighting brings out the original texture colors on 3D drops in the loot ladder, final reveal, and rotation preview.
+- The ladder now climbs through Bundle, Divan Fragment, Precious Pearl, Jaderald, Gemstone Mixture, Flawless Gemstone, Quick Claw, and Divan's Alloy. The steps follow the music and the final prize lands on the payout beat.
+- Near misses pull two full-size drops across the vault opening. The next drop rocks back or slides into place. Only the awarded item spins, and flat reward spins are optional.
+- The Legacy 3D reward preview lets you adjust the final rotation and size. Jade Dye has its own ending and editable title.
+- Added Prism wheel styles, a dedicated Ubik cooldown HUD, and Browse-style settings navigation. The Timer branch opens countdown, stopwatch, and Ubik settings.
+
 ## 1.16.1 · November 28, 2026
 
 Fabric builds are available for Minecraft 26.2 and 26.3. Use the download and Fabric API for your Minecraft version.

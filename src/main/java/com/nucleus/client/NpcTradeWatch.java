@@ -81,19 +81,10 @@ public final class NpcTradeWatch {
 			try {
 				if (entity.level() instanceof net.minecraft.client.multiplayer.ClientLevel cl) {
 					Minecraft client = Minecraft.getInstance();
-					for (Entity e : cl.entitiesForRendering()) {
-						if (e == null || e == entity
-							|| (client != null && e == client.player)) {
-							continue;
-						}
-						try {
-							if (e.position().distanceToSqr(entity.position()) > 36.0) {
-								continue;
-							}
-						} catch (Exception ignored) {
-							continue;
-						}
-						if (triggerFor(MobHighlight.namesOf(e)) instanceof Trigger near) {
+					var nearby=cl.getEntities(entity,entity.getBoundingBox().inflate(6),
+                        e->e!=client.player && e.distanceToSqr(entity)<=36.0);
+                    for (Entity e : nearby) {
+                        if (triggerFor(MobHighlight.namesOf(e)) instanceof Trigger near) {
 							touch(near);
 						}
 					}

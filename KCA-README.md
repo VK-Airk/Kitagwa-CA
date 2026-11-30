@@ -8,7 +8,74 @@
 - Under Nucleus → HUD & alerts, enable Low tools alert and Mole check on tool reminder to see your pet status when restocking. Enable SkyBlock’s Pet tab widget to identify your active pet before a summon or swap.
 - To award a pink **BETA** badge, edit `src/main/resources/assets/kca/beta-testers.txt` before building. Enter one Minecraft Java username or hyphenated UUID per line. Save the file, run `.\build.ps1` in the project folder, and distribute the updated JAR to viewers. General → Appearance → Beta badges controls visibility on each viewer’s client.
 
-KCA is a client-side Fabric mod for Minecraft 26.2. Open its skill tree with `/kca` or the configure button in Mod Menu. Select Nucleus, General, Dungeons, Chat (fourth branch) or Kuudra. Type a setting in the search bar, or search from chat with `/kca secrets color`. Select a result to open its page. General has two home-screen shortcuts, Achievements and Move all HUD. Select the CN Gambling leaf on the Nucleus branch to open its animation settings directly.
+KCA is a client-side Fabric mod for Minecraft 26.2. Open its skill tree with `/kca` or the configure button in Mod Menu. Select Nucleus, General, Dungeons, Chat (fourth branch) or Kuudra. Type a setting in the search bar, or search from chat with `/kca secrets color`. Select a result to open its page. General has home-screen shortcuts for Achievements, Timer and Move all HUD. Select the CN Gambling leaf on the Nucleus branch to open its animation settings directly.
+
+## KCA 1.17.14
+
+Brighter lighting on reward models in the loot ladder, final reveals, and rotation preview.
+
+## KCA 1.17.13
+
+Precious Pearl now appears immediately before Jaderald on the loot ladder.
+
+## KCA 1.17.12
+
+Gemstone Mixture, Flawless Gemstone, and Precious Pearl now fill the loot ladder between Jaderald and Quick Claw. Each can be the winning drop. Extra steps share the musical intervals leading up to the final reveal.
+
+## KCA 1.17.11
+
+The loot ladder slides two full-size prizes through the vault opening. The wheel’s spring motion pulls the next prize into view, rocks back, then either returns to the current drop or tips over to a winning Quick Claw or Alloy. Only the awarded item spins.
+
+## KCA 1.17.10
+
+With Near misses enabled, a winning Quick Claw or Divan’s Alloy can slip back mid-reveal before landing on the payout beat. The ladder rolls a bounded tease duration each time. Quick Claw appears later on long climbs. Ladder previews slide upright and only the awarded item spins. The Legacy 3D reward preview includes a Size slider from 50% to 100%, starting at 85%.
+
+## KCA 1.17.9
+
+Winning a non-dye reward gives it one full turn at the payout, after the last shard falls in Uncover. Classic also turns once during the count. Jade Dye keeps its three revolutions and spins 17% faster. Flat rewards stay upright by default. Enable **Spin 2D rewards** beside **Legacy 3D reward** to rotate flat ladder items and final drops.
+
+## KCA 1.17.8
+
+Loot Ladder changes items on the same tier cues as the music and win titles. Classic Jade Dye makes three forward turns and settles into the ending pose shown in the rotation viewer. Other rewards make two turns, and the ladder previews spin on their accents.
+
+## KCA 1.17.7
+
+The Timer branch under General opens the countdown, stopwatch and Ubik HUD settings. General → Appearance → Menu background controls the themed background in Branches and Browse.
+
+Each Loot Ladder upgrade slides in from the right and lands on its musical accent. The ladder runs 10% faster at the same speed setting. Final rewards make a small turn and settle at the configured angle. Speedrun HUD measurements, reward lettering and 3D reward rendering do less work per frame. Bal detection tracks loaded magma cubes after one initial scan, and NPC interactions search only nearby entities.
+
+## KCA 1.17.6
+
+Branches restores the compact 1.15 window, pixel buttons and square switches. Browse remembers its own window size. Enabling Legacy 3D reward opens a live model viewer. Use Preview beside the switch to revisit it and change the pitch, yaw or roll.
+
+## KCA 1.17.5
+
+Browse keeps its navigation and search while editing a feature. Settings buttons use flatter corners. Branches opens with the 1.15 rectangular diagram and window size. Existing players can select Branches in the title bar. The loot ladder pulls the next item farther into view. Near misses default to off for both wheels and Briefcase Slots.
+
+## KCA 1.17.4
+
+General → Appearance controls the themed menu background, animation effects and menu font. The Helvetica-style option uses an installed font and shows its name. Browse groups Nucleus tools, run tracking and reward settings, with older section names still searchable.
+
+## KCA 1.17.3
+
+Browse uses category navigation and a responsive grid of settings cards. Branches shows the same destinations as a connected tree of circular icons.
+
+## KCA 1.17.2
+
+**Ubik’s Cube HUD** shows your Split or Steal cooldown in SkyBlock and turns green with **Ready** when it expires. It appears after KCA sees you open the game or receives its cooldown message. KCA remembers the result for your Minecraft account across restarts. Toggle it under **General → Timer → Ubik HUD**, or use `/kca hud` to select **Ubik’s Cube**, drag it, scroll to resize it, and toggle the ready alert separately.
+
+## KCA 1.17.1
+
+- Settings buttons, switches and sliders use smooth corners and scalable labels at different window sizes.
+- 3D drops settle into a shallow front view. The X, Y and Z controls still adjust the final orientation.
+- In **CN Gambling → More → Titles**, the value tiers are **MAX LOSE** below 1M, **BIG WIN** from 1M, **SUPER WIN** from 2.5M, **MEGA WIN** from 10M, **EPIC WIN** from 50M, **RARE DROP!** from 250M and **INSANE WIN** from 1B. **JADE DYE!** overrides the final value heading for Jade Dye. These defaults also apply in 1.17.0. Through 1.16.1, the final tier followed the bundle total and Jade Dye also drew its own heading.
+
+## KCA 1.17.0
+
+- Select **Prism wheel** in CN Gambling → Animation. Under **Wheels**, pick Aurora, Ember or Midnight and a Classic, Sprint or Glide roll. Mado’s original remains available as **Legacy wheel**.
+- **Titles** lets you rename each value tier and the dedicated Jade Dye heading. **Vaults** settings control the dye’s crystal flight and halo separately. The final heading uses the item’s value. The coin counter includes the whole bundle.
+- The loot ladder normally stops at the earned item. With near misses enabled it can lean toward the next prize. One in 1,000 eligible ladders shows a false Alloy. Uncover tugs at the last shard, with a slide-away decoy on one in 100 eligible reveals.
+- Window buttons and switches have rounded edges and keep keyboard and mouse focus feedback.
 
 ## Party reports and Nucleus settings in 1.11.0
 
@@ -81,7 +148,7 @@ Select the Kuudra branch or use `/kca kuudra` to open the supplied Kitagawa illu
 ## Dungeons
 
 - **Purple Pad Timer** retains the F7/M7 Storm countdown, Simple Mode, preview, and drag-to-move and resize editor. Use `/purplepad help` for commands.
-- Open **Dungeons → Secrets and rooms**. **Hide Blade split recap** silences Blade Addons’ final splits chat summary. It starts off. **Display** shows the party during a run. **GUI settings → Simple** shows only your secret and room counts on one line. Select **Move / resize**, drag the preview, and use the scroll wheel or the + and − buttons to resize. Save or press Enter to apply. Choose **Secrets color** and **Rooms color** independently. Escape cancels. The preview works outside dungeons. **Chat print** cycles through LOCAL, PARTY and OFF. LOCAL prints one [KCA] row per tracked player even when Quiet chat is on. PARTY shares the rows at a limited rate. Leaving the run shows pending rows locally. **Lowest** cycles through OFF, LOCAL and PARTY. It reports the fewest total credited rooms (solo plus shared) and fewest run secrets separately, excludes every Mage and lists ties. Missing classes or values make the result partial. When Noamm supplies its end-of-run rows, KCA uses those counts and shows one copy while Chat print is on. The toggles work independently, and both start enabled.
+- Open **Dungeons → Secrets and rooms**. **Hide Blade split recap** silences Blade Addons’ final splits chat summary. It starts off. **Display** shows the party during a run. **GUI settings → Simple** shows only your secret and room counts on one line. Select **Move / resize**, drag the preview, and use the scroll wheel or the + and âˆ’ buttons to resize. Save or press Enter to apply. Choose **Secrets color** and **Rooms color** independently. Escape cancels. The preview works outside dungeons. **Chat print** cycles through LOCAL, PARTY and OFF. LOCAL prints one [KCA] row per tracked player even when Quiet chat is on. PARTY shares the rows at a limited rate. Leaving the run shows pending rows locally. **Lowest** cycles through OFF, LOCAL and PARTY. It reports the fewest total credited rooms (solo plus shared) and fewest run secrets separately, excludes every Mage and lists ties. Missing classes or values make the result partial. When Noamm supplies its end-of-run rows, KCA uses those counts and shows one copy while Chat print is on. The toggles work independently, and both start enabled.
 - **Secrets message** changes the wording on the counter and in the final chat report. For example, enter `{name} found {secrets} secrets in {rooms} rooms`. The editable default is `{name} | Secrets: {secrets} | Rooms: {rooms} | Deaths: {deaths}`. You can also use `{solo}`, `{shared}` and `{deaths}`. Check the preview, then select **Save**. **Default** followed by **Save** restores the original wording.
 - **General → Achievements** includes three single-run dungeon milestones for your own totals. Find 10 secrets, clear 5 rooms solo, or share 3 room clears in one completed run.
 - A line like `Archer: 3-5 Rooms | 9 Secrets` means three rooms cleared alone and two more with another player present. Rooms are credited from the first observed map checkmark and player positions. Clears missed by your client can be absent from the report.
@@ -136,7 +203,7 @@ Open **General → GUI settings** or the footer shortcut on a HUD feature page. 
 | `/purplepad`, `/purplepad gui`, `/purplepad help` | Open timer settings or print timer help. |
 | `/purplepad on`, `/purplepad off` | Enable or disable the timer. |
 | `/purplepad simple on`, `/purplepad simple off` | Select Simple or Purple Pad Fancy. |
-| `/purplepad position <x> <y>` | Set GUI pixel coordinates. X ranges from −1 to 10000 and Y from 0 to 10000. Use −1 for horizontal centering. |
+| `/purplepad position <x> <y>` | Set GUI pixel coordinates. X ranges from âˆ’1 to 10000 and Y from 0 to 10000. Use âˆ’1 for horizontal centering. |
 | `/purplepad scale <value>`, `/purplepad reload` | Set timer scale from 0.5 to 6 or reload its saved configuration. |
 
 In `/kca settings`, turn on **KCA** and **Test commands**. The switch takes effect in the current world. Type `/kca test` for the list. Explicit test replies appear locally with **Quiet chat** enabled.
@@ -151,11 +218,11 @@ In `/kca settings`, turn on **KCA** and **Test commands**. The switch takes effe
 
 ## Jungle Temple offsets
 
-Open **Nucleus → Waypoints → Jungle Temple** or search for **guardian**. **Waypoint mode** selects automatic detection of the higher-X Door Guardian or manual placement from your current block. In Manual mode, stand at the intended origin inside the temple and choose **Set now** or use the capture hotkey. **Offsets** chooses the original first point (+3,+8,+63) or the reference first point (+4,+10,+65). Both presets use (+29,−32,+65) and (+29,−32,+48) for points two and three. Switching presets clears the old temple markers.
+Open **Nucleus → Waypoints → Jungle Temple** or search for **guardian**. **Waypoint mode** selects automatic detection of the higher-X Door Guardian or manual placement from your current block. In Manual mode, stand at the intended origin inside the temple and choose **Set now** or use the capture hotkey. **Offsets** chooses the original first point (+3,+8,+63) or the reference first point (+4,+10,+65). Both presets use (+29,âˆ’32,+65) and (+29,âˆ’32,+48) for points two and three. Switching presets clears the old temple markers.
 
 ## Artwork
 
-Each fresh home-screen opening selects one of the three home artworks, including the Kamen Rider portrait. Each appears once per shuffled rotation, with no consecutive repeats. Selecting the portrait opens the complete image in Credits with its dimensions and available attribution. The Kamen Rider and glasses portraits use the artists’ original 2000 × 2925 and 1545 × 1545 images. Resizing the menu or returning from a branch keeps that selection. The Kuudra artwork stays on its rose-red branch. Your earlier Marin portrait is the mod icon. The main menu displays large sakura-pink KCA initials in the Minecraft font. To use your own logo, add `assets/kca/textures/logo.png` to an enabled resource pack. A transparent 4:1 image, such as 160 by 40 pixels, fits the reserved space. The menu checks for it when it opens. The General branch uses Precursor Gear from the Hypixel SkyBlock pack. Nucleus uses the pack's Divan's Alloy and Dungeons uses the looshyblock BETA v0.5 Hyperion.
+Each fresh home-screen opening selects one of the three home artworks, including the Kamen Rider portrait. Each appears once per shuffled rotation, with no consecutive repeats. Selecting the portrait opens the complete image in Credits with its dimensions and available attribution. The Kamen Rider and glasses portraits use the artists’ original 2000 Ã— 2925 and 1545 Ã— 1545 images. Resizing the menu or returning from a branch keeps that selection. The Kuudra artwork stays on its rose-red branch. Your earlier Marin portrait is the mod icon. The main menu displays large sakura-pink KCA initials in the Minecraft font. To use your own logo, add `assets/kca/textures/logo.png` to an enabled resource pack. A transparent 4:1 image, such as 160 by 40 pixels, fits the reserved space. The menu checks for it when it opens. The General branch uses Precursor Gear from the Hypixel SkyBlock pack. Nucleus uses the pack's Divan's Alloy and Dungeons uses the looshyblock BETA v0.5 Hyperion.
 
 ## Performance
 
@@ -200,8 +267,8 @@ In PowerShell, `./build.ps1 -Branches Nucleus,General` creates that combination 
 
 Open Nucleus → CN Gambling → Animation. Pick a preview drop and use **Test animation** to compare the same reward with these settings.
 
-- **Classic** shows the item at the original reveal. **Loot ladder** climbs from bundle through Divan Fragment, Jaderald and Quick Claw to Divan’s Alloy. Each change lands on a break in the music. The last two holds are the longest. **Uncover item** plays on every bundle. A mossy shell breaks apart through six win titles. With Near misses enabled, the last piece can expose a decoy such as Quick Claw or, rarely, Alloy. It slides away as the actual drop appears. A loss falls to Max Lose. Both alternate reveals hand off to the full reward at the final lock.
-- **Near misses** controls wheel teeters and the final feint on the loot ladder and decoys on Uncover and Briefcase losses. The server determines the actual reward.
+- **Classic** shows the item at the original reveal. **Loot ladder** climbs from the bundle to the earned prize, with a partial glimpse of the next tier when near misses are enabled. Each change lands on a break in the music. The last two holds are the longest. **Uncover item** plays on every bundle. A mossy shell breaks apart through six win titles. With Near misses enabled, the last piece can expose a decoy such as Quick Claw or, rarely, Alloy. It slides away as the actual drop appears. A loss falls to Max Lose. Both alternate reveals hand off to the full reward at the final lock.
+- **Near misses** pulls the next prize into view on the loot ladder and enables Uncover decoys. Legacy wheel, Prism wheel and Briefcase Slots skip near misses by default. Their separate switches under Style opt them back in. The server determines the actual reward.
 - With **Legacy 3D reward** enabled, X, Y and Z offset the model's rotation in degrees. Zero uses the original pose. Click a slider’s displayed value, type a number and press Enter. Escape cancels the edit.
 - **Win sound** and **Loss sound** accept local PCM WAV, MP3 and Ogg Vorbis files. The clip plays on the final lock at the final reveal volume. **Default** restores the stock cue.
 

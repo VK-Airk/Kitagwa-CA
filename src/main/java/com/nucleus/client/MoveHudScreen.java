@@ -226,6 +226,12 @@ public class MoveHudScreen extends Screen {
                 cfg.clockLeft(width,font.width(example[1])),cfg.clockY,clampScale(cfg.clockScale),
                 e->{cfg.clockX=e.x;cfg.clockY=e.y;cfg.clockScale=e.scale;},
                 new HudSwitch("Show clocks",()->cfg.clockHud,v->cfg.clockHud=v)));
+            String ubik="Ubik’s Cube  0:00:00";
+            entries.add(new Entry("Ubik’s Cube",new String[]{"Ubik’s Cube  1:59:59"},new int[]{0xffffd6e3},HudText.ones(1),
+                cfg.ubikLeft(width,font.width(ubik)),cfg.ubikY,clampScale(cfg.ubikScale),
+                e->{cfg.ubikX=e.x;cfg.ubikY=e.y;cfg.ubikScale=e.scale;},
+                new HudSwitch("Show Ubik",()->cfg.ubikHud,v->cfg.ubikHud=v),
+                new HudSwitch("Ready alert",()->cfg.ubikReminder,v->cfg.ubikReminder=v)));
         }
         if(dev.purplepad.KcaEdition.DUNGEONS)for(boolean timer:new boolean[]{true,false}){
             var hud=new dev.purplepad.DungeonHudPreview(timer,font,width,height);

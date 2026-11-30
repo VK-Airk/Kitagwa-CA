@@ -81,17 +81,25 @@ public final class WinRollup {
         return totalMs;
     }
     static synchronized double plan(long coins,double bonusHoldMs,boolean stone,double ladderOpening) {
+        return plan(coins,bonusHoldMs,stone,ladderOpening>=0,TIER_COINS.length);
+    }
+
+    static synchronized double planLadder(long coins,double bonusHoldMs,int itemTitleTier){
+        return plan(coins,bonusHoldMs,false,true,itemTitleTier+1);
+    }
+
+    private static double plan(long coins,double bonusHoldMs,boolean stone,boolean useLadder,int maxTiers) {
         stoneReveal = stone;
-        ladder=ladderOpening>=0;
+        ladder=useLadder;
 		bonusHold = Math.max(0.0, bonusHoldMs);
 		price = Math.max(1L, coins);
 		int n = 0;
-		while (n < TIER_COINS.length && TIER_COINS[n] <= price) {
+		while (n < maxTiers && TIER_COINS[n] <= price) {
 			n++;
 		}
 		payoutTiers = n;
         if (stone) n = TIER_COINS.length;
-        if(ladder)n=4;
+
 		tiers = n;
 		segStart = new double[n + 1];
 		segEnd = new double[n + 1];
@@ -121,13 +129,19 @@ public final class WinRollup {
 		segEnd[n] = t;
 		segFrom[n] = n == 0 ? 0L : TIER_COINS[n - 1];
 		segTo[n] = price;
-        if (ladderOpening >= 0) {
+        if (ladder) {
+            // Subdivide the music's actual beat grid for high payouts; land on the same final downbeat.
+            double previous=0;
             for(int i=0;i<=n;i++){
-                segStart[i]=i==0?REVEAL_MS:LootLadder.BEATS[i]+BANNER_HOLD_MS;
-                segEnd[i]=LootLadder.BEATS[i+1];
+                double position=Math.min(5,(i+1)*5.0/(jump ? n : n+1));
+                int beat=Math.min(4,(int)position);
+                double end=LootLadder.BEATS[beat]+(position-beat)*(LootLadder.BEATS[beat+1]-LootLadder.BEATS[beat]);
+                segStart[i]=jump && i==n ? end : i==0 ? REVEAL_MS : previous+BANNER_HOLD_MS;
+                segEnd[i]=end;
+                previous=end;
             }
-            segTo[n]=Math.max(segFrom[n],TIER_COINS[4]);
             t=segEnd[n];
+            LootLadder.sync(segEnd, jump ? n-1 : n);
         }
 		landAt = t;
 		totalMs = t + END_HOLD_MS + bonusHold;
@@ -137,7 +151,12 @@ public final class WinRollup {
 		return totalMs;
 	}
 
-	static synchronized boolean stoneReveal() { return stoneReveal; }
+	static int valueTier(long coins){
+        int tier=-1;
+        while(tier+1<TIER_COINS.length && coins>=TIER_COINS[tier+1])tier++;
+        return tier;
+    }
+    static synchronized boolean stoneReveal() { return stoneReveal; }
     static synchronized double breakTime(int tier) { return segEnd[tier]; }
 
     public static synchronized long price() {

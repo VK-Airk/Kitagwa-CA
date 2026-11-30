@@ -5,6 +5,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
 final class TierReveal {
+    private static int tugMs=1650;
+    static void prepare(java.util.Random random){tugMs=random.nextInt(1250,2251);}
     static final int FALL_MS = 1100;
     private static final Identifier STONE = Identifier.fromNamespaceAndPath("kca","textures/item/mossy_shards.png");
     // Each mask follows an angled fracture in the original mossy shell. Positions are its pivots in texture pixels.
@@ -62,13 +64,22 @@ final class TierReveal {
             // The last two stone faces hinge away before a solid model emerges between them.
             if(tilt!=0 && s.beat>=5){
                 float open=ease((clock-WinRollup.breakTime(4))/700);
+                if(s.beat==6)open*=.20f+.80f*fall;
                 float direction=s.beat==6?1:-1;
                 dx+=half*1.08f*direction*open;
                 dy-=half*.09f*open;
                 angle+=direction*.52f*open;
             }
-            if(s.beat==6 && clock<hit && clock>hit-1000 && NucleusMod.CONFIG.nearMiss)
-                angle+=.12f*(float)Math.sin((clock-hit)*.027)*ease(1+(clock-hit)/1000);
+            if(s.beat==6 && JackpotAnimation.nearMissEnabled()){
+                float t=(float)Math.clamp((clock-hit+tugMs)/tugMs,0,1);
+                // Two failed tugs, then sustained tension and a sharp release.
+                double tug=t<.32?Math.sin(Math.PI*t/.32)*.38:
+                    t<.65?Math.sin(Math.PI*(t-.32)/.33)*.66:ease((t-.65)/.27);
+                float pull=(float)tug*(1-fall);
+                dx+=half*(.23f*pull+.50f*fall);
+                dy-=half*(.13f*pull+.24f*fall);
+                angle+=pull*(.32f+.065f*(float)Math.sin(clock*.049));
+            }
             float shrink=1-ease((fall-.58)/.42);
             pose.pushMatrix();
             try {

@@ -29,7 +29,7 @@ final class BriefcaseHud {
         others.remove(reward);
         Identifier winner=JackpotHud.dropIcon(reward,gem);
         var atlas=Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS);
-        boolean tease=com.nucleus.NucleusMod.CONFIG.nearMiss;
+        boolean tease=JackpotAnimation.nearMissEnabled();
         var bait=JackpotAnimation.bait(reward);
         for(int bank=0;bank<STRIPS.length;bank++){
             var reel=STRIPS[bank];

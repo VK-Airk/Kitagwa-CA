@@ -38,23 +38,39 @@ public class NucleusConfig {
 	public boolean testCommands = false;
     public boolean showGameplayHud = true, menuEffects = true;
     public boolean wheelMount = false, wheelSparkles = true, nearMiss = true;
+    public boolean wheelNearMiss = false, briefcaseNearMiss = false;
     public boolean wheelOpening = true;
     public boolean vaultAnimation = false, originalWheelPointer = false;
     public enum Game {
-        Wheel, Vault, CrystalVault, Briefcase, RandomVault, Random;
+        Wheel, Vault, CrystalVault, Briefcase, PrismWheel, RandomVault, Random;
+        public boolean wheel(){return this==Wheel || this==PrismWheel;}
         @Override public String toString() { return switch (this) {
             case RandomVault -> "Random vault"; case Random -> "Random game"; case Vault -> "Trial vault";
-            case Wheel -> "Legacy wheel"; case CrystalVault -> "Crystal vault"; case Briefcase -> "Briefcase slots"; default -> name();
+            case PrismWheel -> "Prism wheel"; case Wheel -> "Legacy wheel"; case CrystalVault -> "Crystal vault"; case Briefcase -> "Briefcase slots"; default -> name();
         }; }
     }
+    public enum WheelPalette { Aurora, Ember, Midnight }
+    public enum WheelRoll { Classic, Sprint, Glide }
+    public WheelPalette wheelPalette=WheelPalette.Aurora;
+    public WheelRoll wheelRoll=WheelRoll.Classic;
+    public boolean dyeConvergence=true, dyeHalo=true;
     public enum Reveal { Classic, TieredLoot, Uncover;
         @Override public String toString(){return this==TieredLoot?"Loot ladder":this==Uncover?"Uncover item":"Classic";}
     }
     public Reveal rewardReveal=Reveal.Classic;
+    public static final int DEFAULT_REWARD_SIZE=85;
+    public int rewardSizePercent=DEFAULT_REWARD_SIZE;
     public int rewardPitch, rewardYaw, rewardRoll;
     public String winWav="", lossWav="";
-    public boolean sidebarHome=true;
-    public boolean ubikReminder=true, clockHud=true;
+    public boolean sidebarHome=false;
+    public boolean menuBackground=true, helveticaMenuFont=false;
+    public boolean ubikReminder=true, ubikHud=true, clockHud=true;
+    public int ubikX=-1, ubikY=34;
+    public float ubikScale=1f;
+    public int ubikLeft(int width,int labelWidth){
+        int right=Math.max(0,width-Math.round(labelWidth*ubikScale)-5);
+        return ubikX<0?right:Math.clamp(ubikX,0,right);
+    }
     public int clockX=-1, clockY=8;
     public float clockScale=1f;
     public int clockLeft(int width,int labelWidth){
@@ -154,10 +170,11 @@ public class NucleusConfig {
     public java.util.Map<String,Game> dropGames=new java.util.HashMap<>();
     public boolean shuffleGames, revealFlashes=true, revealBanner=true;
     public boolean legacyRewardPopup;
+    public boolean spin2dRewards;
     public int crystalGateMs=1400, crystalHudX=12, crystalHudY=150;
     public float crystalHudScale=1;
     public java.util.Set<Game> excludedGames=new java.util.HashSet<>(java.util.Set.of(Game.Wheel));
-    public static final Game[] PLAYABLE={Game.Wheel,Game.Vault,Game.CrystalVault,Game.Briefcase};
+    public static final Game[] PLAYABLE={Game.Wheel,Game.Vault,Game.CrystalVault,Game.Briefcase,Game.PrismWheel};
     public Game resolveGame(String drop){
         Game rule=dropGames.get(drop);
         if(rule==null)rule=shuffleGames?Game.Random:selectedGame();
@@ -392,6 +409,7 @@ public class NucleusConfig {
 	private void sanitize() {
         if(ubikDeadlines==null)ubikDeadlines=new java.util.HashMap<>();
         if(rewardReveal==null)rewardReveal=Reveal.Classic;
+        rewardSizePercent=Math.clamp(rewardSizePercent,50,100);
         rewardPitch=Math.clamp(rewardPitch,-180,180);rewardYaw=Math.clamp(rewardYaw,-180,180);rewardRoll=Math.clamp(rewardRoll,-180,180);
         if (downtimeHeadline == null || downtimeHeadline.isBlank()) downtimeHeadline = DEFAULT_DOWNTIME_HEADLINE;
         if (downtimeSubtitle == null || downtimeSubtitle.isBlank()) downtimeSubtitle = DEFAULT_DOWNTIME_SUBTITLE;
@@ -409,6 +427,7 @@ public class NucleusConfig {
             gambleGame=Game.Wheel;
         }
         if(excludedGames.containsAll(java.util.List.of(PLAYABLE)))excludedGames.remove(Game.Wheel);
+        ubikScale=Float.isFinite(ubikScale)?Math.clamp(ubikScale,.5f,3f):1f;
         clockScale=Float.isFinite(clockScale)?Math.clamp(clockScale,.5f,3f):1f;
         crystalGateMs=range(crystalGateMs,500,3500,1400);
         if(rarityItems==null)rarityItems=new java.util.TreeMap<>();
@@ -429,6 +448,8 @@ public class NucleusConfig {
         if(dropGames==null)dropGames=new java.util.HashMap<>();
         dropGames.values().removeIf(java.util.Objects::isNull);
         confettiPercent=Math.clamp(confettiPercent,0,100);
+        if(wheelPalette==null)wheelPalette=WheelPalette.Aurora;
+        if(wheelRoll==null)wheelRoll=WheelRoll.Classic;
         if(gambleTitles==null)gambleTitles=new java.util.HashMap<>();
         gambleTitles.replaceAll((k,v)->v==null?"":v.strip());
         gambleTitles.values().removeIf(v->v.isEmpty() || v.length()>28 || v.chars().anyMatch(Character::isISOControl));

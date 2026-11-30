@@ -90,10 +90,10 @@ public final class NucleusUi {
 	 */
 	public static void backdrop(GuiGraphicsExtractor gfx,int w,int h,boolean overWorld,int base,int accent){
 		int shade=dev.purplepad.KcaTheme.tint(base,accent,13);
-		if(!com.nucleus.NucleusMod.CONFIG.menuEffects){
-			gfx.fill(0,0,w,h,0xEA000000 | (shade & 0xFFFFFF));
-			return;
-		}
+        if(!com.nucleus.NucleusMod.CONFIG.menuBackground){
+            gfx.fill(0,0,w,h,0xff191e26);
+            return;
+        }
         double t = t();
 		NucleusTheme.Theme th = NucleusTheme.current();
 		int alpha = overWorld ? 0xD8 : 0xFF;
@@ -103,7 +103,7 @@ public final class NucleusUi {
 		gfx.fill(0,0,w,h,bottom);
 		gfx.fillGradient(0,0,w,h/2,top,mid);
 		gfx.fillGradient(0,h/2,w,h,mid,bottom);
-		if (com.nucleus.NucleusMod.CONFIG.subtleMenuEffects) return;
+		if (!com.nucleus.NucleusMod.CONFIG.menuEffects || com.nucleus.NucleusMod.CONFIG.subtleMenuEffects) return;
 		if (th.particles() == NucleusTheme.Particles.PRISM) {
 			prismRays(gfx, w, h, t);
 		}
@@ -1115,18 +1115,21 @@ public final class NucleusUi {
 			boolean hasIcon = !icon.isEmpty();
 			int textX0 = x1 + (hasIcon ? 22 : 4);
 			int avail = x2 - 4 - textX0;
-			Component msg = getMessage();
+			Component msg = dev.purplepad.KcaTheme.label(getMessage());
 			int ty = y1 + (getHeight() - 8) / 2;
 			if (hasIcon) {
 				gfx.item(icon, x1 + 3, y1 + (getHeight() - 16) / 2);
 			}
+			if(dev.purplepad.KcaTheme.systemButtonLabel(gfx,getMessage(),textX0,avail,ty,!hasIcon,color))return;
 			if (font.width(msg) <= avail) {
 				int tx = hasIcon ? textX0 : (int) (x1 + getWidth() / 2f - font.width(msg) / 2f);
-				gfx.text(font, msg, tx, ty, color, true);
+				gfx.text(font, msg, tx, ty, color, false);
 			} else {
-				String s = ellipsize(font, msg.getString(), avail);
-				int tx = hasIcon ? textX0 : (int) (x1 + getWidth() / 2f - font.width(s) / 2f);
-				gfx.text(font, s, tx, ty, color, true);
+				var clipped=net.minecraft.network.chat.FormattedText.composite(
+                        font.substrByWidth(msg,Math.max(0,avail-font.width(dev.purplepad.KcaTheme.label("…")))),
+                        dev.purplepad.KcaTheme.label("…"));
+                int tx=hasIcon?textX0:x1+(getWidth()-font.width(clipped))/2;
+                gfx.text(font,net.minecraft.locale.Language.getInstance().getVisualOrder(clipped),tx,ty,color,false);
 			}
 		}
 
@@ -1245,7 +1248,8 @@ public final class NucleusUi {
 			int on = 0xFF000000 | accent;
 			int off = 0xFF2A2A3A;
 			int track = mix(off, 0xFF000000 | darken(accent, 0.75f), knob);
-			if (hover > 0.05f) {
+			if(!com.nucleus.NucleusMod.CONFIG.sidebarHome){
+                if (hover > 0.05f) {
 				gfx.fill(x - 1, y - 1, x + SWITCH_W + 1, y + SWITCH_H + 1, ((int) (0x40 * hover) << 24) | accent);
 			}
 			gfx.fill(x, y, x + SWITCH_W, y + SWITCH_H, track);
@@ -1254,9 +1258,16 @@ public final class NucleusUi {
 			int kx = x + 1 + (int) ((SWITCH_W - SWITCH_H) * knob);
 			gfx.fill(kx, y + 1, kx + SWITCH_H - 2, y + SWITCH_H - 1, mix(0xFFB8B8C8, 0xFFFFFFFF, knob));
 			gfx.fill(kx, y + SWITCH_H - 2, kx + SWITCH_H - 2, y + SWITCH_H - 1, 0x30000000);
-			Font font = Minecraft.getInstance().font;
+            }else{
+                if(hover>.05f)
+                dev.purplepad.KcaMenu.round(gfx,x-1,y-1,SWITCH_W+2,SWITCH_H+2,SWITCH_H/2+1,((int)(0x65*hover)<<24)|accent);
+            dev.purplepad.KcaMenu.round(gfx,x,y,SWITCH_W,SWITCH_H,SWITCH_H/2,track);
+            int kx=x+1+(int)((SWITCH_W-SWITCH_H)*knob);
+            dev.purplepad.KcaMenu.round(gfx,kx,y+1,SWITCH_H-2,SWITCH_H-2,SWITCH_H/2,mix(0xFFB8B8C8,0xFFFFFFFF,knob));
+            }
+            Font font = Minecraft.getInstance().font;
 			int color = !active ? 0xFF777777 : mix(mix(TEXT_DIM, TEXT, knob), 0xFFFFFFFF, hover);
-			gfx.text(font, getMessage(), x + SWITCH_W + 6, getY() + (getHeight() - 8) / 2, color, true);
+			gfx.text(font, dev.purplepad.KcaTheme.label(getMessage()), x + SWITCH_W + 6, getY() + (getHeight() - 8) / 2, color, false);
 		}
 
 		@Override

@@ -9,11 +9,12 @@ import net.minecraft.client.input.MouseButtonEvent;
 /** Keep settings on the same canvas as the branch map. Delegate input in the page's own coordinates. */
 public final class KcaWindow extends Screen {
     private final Screen page;
+    private final long openedAt=System.nanoTime();
     private int x,y,w,h;
     private float scale;
     private int gesture,grabX,grabY;
     private void remember(){KcaMenu.frameX=x;KcaMenu.frameY=y;KcaMenu.frameW=w;KcaMenu.frameH=h;}
-    private boolean logo, pointerDown;
+    private boolean pointerDown;
     private KcaWindow(Screen page){super(page.getTitle());this.page=page;}
     public static Screen wrap(Screen next){
         if(next==null || next instanceof KcaWindow || next instanceof KcaMenu menu && menu.home())return next;
@@ -21,25 +22,27 @@ public final class KcaWindow extends Screen {
         if(!pkg.equals("dev.purplepad") && !pkg.equals("com.nucleus.client"))return next;
         String name=next.getClass().getSimpleName();
         if(name.equals("MoveHudScreen") || name.endsWith("HudEditor"))return next;
-        return new KcaWindow(next);
+        return com.nucleus.NucleusMod.CONFIG.sidebarHome?new BrowseDetail(next):new KcaWindow(next);
     }
     @Override protected void init(){
-        w=Math.min(Math.max(1,width-4),KcaMenu.frameW>0?KcaMenu.frameW:Math.min(584,width*9/10));
-        h=Math.min(Math.max(1,height-22),KcaMenu.frameH>0?KcaMenu.frameH:Math.min(344,height*4/5));
+        w=Math.min(Math.max(1,width-4),KcaMenu.frameW>0?KcaMenu.frameW:Math.min(KcaMenu.CLASSIC_WIDTH,width*9/10));
+        h=Math.min(Math.max(1,height-22),KcaMenu.frameH>0?KcaMenu.frameH:KcaMenu.CLASSIC_HEIGHT);
         x=Math.clamp(KcaMenu.frameX<0?(width-w)/2:KcaMenu.frameX,0,width-w);
         y=Math.clamp(KcaMenu.frameY<0?(height-h-18)/2:KcaMenu.frameY,0,Math.max(0,height-h-18));
         layoutPage();
-        logo=KcaMenu.hasLogo();
+
     }
     private void layoutPage(){
-        scale=Math.min(1f,Math.min(w/490f,h/270f));
+        scale=Math.min(1f,Math.min(w/425f,h/245f));
         page.init(Math.round(w/scale),Math.round(h/scale));
     }
-    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){}
+    @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){g.fill(0,0,width,height,0x77000000);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
-        KcaMenu.round(g,x,y,w,h+18,7,0xff202027);
-        g.text(font,"‹ Back",x+8,y+5,KcaTheme.PETAL,true);
-        KcaMenu.headerLogo(g,font,x+w,y,logo);
+        g.fill(x,y,x+w,y+h+18,KcaMenu.CLASSIC_BODY);
+        g.fill(x,y,x+w,y+18,KcaMenu.CLASSIC_BAR);
+        g.text(font,"Kitagawa Codex Addons",x+7,y+5,KcaTheme.PETAL,false);
+        KcaTheme.button(g,x+w-55,y,50,18,mx>=x+w-55 && mx<x+w-5 && my>=y && my<y+18,true,KcaTheme.MUTED);
+        g.centeredText(font,"Back",x+w-30,y+5,KcaTheme.PETAL);
         g.enableScissor(x+1,y+18,x+w-1,y+18+h-1);
         var pose=g.pose();pose.pushMatrix();
         try{
@@ -49,15 +52,28 @@ public final class KcaWindow extends Screen {
             page.extractRenderState(g,(int)localX(mx),(int)localY(my),dt);
             g.extractDeferredElements((int)localX(mx),(int)localY(my),dt);
         }finally{pose.popMatrix();g.disableScissor();}
+        if(com.nucleus.NucleusMod.CONFIG.menuEffects){
+            float remaining=1f-(System.nanoTime()-openedAt)/140_000_000f;
+            if(remaining>0){
+                g.nextStratum();
+                g.fill(x+1,y+18,x+w-1,y+h+17,((int)(96*remaining)<<24)|(KcaMenu.CLASSIC_BODY&0xffffff));
+            }
+        }
         g.fill(x+w-13,y+h+14,x+w-3,y+h+15,KcaTheme.MUTED);
         g.fill(x+w-9,y+h+11,x+w-3,y+h+12,KcaTheme.MUTED);
+    }
+    public static net.minecraft.client.gui.navigation.ScreenRectangle contentClip(){
+        Screen screen=net.minecraft.client.Minecraft.getInstance().gui.screen();
+        if(screen instanceof KcaWindow win)return new net.minecraft.client.gui.navigation.ScreenRectangle(win.x+1,win.y+18,win.w-2,win.h-1);
+        if(screen instanceof BrowseDetail detail)return detail.contentClipRect();
+        return null;
     }
     private double localX(double v){return (v-x)/scale;}
     private double localY(double v){return (v-y-18)/scale;}
     private MouseButtonEvent local(MouseButtonEvent e){return new MouseButtonEvent(localX(e.x()),localY(e.y()),e.buttonInfo());}
     private boolean inside(double mx,double my){return mx>=x && mx<x+w && my>=y+18 && my<y+18+h;}
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
-        if(e.button()==0 && e.x()>=x && e.x()<x+48 && e.y()>=y && e.y()<y+18){onClose();return true;}
+        if(e.button()==0 && e.x()>=x+w-55 && e.x()<x+w-5 && e.y()>=y && e.y()<y+18){onClose();return true;}
         if(e.button()==0 && e.x()>=x && e.x()<x+w && e.y()>=y && e.y()<y+h+18){
             if(e.y()<y+18){gesture=1;grabX=(int)e.x()-x;grabY=(int)e.y()-y;return true;}
             if(e.x()>=x+w-14 && e.y()>=y+h+4){

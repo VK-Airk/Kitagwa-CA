@@ -91,7 +91,7 @@ final class StashInventoryControls {
     private Button button(String label,String tip,Runnable action){
         var button=new Button(0,0,1,ROW,Component.literal(label),b->action.run(),java.util.function.Supplier::get){
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
-                g.text(client.font,getMessage(),getX()+2,getY()+3,isHoveredOrFocused()?0xFFFFFFFF:PINK,true);
+                g.text(client.font,dev.purplepad.KcaTheme.label(getMessage()),getX()+2,getY()+3,isHoveredOrFocused()?0xFFFFFFFF:PINK,false);
             }
         };
         button.setTooltip(Tooltip.create(Component.literal(tip)));
@@ -107,7 +107,7 @@ final class StashInventoryControls {
 
     private void label(Button button,String value){
         button.setMessage(Component.literal(value));
-        button.setWidth(client.font.width(value)+5);
+        button.setWidth(client.font.width(dev.purplepad.KcaTheme.label(value))+5);
     }
 
     private int clampX(int value,int width){return Math.clamp(value,3,Math.max(3,screen.width-width-3));}

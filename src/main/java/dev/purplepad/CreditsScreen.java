@@ -11,7 +11,7 @@ final class CreditsScreen extends Screen {
         super(Component.literal("Credits"));this.parent=parent;this.artwork=artwork;
     }
     @Override protected void init(){
-        addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal("Fan art folder"),b->net.minecraft.util.Util.getPlatform().openPath(FanArt.folder)).bounds(8,height-23,96,18).build());
+        addRenderableWidget(KcaMenu.windowTab("Fan art folder",8,height-23,96,18,KcaTheme.ROSE,false,()->net.minecraft.util.Util.getPlatform().openPath(FanArt.folder)));
         addRenderableWidget(new TimerSettingsScreen.PixelButton(width/2-40,height-25,80,19,"Back",KcaTheme.MUTED,b->onClose()));
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t){KcaTheme.backdrop(g,width,height,KcaTheme.Branch.GENERAL);}
