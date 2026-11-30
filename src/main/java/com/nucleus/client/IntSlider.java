@@ -7,6 +7,7 @@ import static com.mojang.blaze3d.platform.InputConstants.KEY_RETURN;
 import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 
 import java.util.function.IntConsumer;
+import dev.purplepad.KcaTheme;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -126,6 +127,11 @@ public class IntSlider extends AbstractSliderButton {
 		this.onChange.accept(current());
 	}
 
+    private static void surface(GuiGraphicsExtractor gfx,int x,int y,int w,int h,int radius,int color){
+        if(com.nucleus.NucleusMod.CONFIG.sidebarHome)KcaTheme.rounded(gfx,x,y,w,h,radius,color);
+        else if(w>0 && h>0)gfx.fill(x,y,x+w,y+h,color);
+    }
+
 	@Override
 	public void extractWidgetRenderState(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
 		long now = System.nanoTime();
@@ -142,35 +148,33 @@ public class IntSlider extends AbstractSliderButton {
 
 		// Row hover wash so the whole row reads as one control.
 		if (hover > 0.02f) {
-			gfx.fill(x1 - 3, y1 - 1, x2 + 3, y2 + 1, ((int) (0x18 * hover) << 24) | 0xFFFFFF);
+			surface(gfx,x1-3,y1-1,getWidth()+6,getHeight()+2,5, ((int) (0x18 * hover) << 24) | 0xFFFFFF);
 		}
 
 		// Name on the left.
 		int labelColor = !active ? 0xFF777777 : NucleusUi.mix(NucleusUi.TEXT_DIM, NucleusUi.TEXT, 0.55f + 0.45f * hover);
-		gfx.text(font, label, x1, y1, labelColor, true);
+		gfx.text(font,KcaTheme.label(label),x1,y1,labelColor,false);
 
 		// Value chip on the right.
 		String val = entry==null?current()+suffix:entry+"|";
-		int vw = font.width(val);
+		var valueLabel=KcaTheme.label(val);
+        int vw=font.width(valueLabel);
 		int cx2 = x2;
 		int cx1 = cx2 - vw - 8;
-		gfx.fill(cx1, y1 - 1, cx2, y1 + 9, 0xC0000000 | NucleusUi.darken(accent, 0.25f));
-		gfx.fill(cx1, y1 + 8, cx2, y1 + 9, NucleusUi.mix(0x60000000 | accent, acc, hover));
-		int valColor = active ? NucleusUi.mix(NucleusUi.lighten(accent, 0.35f) | 0xFF000000, 0xFFFFFFFF, hover)
+		surface(gfx,cx1,y1-1,cx2-cx1,11,4,0xFF000000|NucleusUi.darken(accent,.32f));
+        int valColor = active ? NucleusUi.mix(NucleusUi.lighten(accent, 0.35f) | 0xFF000000, 0xFFFFFFFF, hover)
 			: 0xFF777777;
-		gfx.text(font, val, cx1 + 4, y1, valColor, true);
+		gfx.text(font,valueLabel,cx1+4,y1,valColor,false);
 
 		// Track (inset by half a knob so the knob never overhangs the row).
 		int tx1 = x1 + KNOB_W / 2;
 		int tx2 = x2 - KNOB_W / 2 - 1;
 		int ty = y2 - 5 - TRACK_H / 2;
 		int knobX = tx1 + (int) Math.round((tx2 - tx1) * this.value);
-		gfx.fill(tx1, ty, tx2, ty + TRACK_H, 0xFF22222E);
-		gfx.fill(tx1, ty + TRACK_H - 1, tx2, ty + TRACK_H, 0x30FFFFFF);
-		gfx.fillGradient(tx1, ty, knobX, ty + TRACK_H, NucleusUi.lighten(accent, 0.15f) | 0xFF000000,
-			NucleusUi.darken(accent, 0.7f) | 0xFF000000);
+		surface(gfx,tx1,ty,tx2-tx1,TRACK_H,2,0xFF36323E);
+        surface(gfx,tx1,ty,knobX-tx1,TRACK_H,2,acc);
 
-		// "Normal" mark (100%) as a small notch above and below the track.
+        // "Normal" mark (100%) as a small notch above and below the track.
 		if (mark != Integer.MIN_VALUE) {
 			int mx = tx1 + (int) Math.round((tx2 - tx1) * fracOf(mark));
 			int mc = current() == mark ? acc : 0x90FFFFFF;
@@ -184,12 +188,7 @@ public class IntSlider extends AbstractSliderButton {
 		int kx2 = knobX + KNOB_W / 2 + 1 + grow;
 		int ky1 = ty + TRACK_H / 2 - KNOB_H / 2 - grow;
 		int ky2 = ty + TRACK_H / 2 + KNOB_H / 2 + 1 + grow;
-		if (hover > 0.05f) {
-			gfx.fill(kx1 - 2, ky1 - 2, kx2 + 2, ky2 + 2, ((int) (0x50 * hover) << 24) | accent);
-		}
-		gfx.fill(kx1, ky1 + 1, kx2, ky2 - 1, acc);
-		gfx.fill(kx1 + 1, ky1, kx2 - 1, ky2, acc);
-		gfx.fill(kx1 + 1, ky1 + 1, kx2 - 1, ky2 - 1, active ? NucleusUi.mix(0xFFE4E8F0, 0xFFFFFFFF, hover) : 0xFF888888);
-		gfx.fill(kx1 + 1, ky2 - 2, kx2 - 1, ky2 - 1, 0x40000000);
+		if(hover>.05f)surface(gfx,kx1-2,ky1-2,kx2-kx1+4,ky2-ky1+4,6,((int)(0x50*hover)<<24)|accent);
+        surface(gfx,kx1,ky1,kx2-kx1,ky2-ky1,4,active?0xFFFFF3F8:0xFF888888);
 	}
 }

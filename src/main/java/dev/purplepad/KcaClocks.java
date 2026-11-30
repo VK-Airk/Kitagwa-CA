@@ -9,7 +9,6 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import java.util.Locale;
 import java.util.regex.Pattern;
 import static net.fabricmc.fabric.api.client.command.v2.ClientCommands.*;
 import static com.mojang.brigadier.arguments.IntegerArgumentType.*;
@@ -23,7 +22,25 @@ final class KcaClocks {
     private static long lastTimerSecond=-1,lastWatchSecond=-1;
     private static String timerLabel="",watchLabel="";
     private static java.lang.ref.WeakReference<Object> lastGame=new java.lang.ref.WeakReference<>(null);
+    private static net.minecraft.client.player.LocalPlayer ubikPlayer;
+    private static long ubikSeconds=-1;
+    private static String ubikLabel="";
     static void register(){
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
+            net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
+            net.minecraft.resources.Identifier.fromNamespaceAndPath("kca","ubik_cooldown"),(g,delta)->{
+                var cfg=NucleusMod.CONFIG;
+                if(!cfg.ubikHud || ubikLabel.isEmpty() || !PurplePadClient.hudEnabled())return;
+                var mc=Minecraft.getInstance();
+                if(mc.player==null || mc.player!=ubikPlayer || mc.gui.hud.isHidden()
+                        || mc.gui.screen() instanceof com.nucleus.client.MoveHudScreen)return;
+                int x=cfg.ubikLeft(g.guiWidth(),mc.font.width("Ubik’s Cube  0:00:00"));
+                int y=Math.clamp(cfg.ubikY,0,Math.max(0,g.guiHeight()-Math.round(mc.font.lineHeight*cfg.ubikScale)));
+                g.pose().pushMatrix();
+                g.pose().translate(x,y);g.pose().scale(cfg.ubikScale,cfg.ubikScale);
+                g.text(mc.font,ubikLabel,0,0,ubikSeconds==0?0xff8de8ac:KcaTheme.PETAL,true);
+                g.pose().popMatrix();
+            });
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.attachElementBefore(
             net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.CHAT,
             net.minecraft.resources.Identifier.fromNamespaceAndPath("kca","personal_clocks"),(g,delta)->{
@@ -49,14 +66,14 @@ final class KcaClocks {
             });
         ScreenEvents.AFTER_INIT.register((mc,screen,w,h)->{
             if(screen instanceof AbstractContainerScreen<?> container && screen.getTitle().getString().equals("Split or Steal")
-                    && mc.player!=null && skyblock(mc) && NucleusMod.CONFIG.kcaEnabled && NucleusMod.CONFIG.ubikReminder
+                    && mc.player!=null && skyblock(mc) && NucleusMod.CONFIG.kcaEnabled && (NucleusMod.CONFIG.ubikReminder || NucleusMod.CONFIG.ubikHud)
                     && lastGame.get()!=container.getMenu()){
                 lastGame=new java.lang.ref.WeakReference<>(container.getMenu());
                 remember(mc,7200);
             }
         });
         ClientReceiveMessageEvents.GAME.register((line,overlay)->{
-            if(overlay || !NucleusMod.CONFIG.kcaEnabled || !NucleusMod.CONFIG.ubikReminder)return;
+            if(overlay || !NucleusMod.CONFIG.kcaEnabled || !(NucleusMod.CONFIG.ubikReminder || NucleusMod.CONFIG.ubikHud))return;
             String text=line.getString();
             if(!text.startsWith("SPLIT!"))return;
             var match=WAIT.matcher(text);
@@ -69,19 +86,36 @@ final class KcaClocks {
         ClientTickEvents.END_CLIENT_TICK.register(mc->{
             if(++ticks<20)return;
             ticks=0;
+            updateUbik(mc);
             if(mc.player==null || !NucleusMod.CONFIG.kcaEnabled)return;
             if(timerEnd!=0 && System.currentTimeMillis()>=timerEnd){
                 timerEnd=0;notify(mc,"Timer finished.");
             }
-            if(NucleusMod.CONFIG.ubikReminder && !NucleusMod.CONFIG.ubikDeadlines.isEmpty() && mc.getCurrentServer()!=null){
-                String key=mc.player.getUUID().toString();
-                Long end=NucleusMod.CONFIG.ubikDeadlines.get(key);
-                if(end!=null && System.currentTimeMillis()>=end && skyblock(mc)){
-                    NucleusMod.CONFIG.ubikDeadlines.remove(key);NucleusMod.CONFIG.save();
-                    notify(mc,"Ubik’s Cube is ready in the Rift!");
-                }
-            }
         });
+    }
+    private static void updateUbik(Minecraft mc){
+        var cfg=NucleusMod.CONFIG;
+        if(mc.player==null || !cfg.kcaEnabled || !(cfg.ubikHud || cfg.ubikReminder)
+                || cfg.ubikDeadlines.isEmpty() || !skyblock(mc)){
+            ubikPlayer=null;ubikSeconds=-1;ubikLabel="";
+            return;
+        }
+        String key=mc.player.getUUID().toString();
+        Long end=cfg.ubikDeadlines.get(key);
+        if(end==null){
+            ubikPlayer=null;ubikSeconds=-1;ubikLabel="";
+            return;
+        }
+        long seconds=Math.max(0,end-System.currentTimeMillis()+999)/1000;
+        if(seconds==0 && end!=0){
+            // Zero records a known ready state and consumes the one-time notification.
+            cfg.ubikDeadlines.put(key,0L);cfg.save();
+            if(cfg.ubikReminder)notify(mc,"Ubik’s Cube is ready in the Rift!");
+        }
+        if(ubikPlayer!=mc.player || ubikSeconds!=seconds){
+            ubikPlayer=mc.player;ubikSeconds=seconds;
+            ubikLabel=seconds==0?"Ubik’s Cube  Ready":"Ubik’s Cube  "+format(seconds*1000);
+        }
     }
     private static boolean skyblock(Minecraft mc){
         return mc.getCurrentServer()!=null && com.nucleus.client.SkyBlockDetector.detectsSkyBlock(mc);
@@ -107,7 +141,8 @@ final class KcaClocks {
     }
     static String format(long millis){
         long seconds=Math.max(0,millis)/1000;
-        return String.format(Locale.ROOT,"%d:%02d:%02d",seconds/3600,seconds/60%60,seconds%60);
+        long minutes=seconds/60%60, remainder=seconds%60;
+        return seconds/3600+(minutes<10?":0":":")+minutes+(remainder<10?":0":":")+remainder;
     }
     private static int say(FabricClientCommandSource s,String message){s.sendFeedback(Component.literal("[KCA] "+message));return 1;}
     static void commands(LiteralArgumentBuilder<FabricClientCommandSource> root){

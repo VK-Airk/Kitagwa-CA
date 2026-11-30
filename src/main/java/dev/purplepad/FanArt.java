@@ -91,13 +91,16 @@ final class FanArt {
                         var param=reader.getDefaultReadParam();
                         int step=Math.max(1,(Math.max(w,h)+1023)/1024);param.setSourceSubsampling(step,step,0,0);
                         var pixels=reader.read(0,param);
-                        var nativeImage=new com.mojang.blaze3d.platform.NativeImage(pixels.getWidth(),pixels.getHeight(),false);
-                        for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++)nativeImage.setPixel(x,y,pixels.getRGB(x,y));
-                        var manager=net.minecraft.client.Minecraft.getInstance().getTextureManager();
-                        manager.register(id,new net.minecraft.client.renderer.texture.DynamicTexture(()->"KCA gallery",nativeImage));
+                        register(id,pixels);
                         return new FanArt(id,w,h,label);
                     }finally{reader.dispose();}
                 }
+    }
+    private static void register(Identifier id,java.awt.image.BufferedImage pixels){
+        var nativeImage=new com.mojang.blaze3d.platform.NativeImage(pixels.getWidth(),pixels.getHeight(),false);
+        for(int y=0;y<pixels.getHeight();y++)for(int x=0;x<pixels.getWidth();x++)nativeImage.setPixel(x,y,pixels.getRGB(x,y));
+        net.minecraft.client.Minecraft.getInstance().getTextureManager().register(id,
+            new net.minecraft.client.renderer.texture.DynamicTexture(()->"KCA gallery",nativeImage));
     }
     boolean visible(){return this!=EMPTY && (local || INCLUDED);}
     void draw(GuiGraphicsExtractor g,int x,int y,int availableWidth,int availableHeight){

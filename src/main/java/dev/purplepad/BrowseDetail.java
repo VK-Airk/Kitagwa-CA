@@ -1,0 +1,117 @@
+package dev.purplepad;
+
+import com.nucleus.client.KcaNucleusSettings;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+
+/** A live settings page in the content column of the normal Browse screen. */
+public final class BrowseDetail extends KcaMenu {
+    final Screen editor;
+    private float zoom;
+    private int scroll,maxScroll,trim,logicalWidth,logicalHeight;
+    private boolean editorFocus,pressed,scrolling;
+    private static boolean drawing;
+    public static boolean drawing(){return drawing;}
+
+    BrowseDetail(Screen page){
+        super(Page.ROOT);
+        editor=page;
+        Screen prior=Minecraft.getInstance().gui.screen();
+        selectedBranch=prior instanceof KcaMenu menu?menu.branchIndex():0;
+        if(page instanceof KcaMenu menu)selectedBranch=menu.branchIndex();
+        else if(page instanceof KcaNucleusSettings settings)selectedBranch=settings.browseTitle().startsWith("General /")?1:0;
+        else if(page instanceof com.nucleus.client.RunHistoryScreen)selectedBranch=0;
+        else if(KcaEdition.CHAT && page instanceof PartyScreen)selectedBranch=3;
+        else if(KcaEdition.KUUDRA && page instanceof KuudraScreen)selectedBranch=4;
+        else if(page instanceof ClockSettings || page instanceof DamageSettingsScreen)selectedBranch=1;
+        else if(page instanceof SecretMessageScreen || page instanceof TimerSettingsScreen)selectedBranch=2;
+    }
+    String titleText(){
+        if(editor instanceof KcaMenu menu)return menu.locationTitle();
+        if(editor instanceof KcaNucleusSettings settings){
+            String path=settings.browseTitle();return path.substring(path.indexOf(" / ")+3);
+        }
+        return editor.getTitle().getString();
+    }
+    private int left(){return windowX+railWidth()+5;}
+    private int right(){return windowX+windowW-7;}
+    private int top(){return bodyY()+BAR+22;}
+    private int bottom(){return bodyY()+windowH-FOOT-2;}
+    @Override protected void init(){
+        super.init();
+        int available=Math.max(1,right()-left());
+        // Preserve native size whenever the controls fit. Use one factor for both axes.
+        boolean rotation=editor instanceof com.nucleus.client.RewardRotationScreen;
+        zoom=Math.min(1f,available/(rotation?264f:editor instanceof KcaMenu?300f:425f));
+        int w=Math.round(available/zoom);
+        trim=editor instanceof KcaMenu || editor instanceof KcaNucleusSettings || KcaEdition.CHAT && editor instanceof PartyScreen || KcaEdition.KUUDRA && editor instanceof KuudraScreen?42:0;
+        int visible=Math.max(1,(int)Math.floor((bottom()-top())/zoom));
+        int h=Math.max(rotation?180:270,visible+trim);
+        maxScroll=Math.max(0,h-visible-trim);scroll=Math.min(scroll,maxScroll);
+        if(w!=logicalWidth || h!=logicalHeight){
+            logicalWidth=w;logicalHeight=h;editor.init(w,h);
+        }
+    }
+    net.minecraft.client.gui.navigation.ScreenRectangle contentClipRect(){
+        return new net.minecraft.client.gui.navigation.ScreenRectangle(left(),top(),right()-left(),bottom()-top());
+    }
+    private double localX(double x){return (x-left())/zoom;}
+    private double localY(double y){return (y-top())/zoom+trim+scroll;}
+    private MouseButtonEvent local(MouseButtonEvent e){return new MouseButtonEvent(localX(e.x()),localY(e.y()),e.buttonInfo());}
+    private boolean inside(double x,double y){return query.isBlank() && x>=left() && x<right() && y>=top() && y<bottom();}
+    @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
+        super.extractRenderState(g,mx,my,dt);
+        if(!query.isBlank())return;
+        g.nextStratum();
+        g.enableScissor(left(),top(),right(),bottom());
+        var pose=g.pose();pose.pushMatrix();drawing=true;
+        try{
+            pose.translate(left(),top());pose.scale(zoom,zoom);pose.translate(0,-trim-scroll);
+            int ex=(int)localX(mx),ey=(int)localY(my);
+            editor.extractRenderState(g,ex,ey,dt);
+            g.extractDeferredElements(ex,ey,dt);
+        }finally{drawing=false;pose.popMatrix();g.disableScissor();}
+        if(maxScroll>0){
+            int track=bottom()-top(),thumb=thumbSize();
+            int y=top()+scroll*(track-thumb)/maxScroll;
+            g.fill(right()+1,top(),right()+4,bottom(),0xff282e38);
+            g.fill(right()+1,y,right()+4,y+thumb,0xff8a92a0);
+        }
+    }
+    private int thumbSize(){int track=bottom()-top();return Math.max(9,Math.round(track*track/(track+maxScroll*zoom)));}
+    private void scrub(double y){int range=bottom()-top()-thumbSize();if(range>0)scroll=Math.clamp((int)Math.round((y-top()-thumbSize()*.5)*maxScroll/range),0,maxScroll);}
+    @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
+        scrolling=query.isBlank() && maxScroll>0 && e.x()>=right() && e.x()<right()+6 && e.y()>=top() && e.y()<bottom();
+        if(scrolling){scrub(e.y());return true;}
+        editorFocus=inside(e.x(),e.y());
+        if(editorFocus){setFocused(null);pressed=editor.mouseClicked(local(e),twice);return true;}
+        editor.setFocused(null);return super.mouseClicked(e,twice);
+    }
+    @Override public boolean mouseDragged(MouseButtonEvent e,double dx,double dy){
+        if(scrolling){scrub(e.y());return true;}
+        return pressed?editor.mouseDragged(local(e),dx/zoom,dy/zoom):super.mouseDragged(e,dx,dy);
+    }
+    @Override public boolean mouseReleased(MouseButtonEvent e){
+        if(scrolling){scrolling=false;return true;}
+        if(pressed){pressed=false;return editor.mouseReleased(local(e));}
+        return super.mouseReleased(e);
+    }
+    @Override public void mouseMoved(double x,double y){super.mouseMoved(x,y);if(inside(x,y))editor.mouseMoved(localX(x),localY(y));}
+    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+        if(!inside(x,y))return super.mouseScrolled(x,y,dx,dy);
+        if(editor.mouseScrolled(localX(x),localY(y),dx,dy))return true;
+        int next=Math.clamp(scroll-(int)Math.round(dy*20),0,maxScroll);boolean changed=next!=scroll;scroll=next;return changed;
+    }
+    @Override public boolean keyPressed(KeyEvent e){return editorFocus?editor.keyPressed(e):super.keyPressed(e);}
+    @Override public boolean keyReleased(KeyEvent e){return editorFocus?editor.keyReleased(e):super.keyReleased(e);}
+    @Override public boolean charTyped(CharacterEvent e){return editorFocus?editor.charTyped(e):super.charTyped(e);}
+    @Override public void tick(){super.tick();editor.tick();}
+    @Override public void added(){super.added();editor.added();}
+    @Override public void removed(){editor.removed();super.removed();}
+    @Override public boolean isPauseScreen(){return editor.isPauseScreen();}
+    @Override public void onClose(){editor.onClose();}
+}

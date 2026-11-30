@@ -302,13 +302,14 @@ final class CrystalVaultHud {
 
     static final int DYE_FLIGHT=1150;
     static boolean dyeEnding(){
-        return JackpotAnimation.ending==NucleusConfig.Ending.CrystalVault && JackpotAnimation.type()==JackpotAnimation.DropType.JADE_DYE;
+        return com.nucleus.NucleusMod.CONFIG.dyeConvergence && JackpotAnimation.ending==NucleusConfig.Ending.CrystalVault && JackpotAnimation.type()==JackpotAnimation.DropType.JADE_DYE;
     }
     static double dyeAge(double rollup){
         return JackpotAnimation.reveal==NucleusConfig.Reveal.Classic?rollup:rollup-WinRollup.landAt();
     }
+    static double dyeEmergence(){return DYE_FLIGHT*.77;}
     static float dyeSize(double age){
-        return Math.clamp((float)((age-DYE_FLIGHT*.77)/420),0,1);
+        return Math.clamp((float)((age-dyeEmergence())/420),0,1);
     }
     static void dyeSeal(GuiGraphicsExtractor g,int w,int h,double age){
         if(age<0 || age>DYE_FLIGHT)return;

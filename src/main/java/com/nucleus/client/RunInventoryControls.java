@@ -101,7 +101,7 @@ final class RunInventoryControls {
         var button=new Button(0,0,width,ROW,Component.literal(label),b->action.run(),java.util.function.Supplier::get){
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
                 int color=!active?0xFF8F878D:isHoveredOrFocused()?0xFFFFFFFF:0xFFFFA6C3;
-                g.text(client.font,getMessage(),getX(),getY()+3,color,true);
+                g.text(client.font,dev.purplepad.KcaTheme.label(getMessage()),getX(),getY()+3,color,false);
             }
         };
         button.setTooltip(Tooltip.create(Component.literal(hint)));

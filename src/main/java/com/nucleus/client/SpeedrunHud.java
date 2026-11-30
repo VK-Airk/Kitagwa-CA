@@ -17,6 +17,13 @@ import com.nucleus.SpeedrunStore;
 public final class SpeedrunHud implements HudElement {
 	public static final SpeedrunHud INSTANCE = new SpeedrunHud();
 
+    private record TimerText(String line1,String line2,String best,String counter,
+                             int color1,int color2,int width,int lines) {}
+    private static TimerText timerText;
+    private static long refreshAt;
+    private static SpeedrunManager.State displayedState;
+    private static net.minecraft.client.gui.Font measuredFont;
+
 	private SpeedrunHud() {
 	}
 
@@ -49,6 +56,38 @@ public final class SpeedrunHud implements HudElement {
 		if (state == SpeedrunManager.State.IDLE) {
 			return;
 		}
+        long now=System.nanoTime();
+        if (state!=displayedState || client.font!=measuredFont || timerText==null || now-refreshAt>=0) {
+            timerText=measureTimer(client,state);
+            measuredFont=client.font;
+            displayedState=state;
+            refreshAt=now+50_000_000L;
+        }
+        var text=timerText;
+        int pad = 3;
+		var pose = gfx.pose();
+		pose.pushMatrix();
+		pose.translate((float) x, (float) y);
+		pose.scale(s, s);
+		try {
+			HudTint.backdrop(gfx, -pad, -pad, text.width + pad, text.lines * 10 - 1 + pad);
+			gfx.text(client.font, text.line1, 0, 0, text.color1, true);
+			int yy = 10;
+			if (text.line2 != null) {
+				gfx.text(client.font, text.line2, 0, yy, text.color2, true);
+				yy += 10;
+			}
+			if (text.best != null) {
+				gfx.text(client.font, text.best, 0, yy, 0xFFFFD700, true);yy+=10;
+			}
+            if(text.counter!=null){gfx.text(client.font,text.counter,0,yy,0xFFE1CDCD,true);yy+=10;}
+
+		} finally {
+			pose.popMatrix();
+		}
+	}
+
+    private static TimerText measureTimer(Minecraft client, SpeedrunManager.State state) {
 		String line1;
 		String line2 = null;
 		int color1 = 0xFFFFFFFF;
@@ -83,28 +122,8 @@ public final class SpeedrunHud implements HudElement {
 
         if(counter!=null){wmax=Math.max(wmax,client.font.width(counter));lines++;}
 
-        int pad = 3;
-		var pose = gfx.pose();
-		pose.pushMatrix();
-		pose.translate((float) x, (float) y);
-		pose.scale(s, s);
-		try {
-			HudTint.backdrop(gfx, -pad, -pad, wmax + pad, lines * 10 - 1 + pad);
-			gfx.text(client.font, line1, 0, 0, color1, true);
-			int yy = 10;
-			if (line2 != null) {
-				gfx.text(client.font, line2, 0, yy, color2, true);
-				yy += 10;
-			}
-			if (best != null) {
-				gfx.text(client.font, best, 0, yy, 0xFFFFD700, true);yy+=10;
-			}
-            if(counter!=null){gfx.text(client.font,counter,0,yy,0xFFE1CDCD,true);yy+=10;}
-
-		} finally {
-			pose.popMatrix();
-		}
-	}
+        return new TimerText(line1,line2,best,counter,color1,color2,wmax,lines);
+    }
 
 	static void drawCrystals(GuiGraphicsExtractor gfx) {
         var cfg=NucleusMod.CONFIG;

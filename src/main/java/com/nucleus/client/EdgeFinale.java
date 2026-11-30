@@ -12,9 +12,9 @@ import java.util.Random;
  * toward the slip point, the spring shoves it back, it creeps closer...
  * Then the call is made, about 50/50 between:
  * <ul>
- * <li>FLIP — it creeps the last hair, the peg slides off the tip and the
+ * <li>FLIP â€” it creeps the last hair, the peg slides off the tip and the
  * flap snaps over into the other slice;</li>
- * <li>STAY — the spring wins, the wheel rolls back and the flap swings
+ * <li>STAY â€” the spring wins, the wheel rolls back and the flap swings
  * home in the slice it was already in.</li>
  * </ul>
  *
@@ -83,6 +83,11 @@ final class EdgeFinale {
 	 * window plus a little).
 	 */
 	static EdgeFinale plan(boolean flip, boolean good, double motionEnd, double rollbackDeg, float speed, Random rnd) {
+        return plan(flip, good, motionEnd, rollbackDeg, speed, rnd, 0);
+    }
+
+    static EdgeFinale plan(boolean flip, boolean good, double motionEnd, double rollbackDeg,
+                           float speed, Random rnd, int minRocks) {
 		double s = Math.max(0.25, speed);
 		java.util.List<Double> ts = new java.util.ArrayList<>();
 		java.util.List<Double> ms = new java.util.ArrayList<>();
@@ -96,6 +101,7 @@ final class EdgeFinale {
 		// and then a long agonising 3-4 rocks with a drawn-out shiver (5s+).
 		double roll = rnd.nextDouble();
 		int rocks = roll < 0.25 ? 0 : roll < 0.6 ? 1 : roll < 0.85 ? 2 : roll < 0.97 ? 3 : 4;
+		rocks = Math.max(rocks, minRocks);
 		for (int i = 0; i < rocks; i++) {
 			// The peg leans into the flap's side, each creep sliding it a
 			// little further up toward the tip.

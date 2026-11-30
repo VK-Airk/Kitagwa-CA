@@ -24,9 +24,12 @@ final class ClockSettings extends Screen {
             KcaClocks.watch(KcaClocks.running()?"pause":KcaClocks.paused()?"resume":"start");rebuildWidgets();
         });
         button("Reset",x+151,y+64,83,()->{KcaClocks.watch("reset");rebuildWidgets();});
-        button("Show clocks on HUD  "+(NucleusMod.CONFIG.clockHud?"On":"Off"),x,y+95,234,()->{
+        button("Clock HUD  "+(NucleusMod.CONFIG.clockHud?"On":"Off"),x,y+95,114,()->{
             NucleusMod.CONFIG.clockHud=!NucleusMod.CONFIG.clockHud;NucleusMod.CONFIG.save();rebuildWidgets();
         });
+        button("Ubik HUD  "+(NucleusMod.CONFIG.ubikHud?"On":"Off"),x+118,y+95,116,()->{
+            NucleusMod.CONFIG.ubikHud=!NucleusMod.CONFIG.ubikHud;NucleusMod.CONFIG.save();rebuildWidgets();
+        }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Show your Split or Steal cooldown in SkyBlock. The ready alert has its own switch.")));
         button("Move / resize HUD",x,y+118,234,()->com.nucleus.client.MoveHudScreen.open(this));
     }
     private Button button(String name,int x,int y,int w,Runnable action){

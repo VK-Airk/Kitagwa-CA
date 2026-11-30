@@ -1,63 +1,140 @@
 package com.nucleus.client;
 
-import com.nucleus.NucleusMod;
+
+import java.util.List;
 import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.resources.Identifier;
+
 import static com.nucleus.client.JackpotAnimation.DropType.*;
 
-/** One item at a time. The last two holds use the legacy wheel's creep, rollback and shiver. */
+/** A clipped strip of prizes driven by the legacy wheel's spring at the final boundary. */
 final class LootLadder {
-    private static final JackpotAnimation.DropType[] ITEMS={BUNDLE,DIVAN_FRAGMENT,JADERALD,QUICK_CLAW,DIVANS_ALLOY};
+    private static final List<JackpotAnimation.DropType> ITEMS = List.of(
+        BUNDLE, DIVAN_FRAGMENT, PRECIOUS_PEARL, JADERALD, GEMSTONE_MIXTURE, FLAWLESS_GEMSTONE,
+        QUICK_CLAW, DIVANS_ALLOY);
     static final int[] BEATS={0,1450,3270,5500,8300,11800};
     static final int DURATION = BEATS[BEATS.length-1];
-    private static final EdgeFinale[] ROCKS = new EdgeFinale[ITEMS.length];
+    static final float BASE_SPEED = 1.10f;
+    private static final int DRAG_MS = 620;
+    private static JackpotAnimation.DropType reward;
+    private static int last;
+    private static final double[] arrivals=new double[ITEMS.size()];
+    private static boolean catchWinner;
+    private static int edgeLength;
+    private static double edgeStart;
+    private static boolean alloyBluff;
+    private static EdgeFinale edge;
 
-    
-
-    static void prepare(long seed) {
-        Random random = new Random(seed);
-        ROCKS[4]=EdgeFinale.plan(false,false,0,4,1,random);
+    static void prepare(JackpotAnimation.DropType actual,boolean nearMiss,Random random) {
+        reward=actual;
+        alloyBluff=nearMiss && actual!=DIVANS_ALLOY && !CrystalVaultHud.dyeEnding() && random.nextInt(1000)==0;
+        var top = alloyBluff ? DIVANS_ALLOY : actual;
+        if (top == JADE_DYE) top = CrystalVaultHud.dyeEnding() ? QUICK_CLAW : DIVANS_ALLOY;
+        last = ITEMS.indexOf(top);
+        catchWinner=nearMiss && !alloyBluff && (actual==QUICK_CLAW || actual==DIVANS_ALLOY);
+        edgeLength=nearMiss ? random.nextInt(1800,3001) : 0;
+        edge=nearMiss ? EdgeFinale.plan(catchWinner,catchWinner,0,EdgeFinale.PARK_MARGIN,1,random,1) : null;
     }
 
-    private static double beatClock(double clock) {
-        return DURATION*Math.clamp(clock/Math.max(1,WinRollup.landAt()),0,1);
-    }
-
-    private static int stage(double beat) {
+    private static int stage(double clock) {
         int index=0;
-        while(index+1<ITEMS.length && beat>=BEATS[index+1])index++;
+        while(index<last && clock>=stageBeat(index+1)) index++;
         return index;
     }
 
-    private static double progress(double beat,int index) {
-        return (beat-BEATS[index])/(BEATS[index+1]-BEATS[index]);
+    // These are the same threshold times used for the coin count, title, and score.
+    static void sync(double[] ends,int breaks) {
+        int timedRungs=catchWinner ? last-1 : last;
+        int anchors = Math.min(timedRungs, breaks);
+        System.arraycopy(ends, 0, arrivals, 1, anchors);
+        int lastAccent = BEATS[BEATS.length-2];
+        if (anchors < timedRungs && lastAccent-arrivals[anchors] >= DRAG_MS*1.5) {
+            // Lower price tiers can stop changing titles early. Use the last musical
+            // accent too, leaving room for the new prizes and the final spring motion.
+            arrivals[++anchors] = lastAccent;
+        }
+        // Split the longest musical intervals first so every extra prize gets a
+        // readable hold without delaying the final beat or front-loading the climb.
+        while (anchors < timedRungs) {
+            int widest = 1;
+            for (int i=2; i<=anchors; i++) {
+                if (arrivals[i]-arrivals[i-1] > arrivals[widest]-arrivals[widest-1]) widest=i;
+            }
+            double midpoint = (arrivals[widest-1]+arrivals[widest])*.5;
+            System.arraycopy(arrivals,widest,arrivals,widest+1,anchors-widest+1);
+            arrivals[widest]=midpoint;
+            anchors++;
+        }
+        if(catchWinner)arrivals[last]=DURATION;
+        edgeStart=Math.max(DURATION-edgeLength,arrivals[timedRungs]+350);
+    }
+
+    private static double stageBeat(int index){return arrivals[index];}
+
+    // The screen, prize strip and wheel pressure share one scripted clock.
+    private static double edgeTime(double clock) {
+        double phase = Math.clamp((clock - edgeStart) / (DURATION - edgeStart), 0, 1);
+        if (phase < .20) return phase / .20 - 1;
+        if (phase < .77) return (phase - .20) / .57 * edge.resolveAt;
+        return edge.resolveAt + (phase - .77) / .23 * (edge.resolveEnd - edge.resolveAt);
+    }
+
+    private static double edgeShift(double time) {
+        if (time < 0) return .32 * JackpotAnimation.turnProgress(time + 1);
+        double margin = edge.margin(time);
+        double peakMargin = edge.margin(edge.resolveAt);
+        double peak = .32 + .34 * (1 - peakMargin / edge.m0);
+        if (time < edge.resolveAt) return .32 + .34 * (1 - margin / edge.m0);
+        double endMargin = edge.flip ? -EdgeFinale.FLIP_PAST : edge.m0;
+        double resolve = Math.clamp((margin - peakMargin) / (endMargin - peakMargin), 0, 1);
+        return peak + ((edge.flip ? 1 : 0) - peak) * resolve;
+    }
+
+    static double strain(double clock) {
+        if (edge == null || clock <= edgeStart || clock >= DURATION) return 0;
+        double time = edgeTime(clock);
+        if (time < 0) return 0;
+        if (time < edge.resolveAt) return edge.closeness(time);
+        double release = (time - edge.resolveAt) / (edge.resolveEnd - edge.resolveAt);
+        return edge.closeness(edge.resolveAt - .001) * (1 - JackpotAnimation.turnProgress(release));
+    }
+
+    private static JackpotAnimation.DropType faceAt(int index) {
+        if(index==last && !alloyBluff && !(reward==JADE_DYE && CrystalVaultHud.dyeEnding()))return reward;
+        return ITEMS.get(index);
     }
 
     static void draw(GuiGraphicsExtractor g,int x,int y,int half,double clock) {
-        double beat=beatClock(clock);
-        int index=stage(beat);
-        double p=progress(beat,index);
-        double strain=0;
-        if(NucleusMod.CONFIG.nearMiss && index==4 && ROCKS[index]!=null) {
-            EdgeFinale rock=ROCKS[index];
-            strain=rock.closeness(Math.min(rock.decisionAt-.01,p*rock.decisionAt));
+        int index=stage(clock);
+        var face=faceAt(index);
+        if(edge!=null && clock>=edgeStart && clock<DURATION && !alloyBluff){
+            boolean winningBoundary=catchWinner && index==last-1;
+            if(winningBoundary || (index==last && last<ITEMS.size()-1)){
+                var next=winningBoundary ? reward : ITEMS.get(last+1);
+                JackpotAnimation.drawPrizeStrip(g,face,next,x,y,half,edgeShift(edgeTime(clock)));
+                return;
+            }
         }
-        double pop=Math.max(0,1-(beat-BEATS[index])/210);
-        int lift=(int)Math.round(half*(.18*pop+.12*strain));
-        int radius=(int)Math.round(half*(1+.14*pop+.19*strain));
-        JackpotAnimation.drawFace(g,ITEMS[index],x,y-lift,radius);
+        boolean nextRung=index<last;
+        if(nextRung || alloyBluff){
+            double beat=nextRung ? stageBeat(index+1) : DURATION;
+            double travel=1+(clock-beat)/DRAG_MS;
+            if(travel>=0 && travel<1){
+                JackpotAnimation.drawPrizeStrip(g,face,nextRung ? faceAt(index+1) : reward,
+                    x,y,half,JackpotAnimation.turnProgress(travel));
+                return;
+            }
+        }
+        JackpotAnimation.drawFace(g,face,x,y,half);
     }
 
     static void sound(Minecraft client,double previous,double now) {
         if(now>=WinRollup.landAt())return;
-        double a=beatClock(previous), b=beatClock(now);
-        int from=stage(a), to=stage(b);
-        if(from!=to) {
+        int to=stage(now);
+        if(stage(previous)!=to){
             var pack=NucleusSoundPack.current();
-            JackpotAnimation.playJackpot(client,pack.click(),.48f*pack.clickGain(),
-                (1f+.10f*to)*pack.clickPitch());
+            JackpotAnimation.playJackpot(client,pack.click(),.48f*pack.clickGain(),(1f+.10f*to)*pack.clickPitch());
         }
     }
 }

@@ -71,6 +71,21 @@ public final class BalWatch {
 	private static boolean inArena = false;
 	private static boolean loggedYog = false;
     private static MagmaCube trackedBody;
+    private static net.minecraft.client.multiplayer.ClientLevel candidateWorld;
+    private static final java.util.Set<MagmaCube> candidates = new java.util.LinkedHashSet<>();
+
+    private static void clearCandidates(){
+        candidateWorld=null;
+        candidates.clear();
+    }
+
+    static void entityLoaded(Entity entity, net.minecraft.client.multiplayer.ClientLevel world){
+        if(world==candidateWorld && entity instanceof MagmaCube cube)candidates.add(cube);
+    }
+
+    static void entityUnloaded(Entity entity, net.minecraft.client.multiplayer.ClientLevel world){
+        if(world==candidateWorld && entity instanceof MagmaCube cube)candidates.remove(cube);
+    }
     private static int discoveryCooldown;
 
 	private BalWatch() {
@@ -78,6 +93,7 @@ public final class BalWatch {
 
 	public static void resetLobby() {
 		spawnLineAt = 0L;
+        clearCandidates();
         trackedBody=null;discoveryCooldown=0;
 		bodyPresent = false;
 		bodySize = 0;
@@ -117,10 +133,12 @@ public final class BalWatch {
 	/** Every client tick in the Hollows: is his body loaded, and how big is it? */
 	public static void tick(Minecraft client) {
 		if (!NucleusMod.CONFIG.balDetectorEnabled) {
+            if(candidateWorld!=null)clearCandidates();
             trackedBody=null;discoveryCooldown=0;
 			return;
 		}
 		if (client.player == null || client.level == null || !HollowsDetector.isInCrystalHollows()) {
+            if(candidateWorld!=null)clearCandidates();
 			trackedBody=null;discoveryCooldown=0;
             bodyPresent = false;
 			inArena = false;
@@ -133,7 +151,12 @@ public final class BalWatch {
             bal=null;discoveryCooldown=0;
         }
         if(bal==null && discoveryCooldown--<=0){
-            bal=findBody(client);discoveryCooldown=4;
+            if(candidateWorld!=client.level){
+                candidates.clear();
+                candidateWorld=client.level;
+                for(Entity entity:client.level.entitiesForRendering())entityLoaded(entity,client.level);
+            }
+            bal=findBody();discoveryCooldown=4;
         }
         trackedBody=bal;
 		inArena = HollowsDetector.inKhazadDum(client);
@@ -166,10 +189,10 @@ public final class BalWatch {
 		}
 	}
 
-	private static MagmaCube findBody(Minecraft client){
+	private static MagmaCube findBody(){
         try {
-			for (Entity entity : client.level.entitiesForRendering()) {
-				if (!(entity instanceof MagmaCube cube) || !cube.isAlive()) {
+			for (MagmaCube cube : candidates) {
+				if (!cube.isAlive()) {
 					continue;
 				}
 				int hp = maxHealth(cube);
