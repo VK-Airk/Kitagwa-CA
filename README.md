@@ -14,6 +14,12 @@ Close Minecraft, replace your previous KCA JAR in your Fabric profile’s mods f
 
 The Nucleus reward reveal uses bundled artwork for rare drops and Minecraft’s own loot bundle texture. The original spin is available under **CN Gambling → Legacy 3D reward**.
 
+## Airk's Sven Solver
+
+A standalone Fabric mod for Minecraft 26.2 that highlights Sven's merge target. Install the solver JAR with Fabric API, then type `/svensolver` in chat to open settings.
+
+[Download 0.8.1](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/main/airks-sven-solver/AirksSvenSolver-0.8.1-mc26.2.jar) · [Setup and source](airks-sven-solver/) · [Player and code guide (PDF)](airks-sven-solver/AirksSvenSolver-Guide.pdf)
+
 ## Kitagawa fan art
 
 <p align="center">
