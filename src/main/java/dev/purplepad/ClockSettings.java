@@ -38,9 +38,9 @@ final class ClockSettings extends Screen {
     @Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float dt){KcaTheme.backdrop(g,width,height,KcaTheme.Branch.GENERAL);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
         int x=width/2-117,y=height/2-46;
-        g.text(font,"Timer (minutes)",x,y-14,KcaTheme.PETAL,true);
-        g.text(font,KcaClocks.remaining(),x,y+25,KcaTheme.MUTED,true);
-        g.text(font,KcaClocks.status(),x,y+49,KcaTheme.PETAL,true);
+        dev.purplepad.KcaTheme.uiText(g,font,"Timer (minutes)",x,y-14,KcaTheme.PETAL,true);
+        dev.purplepad.KcaTheme.uiText(g,font,KcaClocks.remaining(),x,y+25,KcaTheme.MUTED,true);
+        dev.purplepad.KcaTheme.uiText(g,font,KcaClocks.status(),x,y+49,KcaTheme.PETAL,true);
         super.extractRenderState(g,mx,my,dt);
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}

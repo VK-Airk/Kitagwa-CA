@@ -18,22 +18,28 @@ public final class KcaTheme {
         net.minecraft.resources.Identifier.fromNamespaceAndPath("kca","textures/gui/control_curve.png");
 
     public static Component label(Component message){
-        if(!com.nucleus.NucleusMod.CONFIG.sidebarHome)return message;
         return message.copy().withStyle(style->style.withFont(CONTROL_FONT).withoutShadow());
     }
     public static Component label(String text){
         return label(Component.literal(text));
     }
+    public static void uiText(GuiGraphicsExtractor g,Font font,String text,int x,int y,int color,boolean shadow){
+        MenuType.draw(g,text,x,y-1,9f,color|0xff000000);
+    }
+    public static void uiCenter(GuiGraphicsExtractor g,Font font,String text,int x,int y,int color){
+        MenuType.center(g,text,x,y-1,9f,color|0xff000000);
+    }
+    public static void uiCenter(GuiGraphicsExtractor g,Font font,Component text,int x,int y,int color){
+        if(text.getSiblings().isEmpty() && text.getStyle().isEmpty())uiCenter(g,font,text.getString(),x,y,color);
+        else g.centeredText(font,text,x,y,color);
+    }
     public static void centeredLabel(GuiGraphicsExtractor g,Font font,Component text,int cx,int y,int color){
-        if(com.nucleus.NucleusMod.CONFIG.sidebarHome && com.nucleus.NucleusMod.CONFIG.helveticaMenuFont && text.getSiblings().isEmpty()){
-            MenuType.center(g,text.getString(),cx,y-1,10,color);return;
-        }
-        if(BrowseDetail.drawing() && text.getSiblings().isEmpty()){MenuType.center(g,text.getString(),cx,y-1,10,color);return;}
+        if(text.getSiblings().isEmpty()){MenuType.center(g,text.getString(),cx,y-1,10,color);return;}
         Component label=label(text);
         g.text(font,label,cx-font.width(label)/2,y,color,false);
     }
     public static boolean systemButtonLabel(GuiGraphicsExtractor g,Component msg,int left,int width,int y,boolean centered,int color){
-        if(!(BrowseDetail.drawing() || (com.nucleus.NucleusMod.CONFIG.sidebarHome && com.nucleus.NucleusMod.CONFIG.helveticaMenuFont)) || !msg.getSiblings().isEmpty())return false;
+        if(!msg.getSiblings().isEmpty())return false;
         String label=MenuType.fit(msg.getString(),width,10);
         if(centered)MenuType.center(g,label,left+width/2,y-1,10,color);
         else MenuType.draw(g,label,left,y-1,10,color);
@@ -76,7 +82,7 @@ public final class KcaTheme {
     public enum Branch { GENERAL, NUCLEUS, DUNGEONS, CHAT, KUUDRA }
     public static void backdrop(GuiGraphicsExtractor g,int w,int h,Branch branch){
         var cfg=com.nucleus.NucleusMod.CONFIG;
-        if(!cfg.sidebarHome && !cfg.menuBackground){
+        if(!cfg.menuBackground){
             g.fill(0,0,w,h,KcaMenu.CLASSIC_BODY);return;
         }
         int accent=switch(branch){
@@ -96,8 +102,7 @@ public final class KcaTheme {
         com.nucleus.client.NucleusUi.backdrop(g,w,h,net.minecraft.client.Minecraft.getInstance().level!=null,base,accent);
     }
     public static com.nucleus.client.NucleusUi.NButton tab(String label,int x,int y,int width,boolean selected,int color,Runnable action){
-        return com.nucleus.client.NucleusUi.NButton.create(Component.literal(label),b->action.run())
-            .pos(x,y).size(width,18).accent(color).build().selected(selected);
+        return KcaMenu.sectionTab(label,x,y,width,18,color,selected,action);
     }
     public static int tint(int base,int accent,int percent){
         int a=100-percent;
@@ -114,11 +119,16 @@ public final class KcaTheme {
         button(g,x,y,w,h,highlight,enabled,accent,INK);
     }
     static void button(GuiGraphicsExtractor g,int x,int y,int w,int h,boolean highlight,boolean enabled,int accent,int ink){
-        if(!com.nucleus.NucleusMod.CONFIG.sidebarHome){
+        if(!BrowseDetail.drawing() && !com.nucleus.NucleusMod.CONFIG.sidebarHome){
             TimerSettingsScreen.card(g,x,y,w,h,enabled?(highlight?tint(accent,PETAL,25):tint(ink,accent,45)):EDGE,highlight?tint(ink,accent,17):tint(ink,accent,3));
             return;
         }
-        if(BrowseDetail.drawing())ink=0xff202630;
+        if(BrowseDetail.drawing()){
+            int outline=enabled?tint(0xff665063,accent,highlight?70:16):0xff473b49;
+            rounded(g,x,y+1,w,h-2,2,outline);
+            rounded(g,x+1,y+2,w-2,h-4,1,highlight?0xff493746:0xff302735);
+            return;
+        }
         // Leave a breathing space between adjacent navigation rows even when their hit boxes touch.
         int top=y+(h>=16?1:0);
         int height=h-2*(top-y);

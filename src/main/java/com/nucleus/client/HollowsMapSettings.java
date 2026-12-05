@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-final class HollowsMapSettings extends Screen {
+public final class HollowsMapSettings extends Screen {
     private static final HollowsMap.Place[] PLACES = HollowsMap.Place.values();
     private static final PinColor[] COLORS = PinColor.values();
     private static final MapIcon[] ICONS = MapIcon.values();
@@ -22,7 +22,7 @@ final class HollowsMapSettings extends Screen {
     private int previewX, previewY, labelX, colorY;
     private float previewScale;
 
-    HollowsMapSettings(Screen parent) {
+    public HollowsMapSettings(Screen parent) {
         super(Component.literal("Hollows map"));
         this.parent = parent;
     }
@@ -131,9 +131,9 @@ final class HollowsMapSettings extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float t) {
         super.extractRenderState(g, x, y, t);
         var place = PLACES[selected];
-        g.centeredText(font, "Hollows map / Landmarks", width / 2, 6, 0xFFFFCEE5);
-        g.text(font, colorLabel, labelX, colorY, 0xFFFFE1EC, true);
-        g.centeredText(font, "Preview", previewX + Math.round(HollowsMap.SIZE * previewScale / 2), previewY - 11, 0xFFFFCEE5);
+        dev.purplepad.KcaTheme.uiCenter(g,font, "Hollows map / Landmarks", width / 2, 6, 0xFFFFCEE5);
+        dev.purplepad.KcaTheme.uiText(g,font, colorLabel, labelX, colorY, 0xFFFFE1EC, true);
+        dev.purplepad.KcaTheme.uiCenter(g,font, "Preview", previewX + Math.round(HollowsMap.SIZE * previewScale / 2), previewY - 11, 0xFFFFCEE5);
         HollowsMap.drawEditor(g, previewX, previewY, previewScale, sample, 1L << place.ordinal());
     }
 

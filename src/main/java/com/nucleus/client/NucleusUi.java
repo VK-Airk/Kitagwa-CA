@@ -1035,7 +1035,7 @@ public final class NucleusUi {
 
 	/** Section header: accent label with fading rules either side. */
 	public static void header(GuiGraphicsExtractor gfx, Font font, String text, int cx, int y, int halfWidth, int accent) {
-		int tw = font.width(text);
+		int tw = Math.round(dev.purplepad.MenuType.width(text,9));
 		int lx2 = cx - tw / 2 - 6;
 		int rx1 = cx + tw / 2 + 6;
 		int left = cx - halfWidth;
@@ -1046,7 +1046,7 @@ public final class NucleusUi {
 		if (rx1 < right) {
 			hLineFade(gfx, rx1, right, y + 4, accent, false);
 		}
-		gfx.text(font, text, cx - tw / 2, y, 0xFF000000 | lighten(accent, 0.35f), true);
+		dev.purplepad.MenuType.center(gfx,text,cx,y-1,9,0xff000000|lighten(accent,.35f));
 	}
 
 	/** Horizontal 1px rule fading out towards one end (drawn in 8 steps). */
@@ -1248,7 +1248,9 @@ public final class NucleusUi {
 			int on = 0xFF000000 | accent;
 			int off = 0xFF2A2A3A;
 			int track = mix(off, 0xFF000000 | darken(accent, 0.75f), knob);
-			if(!com.nucleus.NucleusMod.CONFIG.sidebarHome){
+			if(!com.nucleus.NucleusMod.CONFIG.pillMenuSwitches){
+                dev.purplepad.DiamondControl.marker(gfx,x+SWITCH_W/2,y+SWITCH_H/2,6,on,selected?1:0,true);
+            }else if(!dev.purplepad.BrowseDetail.drawing() && !com.nucleus.NucleusMod.CONFIG.sidebarHome){
                 if (hover > 0.05f) {
 				gfx.fill(x - 1, y - 1, x + SWITCH_W + 1, y + SWITCH_H + 1, ((int) (0x40 * hover) << 24) | accent);
 			}
@@ -1267,7 +1269,8 @@ public final class NucleusUi {
             }
             Font font = Minecraft.getInstance().font;
 			int color = !active ? 0xFF777777 : mix(mix(TEXT_DIM, TEXT, knob), 0xFFFFFFFF, hover);
-			gfx.text(font, dev.purplepad.KcaTheme.label(getMessage()), x + SWITCH_W + 6, getY() + (getHeight() - 8) / 2, color, false);
+			if(!dev.purplepad.KcaTheme.systemButtonLabel(gfx,getMessage(),x+SWITCH_W+6,getWidth()-SWITCH_W-6,getY()+(getHeight()-8)/2,false,color))
+                gfx.text(font, dev.purplepad.KcaTheme.label(getMessage()), x + SWITCH_W + 6, getY() + (getHeight() - 8) / 2, color, false);
 		}
 
 		@Override

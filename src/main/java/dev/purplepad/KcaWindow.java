@@ -17,12 +17,19 @@ public final class KcaWindow extends Screen {
     private boolean pointerDown;
     private KcaWindow(Screen page){super(page.getTitle());this.page=page;}
     public static Screen wrap(Screen next){
-        if(next==null || next instanceof KcaWindow || next instanceof KcaMenu menu && menu.home())return next;
+        if(next instanceof KcaMenu menu && menu.home()){
+            menu.resumeNavigation();
+            return menu;
+        }
+        if(next==null || next instanceof KcaWindow || next instanceof MenuPopup)return next;
         String pkg=next.getClass().getPackageName();
         if(!pkg.equals("dev.purplepad") && !pkg.equals("com.nucleus.client"))return next;
         String name=next.getClass().getSimpleName();
         if(name.equals("MoveHudScreen") || name.endsWith("HudEditor"))return next;
-        return com.nucleus.NucleusMod.CONFIG.sidebarHome?new BrowseDetail(next):new KcaWindow(next);
+        Screen previous=net.minecraft.client.Minecraft.getInstance().gui.screen();
+        if(previous instanceof KcaMenu menu && menu.home() && (next instanceof com.nucleus.client.RewardRotationScreen || next instanceof SecretMessageScreen))
+            return new MenuPopup(menu,next);
+        return new BrowseDetail(next);
     }
     @Override protected void init(){
         w=Math.min(Math.max(1,width-4),KcaMenu.frameW>0?KcaMenu.frameW:Math.min(KcaMenu.CLASSIC_WIDTH,width*9/10));

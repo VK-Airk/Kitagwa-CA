@@ -48,6 +48,7 @@ $list.Add_ItemCheck({
     $together.Enabled = $separate.Enabled = $count -gt 0
 })
 function Get-JarName([string[]]$BranchNames) {
+    if ($BranchNames.Count -eq $names.Count -and $art.Checked) { return "KCA-$version-mc26.2.jar" }
     $suffix = if ($BranchNames.Count -eq $names.Count) { 'full' } else { ($BranchNames -join '-').ToLowerInvariant() }
     if (!$art.Checked) { $suffix += '-no-art' }
     "KCA-$version-$suffix-mc26.2.jar"

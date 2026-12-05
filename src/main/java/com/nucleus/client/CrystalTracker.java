@@ -37,12 +37,28 @@ public final class CrystalTracker {
     static String checklist() {
         var order = NucleusMod.CONFIG.crystalOrder;
         if (checklist == null || lastOrder != order) {
-            var cells = new java.util.StringJoiner(" ");
-            for (Gem gem : order) cells.add((runCrystals.contains(gem.id) ? "§a+" : "§7-") + gem.label);
-            checklist = cells.toString();
+            checklist=formatChecklist(runCrystals);
             lastOrder = order;
         }
         return checklist;
+    }
+
+    private static String formatChecklist(Set<String> collected){
+        var cells=new java.util.StringJoiner(" ");
+        for(Gem gem:NucleusMod.CONFIG.crystalOrder)cells.add((collected.contains(gem.id)?"§a+":"§7-")+gem.label);
+        return cells.toString();
+    }
+    private static final Set<String> SAMPLE=Set.of("amber","jade","topaz");
+    public static String sampleChecklist(){return formatChecklist(SAMPLE);}
+    public static void preview(GuiGraphicsExtractor g,String compact,int cx,int cy,int width,int height){
+        var cfg=NucleusMod.CONFIG;
+        var font=net.minecraft.client.Minecraft.getInstance().font;
+        boolean text=cfg.crystalLayout==CrystalLayout.COMPACT;
+        int w=text?font.width(compact):iconWidth(font),h=text?12:iconHeight();
+        float scale=Math.min(cfg.crystalHudScale,Math.min(width/(float)(w+6),height/(float)(h+6)));
+        int x=Math.round(cx-w*scale/2),y=Math.round(cy-h*scale/2);
+        if(text)SpeedrunHud.drawHudLine(g,compact,x,y,scale,0xffffffff,w);
+        else drawIcons(g,x,y,scale,w,SAMPLE);
     }
 
     private static final java.util.EnumMap<Gem,VaultCrystal> icons = new java.util.EnumMap<>(Gem.class);
@@ -50,6 +66,9 @@ public final class CrystalTracker {
         for (Gem gem : Gem.values()) icons.put(gem, VaultCrystal.valueOf(gem.name()));
     }
 
+    public static void menuIcon(GuiGraphicsExtractor g,Gem gem,int x,int y,int size){
+        g.blit(icons.get(gem).sprite,x,y,x+size,y+size,0,1,0,1);
+    }
     private static final int TILE = 22;
     static int iconWidth(Font font) {
         if (NucleusMod.CONFIG.crystalLayout == CrystalLayout.HORIZONTAL) return TILE * icons.size() - 2;
@@ -64,6 +83,9 @@ public final class CrystalTracker {
         drawIcons(g,x,y,scale,iconWidth(net.minecraft.client.Minecraft.getInstance().font));
     }
     static void drawIcons(GuiGraphicsExtractor g, int x, int y, float scale, int width) {
+        drawIcons(g,x,y,scale,width,runCrystals);
+    }
+    private static void drawIcons(GuiGraphicsExtractor g,int x,int y,float scale,int width,Set<String> collectedIds){
         var font = net.minecraft.client.Minecraft.getInstance().font;
         boolean horizontal = NucleusMod.CONFIG.crystalLayout == CrystalLayout.HORIZONTAL;
         var pose = g.pose();
@@ -75,7 +97,7 @@ public final class CrystalTracker {
             int i = 0;
             for (Gem gem : NucleusMod.CONFIG.crystalOrder) {
                 var icon = icons.get(gem);
-                boolean collected = runCrystals.contains(gem.id);
+                boolean collected = collectedIds.contains(gem.id);
                 int left = horizontal ? TILE * i : 0;
                 int top = horizontal ? 0 : 14 * i;
                 int size = horizontal ? 16 : 13;

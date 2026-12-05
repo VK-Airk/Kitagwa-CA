@@ -63,6 +63,12 @@ public class NucleusConfig {
     public int rewardPitch, rewardYaw, rewardRoll;
     public String winWav="", lossWav="";
     public boolean sidebarHome=false;
+    public int menuMotionPercent=100;
+    public float menuMotionScale(){return Math.clamp(menuMotionPercent,50,200)*.01f;}
+    public int navigationAccent=0xfff5c581;
+    public boolean pillMenuSwitches=false;
+    public boolean marinHome=false;
+    public String menuTypeface;
     public boolean menuBackground=true, helveticaMenuFont=false;
     public boolean ubikReminder=true, ubikHud=true, clockHud=true;
     public int ubikX=-1, ubikY=34;
@@ -407,6 +413,7 @@ public class NucleusConfig {
 
 	/** Out-of-range or hand-broken values fall back to their defaults. */
 	private void sanitize() {
+        menuMotionPercent=Math.clamp(menuMotionPercent,50,200);
         if(ubikDeadlines==null)ubikDeadlines=new java.util.HashMap<>();
         if(rewardReveal==null)rewardReveal=Reveal.Classic;
         rewardSizePercent=Math.clamp(rewardSizePercent,50,100);

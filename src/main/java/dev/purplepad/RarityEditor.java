@@ -169,8 +169,8 @@ final class RarityEditor {
             g.item(item,0,0);pose.popMatrix();
         }else g.blit(DIAMOND,left,top,left+size,top+size,0,1,0,1);
         int tx=left+size+8,ty=top+Math.max(0,(size-19)/2);
-        g.text(font,"Preview",tx,ty,KcaTheme.PETAL,false);
+        dev.purplepad.KcaTheme.uiText(g,font,"Preview",tx,ty,KcaTheme.PETAL,false);
         String caption=showHeld?item.getHoverName().getString():"Example diamond";
-        if(size>=19)g.text(font,font.plainSubstrByWidth(caption,w-size-20),tx,ty+10,0xffede5e9,false);
+        if(size>=19)dev.purplepad.KcaTheme.uiText(g,font,font.plainSubstrByWidth(caption,w-size-20),tx,ty+10,0xffede5e9,false);
     }
 }

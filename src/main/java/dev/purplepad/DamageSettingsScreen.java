@@ -46,8 +46,8 @@ final class DamageSettingsScreen extends Screen {
     }
     @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t){KcaTheme.backdrop(g,width,height,KcaTheme.Branch.GENERAL);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float t){
-        g.centeredText(font,"Damage numbers",width/2,top+10,KcaTheme.ROSE);
-        g.centeredText(font,"Preview",width/2,top+119,KcaTheme.PETAL);
+        dev.purplepad.KcaTheme.uiCenter(g,font,"Damage numbers",width/2,top+10,KcaTheme.ROSE);
+        dev.purplepad.KcaTheme.uiCenter(g,font,"Preview",width/2,top+119,KcaTheme.PETAL);
         g.centeredText(font,preview==null?Component.literal("Hidden"):preview,width/2,top+132,0xFFFFFFFF);
         super.extractRenderState(g,x,y,t);
     }

@@ -35,7 +35,7 @@ final class PartyScreen extends Screen {
         triggers=NucleusMod.CONFIG.partyTriggers;markers=NucleusMod.CONFIG.partyChannelMarkers;
     }
     private NucleusUi.NButton button(String label,int x,int y,int width,Runnable action){
-        return addRenderableWidget(KcaTheme.tab(label,x,y,width,false,MINT,action));
+        return addRenderableWidget(NucleusUi.NButton.create(Component.literal(label),b->action.run()).pos(x,y).size(width,18).accent(MINT).build());
     }
     private EditBox input(String label,int x,int y,int width,String value,int max){
         var box=addRenderableWidget(new EditBox(font,x,y,width,18,Component.literal(label)));
@@ -179,34 +179,34 @@ final class PartyScreen extends Screen {
     @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t){KcaTheme.backdrop(g,width,height,KcaTheme.Branch.CHAT);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float t){
         KcaTheme.heading(g,font,"KCA",width/2,5,2);
-        g.centeredText(font,"Chat commands / "+TABS[tab],width/2,29,MINT);
+        dev.purplepad.KcaTheme.uiCenter(g,font,"Chat commands / "+TABS[tab],width/2,29,MINT);
         if(tab==3){
             String hint=NucleusMod.CONFIG.testCommands?"Party command, chat line, or /shortcut":"Enable Test commands in General settings.";
-            g.text(font,hint,left,70,MINT,false);
+            dev.purplepad.KcaTheme.uiText(g,font,hint,left,70,MINT,false);
             if(NucleusMod.CONFIG.testCommands){
                 String note=result.isEmpty()?"Try !coords for your reply, !warp for the party action, or /pc for a shortcut. Results appear here only.":result;
                 g.textWithWordWrap(font,Component.literal(note),left,135,w,KcaTheme.PETAL);
             }
         }else if(tab==2&&editing){
-            g.text(font,group==Shortcuts.Group.KEY?"Key binding":"What you type",left,69,MINT,false);g.text(font,"Expands to",left,103,MINT,false);
+            dev.purplepad.KcaTheme.uiText(g,font,group==Shortcuts.Group.KEY?"Key binding":"What you type",left,69,MINT,false);dev.purplepad.KcaTheme.uiText(g,font,"Expands to",left,103,MINT,false);
             if(!error.isEmpty())g.textWithWordWrap(font,Component.literal(error),left,163,w,0xFFFF9292);
         }else if(tab==2){
             g.textWithWordWrap(font,Component.literal(error.isEmpty()?groupHint():error),left,112,w,KcaTheme.PETAL);
-            if(group==Shortcuts.Group.KEY && Shortcuts.entries(group).isEmpty())g.centeredText(font,"No key bindings. Choose New shortcut to add one.",width/2,157,MINT);
-            g.centeredText(font,pageLabel,width/2,height-40,MINT);
+            if(group==Shortcuts.Group.KEY && Shortcuts.entries(group).isEmpty())dev.purplepad.KcaTheme.uiCenter(g,font,"No key bindings. Choose New shortcut to add one.",width/2,157,MINT);
+            dev.purplepad.KcaTheme.uiCenter(g,font,pageLabel,width/2,height-40,MINT);
         }else if(tab==1){
-            g.text(font,"Command prefixes",left,70,MINT,false);g.text(font,"Party channel labels",left+(w-6)/2+6,70,MINT,false);
+            dev.purplepad.KcaTheme.uiText(g,font,"Command prefixes",left,70,MINT,false);dev.purplepad.KcaTheme.uiText(g,font,"Party channel labels",left+(w-6)/2+6,70,MINT,false);
             String prefix=Arrays.stream(triggers.split(",")).map(String::trim).filter(v->!v.isEmpty()).findFirst().orElse("!");
             String label=Arrays.stream(markers.split(",")).map(String::trim).filter(v->!v.isEmpty()).findFirst().orElse("Party >");
             String note=error.isEmpty()?label+" Alex: "+prefix+"coords\nAlex types "+prefix+"coords in party chat. KCA recognizes "+label+" and replies with your X, Y and Z using /"+NucleusMod.CONFIG.partyReplyRoute+".":error;
             g.textWithWordWrap(font,Component.literal(note),left,152,w,error.isEmpty()?KcaTheme.PETAL:0xFFFF9292);
         }else if(detail!=null){
-            g.text(font,"!"+detail.key()+" "+detail.usage(),left,95,MINT,true);
-            g.text(font,detail.source(),left,109,KcaTheme.PETAL,false);
+            dev.purplepad.KcaTheme.uiText(g,font,"!"+detail.key()+" "+detail.usage(),left,95,MINT,true);
+            dev.purplepad.KcaTheme.uiText(g,font,detail.source(),left,109,KcaTheme.PETAL,false);
             g.textWithWordWrap(font,Component.literal(detail.description()+"\n\n"+String.join(", ",Arrays.stream(detail.names().split(" ")).map(v->"!"+v).toList())),left,124,w,0xFFDDDFE4);
         }else {
-            if(tab==0)g.text(font,NucleusMod.CONFIG.partyChatEnabled?"Select a command for help and its ON/OFF switch.":"Party replies are off. Shortcuts have their own switch.",left,94,KcaTheme.PETAL,false);
-            g.centeredText(font,pageLabel,width/2,height-40,MINT);
+            if(tab==0)dev.purplepad.KcaTheme.uiText(g,font,NucleusMod.CONFIG.partyChatEnabled?"Select a command for help and its ON/OFF switch.":"Party replies are off. Shortcuts have their own switch.",left,94,KcaTheme.PETAL,false);
+            dev.purplepad.KcaTheme.uiCenter(g,font,pageLabel,width/2,height-40,MINT);
         }
         super.extractRenderState(g,x,y,t);
     }

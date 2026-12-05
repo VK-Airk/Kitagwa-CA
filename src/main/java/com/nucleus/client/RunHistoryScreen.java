@@ -39,6 +39,7 @@ public class RunHistoryScreen extends Screen {
 
 	private static final int ROSE=dev.purplepad.KcaTheme.ROSE;
     private static final net.minecraft.resources.Identifier TROPHY=net.minecraft.resources.Identifier.fromNamespaceAndPath("kca","textures/pb_trophy.png");
+    private static final net.minecraft.resources.Identifier HEADING=net.minecraft.resources.Identifier.fromNamespaceAndPath("kca","textures/gui/headings/speedruns.png");
     private boolean personalBest;
     private List<java.util.Map.Entry<String,Long>> pbSplits=List.of();
     private long[] stats;
@@ -46,7 +47,7 @@ public class RunHistoryScreen extends Screen {
     static void tabs(java.util.function.Consumer<net.minecraft.client.gui.components.Button> add,int cx,int available,int selected,java.util.function.IntConsumer change){
         String[] labels={"Timer","Personal best","Run history"};
         int w=Math.min(120,(available-8)/3),x=cx-(3*w+8)/2;
-        for(int i=0;i<labels.length;i++){int page=i;add.accept(dev.purplepad.KcaMenu.windowTab(labels[i],x+i*(w+4),49,w,18,NucleusMod.CONFIG.nucleusAccent,i==selected,()->change.accept(page)));}
+        for(int i=0;i<labels.length;i++){int page=i;add.accept(dev.purplepad.KcaMenu.sectionTab(labels[i],x+i*(w+4),49,w,18,NucleusMod.CONFIG.nucleusAccent,i==selected,()->change.accept(page)));}
     }
     private static final int ROW_H = 24;
 	private static final int LIST_SIZE = 25;
@@ -132,7 +133,7 @@ public class RunHistoryScreen extends Screen {
 	// ------------------------------------------------------------ layout
 
 	private int panelX1() {
-		return Math.max(6, (this.width - 590) / 2);
+		return Math.max(12, (this.width - 590) / 2);
 	}
 
 	private int panelX2() {
@@ -183,7 +184,7 @@ public class RunHistoryScreen extends Screen {
 			int bw = Math.min(120, (panelX2() - panelX1() - 16) / modes.length);
 			int bx = cx - (bw * modes.length + 4 * (modes.length - 1)) / 2;
 			for (Mode m : modes) {
-                addRenderableWidget(dev.purplepad.KcaMenu.windowTab(m.label,bx,height<225?102:143,bw,20,
+                addRenderableWidget(dev.purplepad.KcaMenu.sectionTab(m.label,bx,height<225?102:143,bw,20,
                     0xff000000|m.accent,m==mode,()->{
                         mode=m; selected=-1; scroll=0; rebuildWidgets();
                     }));
@@ -260,7 +261,8 @@ public class RunHistoryScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(gfx, mouseX, mouseY, partialTick);
 		int cx = this.width / 2;
-        heading(gfx,font,panelX1(),selected>=0 && !personalBest?"Run details":"Speedruns");
+        if(selected>=0 && !personalBest)dev.purplepad.MenuType.draw(gfx,"Run details",panelX1()+7,13,19,0xfff5e9f1);
+        else gfx.blit(HEADING,panelX1()+7,13,panelX1()+223,39,0,1,0,1);
         if(personalBest || selected<0) drawRecordBanner(gfx);
         if(personalBest){drawPersonalBest(gfx);return;}
 		if (selected >= 0 && selected < view.size()) {
@@ -270,9 +272,9 @@ public class RunHistoryScreen extends Screen {
 		selected = -1;
 		if(height>=225)drawStats(gfx, cx);
 		if (view.isEmpty()) {
-			gfx.centeredText(this.font, mode == Mode.PROFIT ? "No runs with bundle loot yet." : "No runs yet.",
+			dev.purplepad.KcaTheme.uiCenter(gfx,this.font, mode == Mode.PROFIT ? "No runs with bundle loot yet." : "No runs yet.",
 				cx, viewTop() + 12, 0xFFAAAAAA);
-			gfx.centeredText(this.font, "Finished runs land here.", cx, viewTop() + 24, 0xFF666677);
+			dev.purplepad.KcaTheme.uiCenter(gfx,this.font, "Finished runs land here.", cx, viewTop() + 24, 0xFF666677);
 			return;
 		}
 		int x1 = panelX1() + 8;
@@ -301,11 +303,11 @@ public class RunHistoryScreen extends Screen {
 		long avgMs = averageMs;
 		Long perHour = n == 0 ? null : coinsPerHour(st[0], avgMs);
 		String[][] tiles = {
-			{ "PROFIT / RUN", n == 0 ? "--" : coins(st[0], true) },
-			{ "COINS / HOUR", perHour == null ? "--" : coins(perHour, true) },
-			{ "BEST PROFIT", n == 0 ? "--" : coins(st[1], true) },
-			{ "TOTAL", n == 0 ? "--" : coins(st[2], true) },
-			{ "AVG TIME", SpeedrunStore.fmt(avgMs) },
+			{ "Profit / run", n == 0 ? "--" : coins(st[0], true) },
+			{ "Coins / hour", perHour == null ? "--" : coins(perHour, true) },
+			{ "Best profit", n == 0 ? "--" : coins(st[1], true) },
+			{ "Total", n == 0 ? "--" : coins(st[2], true) },
+			{ "Average time", SpeedrunStore.fmt(avgMs) },
 		};
 		int timeTile = tiles.length - 1;
 		int x1 = panelX1() + 8;
@@ -314,64 +316,46 @@ public class RunHistoryScreen extends Screen {
 		int tw = (x2 - x1 - gap * (tiles.length - 1)) / tiles.length;
 		for (int i = 0; i < tiles.length; i++) {
 			int tx = x1 + i * (tw + gap);
-			dev.purplepad.KcaMenu.round(gfx,tx,104,tw,31,5,0xff303039);
-			
-			float ls = Math.min(1f, (tw - 4) / (float) Math.max(1, this.font.width(tiles[i][0])));
-			var lp = gfx.pose();
-			lp.pushMatrix();
-			try {
-				lp.translate(tx + tw / 2f, 108f);
-				lp.scale(ls, ls);
-				gfx.centeredText(this.font, "§7" + tiles[i][0], 0, 0, 0xFFFFFFFF);
-			} finally {
-				lp.popMatrix();
-			}
-			int vc = 0xFF000000 | (i==timeTile ? 0xFFE5EF : n==0 ? 0xAE9CA9 : tiles[i][1].startsWith("-") ? RED : GREEN);
-			var pose = gfx.pose();
-			pose.pushMatrix();
-			try {
-				float s = Math.min(1.4f, (tw - 6) / (float) Math.max(1, this.font.width(tiles[i][1])));
-				pose.translate(tx + tw / 2f, 119f);
-				pose.scale(s, s);
-				gfx.centeredText(this.font, tiles[i][1], 0, 0, vc);
-			} finally {
-				pose.popMatrix();
-			}
+			int center=tx+tw/2;
+            gfx.fill(tx,104,tx+tw,105,0xff554151);
+            dev.purplepad.MenuType.center(gfx,tiles[i][0],center,109,8,0xffcabac8);
+            int tone=0xff000000|(i==timeTile?0xf5e6f1:n==0?0xcabac8:tiles[i][1].startsWith("-")?RED:GREEN);
+            dev.purplepad.MenuType.center(gfx,tiles[i][1],center,120,11,tone);
 		}
 
 	}
 
     static void heading(GuiGraphicsExtractor g,net.minecraft.client.gui.Font font,int left,String title){
-        g.text(font,"Nucleus",left+8,5,0xffbaabb6,false);
+        dev.purplepad.KcaTheme.uiText(g,font,"Nucleus",left+8,5,0xffbaabb6,false);
         var pose=g.pose();
         pose.pushMatrix();
         pose.translate(left+8,18);
         pose.scale(1.6f,1.6f);
-        g.text(font,title,0,0,0xfff7eff4,false);
+        dev.purplepad.KcaTheme.uiText(g,font,title,0,0,0xfff7eff4,false);
         pose.popMatrix();
     }
 
     private void drawRecordBanner(GuiGraphicsExtractor g){
         int x=panelX1()+8,right=panelX2()-8;
-        dev.purplepad.KcaMenu.round(g,x,73,right-x,27,6,0xff39303c);
+        g.fill(x,73,right,74,0xff584554);
         g.blit(TROPHY,x+6,77,x+25,96,0,1,0,1);
-        g.text(font,"Personal best",x+30,82,ROSE,true);
+        dev.purplepad.KcaTheme.uiText(g,font,"Personal best",x+30,82,ROSE,true);
         long pb=NucleusMod.SPEEDRUN.bestTotalMs;
         String time=pb<0?"No finished run":SpeedrunStore.fmt(pb);
-        g.text(font,time,right-7-font.width(time),82,0xFFFFE5EF,true);
+        dev.purplepad.KcaTheme.uiText(g,font,time,right-7-Math.round(dev.purplepad.MenuType.width(time,9)),82,0xFFFFE5EF,true);
     }
     private void drawPersonalBest(GuiGraphicsExtractor g){
         int x=panelX1()+10,right=panelX2()-10;
-        g.text(font,"PB splits",x,105,ROSE,true);
-        if(pbSplits.isEmpty()){g.centeredText(font,NucleusMod.SPEEDRUN.bestTotalMs<0?"Finish a run to set your personal best.":"No split times saved for this record.",width/2,viewTop()+6,0xFFCCB8C3);return;}
+        dev.purplepad.KcaTheme.uiText(g,font,"PB splits",x,105,ROSE,true);
+        if(pbSplits.isEmpty()){dev.purplepad.KcaTheme.uiCenter(g,font,NucleusMod.SPEEDRUN.bestTotalMs<0?"Finish a run to set your personal best.":"No split times saved for this record.",width/2,viewTop()+6,0xFFCCB8C3);return;}
         int y=viewTop()-(int)scroll;
         g.enableScissor(x,viewTop(),right,viewBottom());
         try{for(var split:pbSplits){
             if(y+17>viewTop() && y<viewBottom()){
                 g.fill(x,y,right,y+16,0xB1221B23);
                 g.fill(x,y,x+2,y+16,0xFF000000|SpeedrunStore.colorOf(split.getKey()));
-                g.text(font,NucleusMod.SPEEDRUN.displayName(split.getKey()),x+7,y+4,0xFFE9DAE0,false);
-                String time=SpeedrunStore.fmt(split.getValue());g.text(font,time,right-6-font.width(time),y+4,0xFFFFCDD9,false);
+                dev.purplepad.KcaTheme.uiText(g,font,NucleusMod.SPEEDRUN.displayName(split.getKey()),x+7,y+4,0xFFE9DAE0,false);
+                String time=SpeedrunStore.fmt(split.getValue());dev.purplepad.KcaTheme.uiText(g,font,time,right-6-Math.round(dev.purplepad.MenuType.width(time,9)),y+4,0xFFFFCDD9,false);
             } y+=18;
         }}finally{g.disableScissor();}
     }
@@ -380,21 +364,22 @@ public class RunHistoryScreen extends Screen {
 		int y2 = y + ROW_H - 3;
 		Long p = profit(r);
 		int accent = p == null ? 0x8888AA : p >= 0 ? GREEN : RED;
-        dev.purplepad.KcaMenu.round(gfx,x1,y,x2-x1,y2-y,4,hover?0xff3b3642:0xff2d2c35);
+        if(hover)gfx.fill(x1,y,x2,y2,0x904a384c);
+        gfx.fill(x1,y2,x2,y2+1,0xff493a49);
 		int ty = y + (ROW_H - 3 - 8) / 2;
 		if(r.totalMs>=0 && r.totalMs==NucleusMod.SPEEDRUN.bestTotalMs){
             gfx.blit(TROPHY,x1+6,ty-3,x1+20,ty+11,0,1,0,1);
             gfx.fill(x1,y,x1+2,y2,ROSE);
-        }else gfx.text(this.font, "#" + (i + 1), x1 + 6, ty, 0xFF8888AA, false);
-		gfx.text(this.font, SpeedrunStore.fmt(r.totalMs), x1 + 30, ty, 0xFFFFFFFF, true);
+        }else dev.purplepad.KcaTheme.uiText(gfx,this.font, "#" + (i + 1), x1 + 6, ty, 0xFF8888AA, false);
+		dev.purplepad.KcaTheme.uiText(gfx,this.font, SpeedrunStore.fmt(r.totalMs), x1 + 30, ty, 0xFFFFFFFF, true);
 		String when = r.finishedAt > 0 ? ago(r.finishedAt) : "";
-		gfx.text(this.font, "§8" + when, x1 + 82, ty, 0xFFFFFFFF, false);
-		String right = p == null ? "§8no loot seen" : coins(p, true);
-		int rw = this.font.width(right);
-		gfx.text(this.font, right, x2 - 6 - rw, ty, 0xFF000000 | accent, true);
+		dev.purplepad.KcaTheme.uiText(gfx,this.font, when, x1 + 82, ty, 0xffc9b6c4, false);
+		String right = p == null ? "No loot recorded" : coins(p, true);
+		int rw = Math.round(dev.purplepad.MenuType.width(net.minecraft.ChatFormatting.stripFormatting(right),9));
+		dev.purplepad.KcaTheme.uiText(gfx,this.font, right, x2 - 6 - rw, ty, 0xFF000000 | accent, true);
 		if (p != null) {
-			String loot = "§8" + r.loot.size() + " loot";
-			gfx.text(this.font, loot, x2 - 12 - rw - this.font.width(loot), ty, 0xFFFFFFFF, false);
+			String loot = "" + r.loot.size() + " loot";
+			dev.purplepad.KcaTheme.uiText(gfx,this.font, loot, x2 - 12 - rw - Math.round(dev.purplepad.MenuType.width(net.minecraft.ChatFormatting.stripFormatting(loot),9)), ty, 0xffc9b6c4, false);
 		}
 	}
 
@@ -416,7 +401,7 @@ public class RunHistoryScreen extends Screen {
 		Long p = profit(r);
 		long value = lootValue(r);
 		long cost = r.runCost >= 0 ? r.runCost : DropPrices.runCost();
-		gfx.centeredText(this.font, (r.totalMs==NucleusMod.SPEEDRUN.bestTotalMs?"§dPB  ":"§f") + SpeedrunStore.fmt(r.totalMs) + " §8• §7" + r.ids.size() + " splits"
+		dev.purplepad.KcaTheme.uiCenter(gfx,this.font, (r.totalMs==NucleusMod.SPEEDRUN.bestTotalMs?"§dPB  ":"§f") + SpeedrunStore.fmt(r.totalMs) + " §8• §7" + r.ids.size() + " splits"
 			+ (r.finishedAt > 0 ? " §8• §7" + ago(r.finishedAt) : ""), cx, 79, 0xFFFFFFFF);
 		// Profit banner
 		String big = p == null ? "NO LOOT SEEN" : coins(p, true) + " PROFIT";
@@ -426,12 +411,12 @@ public class RunHistoryScreen extends Screen {
 		try {
 			pose.translate(cx, 94f);
 			pose.scale(1.6f, 1.6f);
-			gfx.centeredText(this.font, big, 0, 0, bc);
+			dev.purplepad.KcaTheme.uiCenter(gfx,this.font, big, 0, 0, bc);
 		} finally {
 			pose.popMatrix();
 		}
 		if (p != null) {
-			gfx.centeredText(this.font, "§7loot §a" + coins(value, false) + " §8- §7costs §c" + coins(cost, false)
+			dev.purplepad.KcaTheme.uiCenter(gfx,this.font, "§7loot §a" + coins(value, false) + " §8- §7costs §c" + coins(cost, false)
 				+ " §8(key + " + (NucleusMod.CONFIG.nucleusUsesApparatus && r.runCost < 0 ? "apparatus" : "robot parts")
 				+ ")", cx, 118, 0xFFFFFFFF);
 		}
@@ -447,23 +432,23 @@ public class RunHistoryScreen extends Screen {
 				long cum = i < r.splits.size() ? r.splits.get(i) : -1;
 				long seg = i < r.segments.size() ? r.segments.get(i) : -1;
 				gfx.fill(x1, y + 2, x1 + 3, y + 7, 0xFF000000 | SpeedrunStore.colorOf(id));
-				gfx.text(this.font, NucleusMod.SPEEDRUN.displayName(id), x1 + 8, y, 0xFFE8E8F0, false);
+				dev.purplepad.KcaTheme.uiText(gfx,this.font, NucleusMod.SPEEDRUN.displayName(id), x1 + 8, y, 0xFFE8E8F0, false);
 				String t = SpeedrunStore.fmt(cum) + " §8(+" + SpeedrunStore.fmt(seg) + ")";
-				gfx.text(this.font, t, x2 - this.font.width(t), y, 0xFFFFFF55, false);
+				dev.purplepad.KcaTheme.uiText(gfx,this.font, t, x2 - this.font.width(t), y, 0xFFFFFF55, false);
 				y += 11;
 			}
 			y += 6;
 			NucleusUi.header(gfx, this.font, "BUNDLE LOOT", cx, y, (x2 - x1) / 2, 0xFFD34A);
 			y += 14;
 			if (r.loot.isEmpty()) {
-				gfx.centeredText(this.font, "§8No bundle seen for this run.", cx, y, 0xFFFFFFFF);
+				dev.purplepad.KcaTheme.uiCenter(gfx,this.font, "§8No bundle seen for this run.", cx, y, 0xFFFFFFFF);
 			}
 			for (String loot : r.loot) {
 				long v = DropPrices.lineValue(loot);
-				gfx.text(this.font, "§7• §f" + NucleusUi.ellipsize(this.font, loot, x2 - x1 - 80), x1, y, 0xFFFFFFFF,
+				dev.purplepad.KcaTheme.uiText(gfx,this.font, "§7• §f" + NucleusUi.ellipsize(this.font, loot, x2 - x1 - 80), x1, y, 0xFFFFFFFF,
 					false);
 				String vs = v > 0 ? "§6" + coins(v, false) : "§8—";
-				gfx.text(this.font, vs, x2 - this.font.width(vs), y, 0xFFFFFFFF, false);
+				dev.purplepad.KcaTheme.uiText(gfx,this.font, vs, x2 - this.font.width(vs), y, 0xFFFFFFFF, false);
 				y += 11;
 			}
 		} finally {

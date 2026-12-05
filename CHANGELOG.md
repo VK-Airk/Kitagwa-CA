@@ -1,5 +1,13 @@
 # KCA changelog
 
+## 1.19.2 · December 4, 2026
+
+Available for Minecraft 26.2 and 26.3.
+
+- The windowed branch map keeps the active path highlighted as you move between diamonds. Escape returns one level immediately. The section rail scrolls when you hold the pointer at an edge.
+- NPC highlights is under Waypoints. Timer and Music stay visible when General opens. Gambling uses the High Class Archfiend Dice artwork from Hypixel+.
+- Smaller diamond switches keep their click areas. The menu reuses branch geometry and text layout and draws the winter snowbank in one pass at typical window sizes.
+
 ## 1.17.14 · November 29, 2026
 
 Available for Minecraft 26.2 and 26.3.

@@ -31,7 +31,7 @@ if ($Destination) {
 } elseif ($custom) {
     $outputJar = Join-Path $buildDir "KCA-$($manifest.version)-$variant-mc26.2.jar"
 } else {
-    $outputJar = Join-Path $buildDir 'KCA-mc26.2.jar'
+    $outputJar = Join-Path $buildDir "KCA-$($manifest.version)-mc26.2.jar"
 }
 if ($WithoutArtwork -and !$Destination) { $outputJar = [IO.Path]::ChangeExtension($outputJar, $null).TrimEnd('.') + '-no-art.jar' }
 if ([IO.Path]::GetExtension($outputJar) -ne '.jar') { throw 'Choose a .jar output file.' }

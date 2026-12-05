@@ -352,7 +352,7 @@ public final class KcaNucleusSettings extends Screen {
 	private int navLeft(){return Math.max(5,(width-590)/2);}
     private int navWidth(){return Math.clamp(width/4,78,119);}
     private void layout() {
-		contentX1 = currentTab==Tab.ACHIEVEMENTS || currentTab==Tab.SPEEDRUNS?navLeft():navLeft()+navWidth()+6;
+		contentX1 = navLeft();
         contentX2 = width-navLeft();
 		contentZoom = pickZoom();
 	}
@@ -587,7 +587,7 @@ public final class KcaNucleusSettings extends Screen {
 		} else {
 			buildWaypointsTab(cx, contentY);
 		}
-		if(currentTab!=Tab.ACHIEVEMENTS && currentTab!=Tab.SPEEDRUNS)addNavigation();
+		// The window rail owns section navigation.
         if(hasSubtabs())addSubtabs();
         // Sliders wear the tab's color, like the rest of the page.
 		int accent = tabAccent(currentTab);
@@ -606,6 +606,8 @@ public final class KcaNucleusSettings extends Screen {
         if(currentTab==Tab.FEATURES && hasSubtabs())return sections(Tab.FEATURES).get(2);
         return currentSectionInfo();
     }
+    public void rewardSection(int section){selectSection(Tab.MISC,section);}
+    public boolean hasSearchTarget(){return pendingSetting!=null;}
     private void selectSection(Tab tab,int section){
         if(currentTab==tab && currentSection==section)return;
         saveFields();scrollMemory.put(sectionKey(),moreScroll);
@@ -654,7 +656,7 @@ public final class KcaNucleusSettings extends Screen {
         if(currentTab==Tab.MISC)return "Nucleus / Reward animations / "+(currentSection==0?"Animation":currentSectionInfo().title());
         if(currentTab==Tab.WAYPOINTS)return "Nucleus / Waypoints / "+currentSectionInfo().displayTitle();
         if(currentTab==Tab.SPEEDRUNS)return "Nucleus / Speedruns / Timer";
-        if(hasSubtabs())return "Nucleus / HUD & alerts / "+(currentSection==2?"Alerts":currentSectionInfo().title());
+        if(currentTab==Tab.FEATURES && currentSection==2)return "Nucleus / HUD & alerts / Alerts";
         return (currentTab==Tab.ACHIEVEMENTS?"General / ":"Nucleus / ")+currentSectionInfo().displayTitle();
     }
     private void addNavigation(){
@@ -1441,7 +1443,13 @@ public final class KcaNucleusSettings extends Screen {
         y = guideLine(cx,y+25,"Display order",true);
         for (int i=0; i<cfg.crystalOrder.size(); i++) {
             String name = cfg.crystalOrder.get(i).label;
-            guideLine(cx,y+4,name,false);
+            var gem=cfg.crystalOrder.get(i);
+            var caption=new net.minecraft.client.gui.components.Button(cx-148,y,140,18,Component.literal(name),b->{},l->l.get()){
+                @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
+                    CrystalTracker.menuIcon(g,gem,getX(),getY()+1,16);
+                    dev.purplepad.MenuType.draw(g,name,getX()+21,getY()+4,10,0xffeadce7);
+                }
+            };caption.active=false;addRenderableWidget(caption);
             for (int step : new int[]{-1,1}) {
                 int from=i, to=i+step;
                 var button=NucleusUi.NButton.create(Component.literal(step<0?"Earlier":"Later"), b -> {
@@ -1464,9 +1472,22 @@ public final class KcaNucleusSettings extends Screen {
     }
 
     private int guideLine(int cx,int y,String text,boolean heading){
-        var label=new net.minecraft.client.gui.components.MultiLineTextWidget(cx-146,y,
-            Component.literal(text).withColor(heading?NucleusMod.CONFIG.nucleusAccent&0xFFFFFF:0xDFD2D9),font).setMaxWidth(292);
-        addRenderableWidget(label);return y+label.getHeight()+(heading?5:12);
+        float size=heading?10:9;
+        var lines=new java.util.ArrayList<String>();
+        String line="";
+        for(String word:text.split(" ")){
+            String next=line.isEmpty()?word:line+" "+word;
+            if(!line.isEmpty() && dev.purplepad.MenuType.width(next,size)>292){lines.add(line);line=word;}
+            else line=next;
+        }
+        if(!line.isEmpty())lines.add(line);
+        var label=new net.minecraft.client.gui.components.Button(cx-146,y,292,Math.max(1,lines.size())*12,Component.literal(text),b->{},l->l.get()){
+            @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
+                int top=getY();
+                for(String row:lines){dev.purplepad.MenuType.draw(g,row,getX(),top,size,heading?0xffeea5c8:0xffdfd2d9);top+=12;}
+            }
+        };
+        label.active=false;addRenderableWidget(label);return y+label.getHeight()+(heading?5:12);
     }
     private int gamblingVolume(int cx,int y,int rowHeight){
         var slider=new IntSlider(cx-150,y,300,"Gambling animation volume",0,200,
@@ -2174,7 +2195,7 @@ public final class KcaNucleusSettings extends Screen {
         if(currentTab==Tab.SPEEDRUNS) RunHistoryScreen.heading(gfx,font,contentX1,"Speedruns");
         else {
             dev.purplepad.KcaTheme.heading(gfx,font,TITLE_TEXT,width/2,6,2);
-            gfx.centeredText(font,breadcrumb(),width/2,30,0xFF000000|tabAccent(currentTab));
+            dev.purplepad.KcaTheme.uiCenter(gfx,font,breadcrumb(),width/2,30,0xFF000000|tabAccent(currentTab));
         }
 		if (zoomed()) {
 			drawZoomedContent(gfx, mouseX, mouseY, partialTick);
@@ -2294,7 +2315,7 @@ public final class KcaNucleusSettings extends Screen {
 			oddsLabel(gfx, oddsMixtureBox, "Mixture 1 in");
 			oddsLabel(gfx, oddsFlawlessBox, "Flawless 1 in");
         }else if(currentTab==Tab.SOUNDS){
-            gfx.text(font,"Sound triggers",contentCx()-150,catTriggersY-sectionShift-moreScroll,0xFFE8E8F0,true);
+            dev.purplepad.KcaTheme.uiText(gfx,font,"Sound triggers",contentCx()-150,catTriggersY-sectionShift-moreScroll,0xFFE8E8F0,true);
 			if (soundPacksLabelY >= sectionStart && soundPacksLabelY < sectionEnd) {
 				int ly = soundPacksLabelY - sectionShift - moreScroll;
 				gfx.text(this.font, "Gambling sound packs \u00a78\u2022 \u00a77wheel clicks and roll sounds",
@@ -2857,7 +2878,7 @@ public final class KcaNucleusSettings extends Screen {
 
 		// Name: tier gradient when unlocked, dim when locked; plain text if it won't fit.
 		Component name = done ? Achievements.titleComponent(e, false) : Achievements.lockedTitleComponent(e);
-		if(hidden){gfx.text(font,"???",tx,y1+4,0xFFADA3B7,true);}
+		if(hidden){dev.purplepad.KcaTheme.uiText(gfx,font,"???",tx,y1+4,0xFFADA3B7,true);}
         else if (this.font.width(name) <= nameMax) {
 			drawGradientName(gfx, e, done, tx, y1 + 4);
 		} else {
