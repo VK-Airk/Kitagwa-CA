@@ -17,11 +17,11 @@ final class CreditsScreen extends Screen {
     @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t){KcaTheme.backdrop(g,width,height,KcaTheme.Branch.GENERAL);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float t){
         KcaTheme.heading(g,font,"KCA",width/2,5,2);
-        g.centeredText(font,"Credits",width/2,29,KcaTheme.PETAL);
+        dev.purplepad.KcaTheme.uiCenter(g,font,"Credits",width/2,29,KcaTheme.PETAL);
         artwork.draw(g,10,42,width-20,Math.max(1,height-108));
-        if(artwork.visible())g.centeredText(font,artwork.credit+"  ·  "+artwork.width+" × "+artwork.height,width/2,height-60,KcaTheme.PETAL);
-        g.centeredText(font,"Mado (Madobrick)",width/2,height-47,KcaTheme.PETAL);
-        g.centeredText(font,"Original wheel animation and final drop reveal",width/2,height-37,KcaTheme.MUTED);
+        if(artwork.visible())dev.purplepad.KcaTheme.uiCenter(g,font,artwork.credit+"  ·  "+artwork.width+" × "+artwork.height,width/2,height-60,KcaTheme.PETAL);
+        dev.purplepad.KcaTheme.uiCenter(g,font,"Mado (Madobrick)",width/2,height-47,KcaTheme.PETAL);
+        dev.purplepad.KcaTheme.uiCenter(g,font,"Original wheel animation and final drop reveal",width/2,height-37,KcaTheme.MUTED);
         super.extractRenderState(g,x,y,t);
     }
     @Override public void onClose(){minecraft.gui.setScreen(parent);}

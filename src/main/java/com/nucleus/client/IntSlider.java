@@ -27,9 +27,6 @@ import net.minecraft.network.chat.Component;
  * Dragging updates live; the screen saves config on close.
  */
 public class IntSlider extends AbstractSliderButton {
-	private static final int TRACK_H = 4;
-	private static final int KNOB_W = 7;
-	private static final int KNOB_H = 11;
 	/** Snap radius around the marked default, as a fraction of the range. */
 	private static final double SNAP = 0.025;
 
@@ -43,6 +40,12 @@ public class IntSlider extends AbstractSliderButton {
 	/** Accent color (RGB); the config screen sets it to the tab's color. */
 	public int accent = 0x5AA9FF;
 
+    void previewPose(int pitch,int yaw){
+        if(label.equals("Pitch (X)"))value=fracOf(pitch);
+        else if(label.equals("Yaw (Y)"))value=fracOf(yaw);
+        else return;
+        updateMessage();
+    }
     boolean typing(){return entry!=null;}
     private String entry;
     private boolean replaceEntry;
@@ -80,8 +83,7 @@ public class IntSlider extends AbstractSliderButton {
         return true;
     }
     @Override protected void onDrag(net.minecraft.client.input.MouseButtonEvent e,double dx,double dy){if(entry==null)super.onDrag(e,dx,dy);}
-	private float hover;
-	private long lastNanos = System.nanoTime();
+
 
 	public IntSlider(int x, int y, int width, String label, int min, int max, int initial, IntConsumer onChange) {
 		this(x, y, width, label, min, max, initial, "", onChange);
@@ -127,68 +129,22 @@ public class IntSlider extends AbstractSliderButton {
 		this.onChange.accept(current());
 	}
 
-    private static void surface(GuiGraphicsExtractor gfx,int x,int y,int w,int h,int radius,int color){
-        if(com.nucleus.NucleusMod.CONFIG.sidebarHome)KcaTheme.rounded(gfx,x,y,w,h,radius,color);
-        else if(w>0 && h>0)gfx.fill(x,y,x+w,y+h,color);
+    @Override public void extractWidgetRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
+        int x=getX(),y=getY(),w=getWidth(),accentColor=0xff000000|accent;
+        int color=active?0xffefdfeb:0xff9d8a99;
+        String val=entry==null?current()+suffix:entry+"|";
+        int chip=Math.max(31,(int)Math.ceil(dev.purplepad.MenuType.width(val,8.5f))+9);
+        dev.purplepad.MenuType.draw(g,dev.purplepad.MenuType.fit(label,w-chip-4,9f),x,y,9f,color);
+        KcaTheme.rounded(g,x+w-chip,y-2,chip,13,3,0xff5b4859);
+        KcaTheme.rounded(g,x+w-chip+1,y-1,chip-2,11,2,0xff241c29);
+        dev.purplepad.MenuType.center(g,val,x+w-chip/2,y,8.5f,accentColor);
+        int left=x+4,right=x+w-4,track=y+16,pos=left+(int)Math.round(value*(right-left));
+        g.fill(left,track,right,track+2,0xff594a5b);
+        g.fill(left,track,pos,track+2,accentColor);
+        if(mark!=Integer.MIN_VALUE){
+            int tick=left+(int)Math.round(fracOf(mark)*(right-left));
+            g.fill(tick,track-1,tick+1,track+3,0xffc6a4b7);
+        }
+        dev.purplepad.DiamondControl.marker(g,pos,track+1,4,isHoveredOrFocused()?0xffffe1ef:accentColor,active?1:.4f,true);
     }
-
-	@Override
-	public void extractWidgetRenderState(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
-		long now = System.nanoTime();
-		float dt = Math.min(0.1f, (now - lastNanos) / 1_000_000_000f);
-		lastNanos = now;
-		hover += ((isHoveredOrFocused() && active ? 1f : 0f) - hover) * Math.min(1f, dt * 12f);
-
-		Font font = Minecraft.getInstance().font;
-		int x1 = getX();
-		int y1 = getY();
-		int x2 = x1 + getWidth();
-		int y2 = y1 + getHeight();
-		int acc = 0xFF000000 | accent;
-
-		// Row hover wash so the whole row reads as one control.
-		if (hover > 0.02f) {
-			surface(gfx,x1-3,y1-1,getWidth()+6,getHeight()+2,5, ((int) (0x18 * hover) << 24) | 0xFFFFFF);
-		}
-
-		// Name on the left.
-		int labelColor = !active ? 0xFF777777 : NucleusUi.mix(NucleusUi.TEXT_DIM, NucleusUi.TEXT, 0.55f + 0.45f * hover);
-		gfx.text(font,KcaTheme.label(label),x1,y1,labelColor,false);
-
-		// Value chip on the right.
-		String val = entry==null?current()+suffix:entry+"|";
-		var valueLabel=KcaTheme.label(val);
-        int vw=font.width(valueLabel);
-		int cx2 = x2;
-		int cx1 = cx2 - vw - 8;
-		surface(gfx,cx1,y1-1,cx2-cx1,11,4,0xFF000000|NucleusUi.darken(accent,.32f));
-        int valColor = active ? NucleusUi.mix(NucleusUi.lighten(accent, 0.35f) | 0xFF000000, 0xFFFFFFFF, hover)
-			: 0xFF777777;
-		gfx.text(font,valueLabel,cx1+4,y1,valColor,false);
-
-		// Track (inset by half a knob so the knob never overhangs the row).
-		int tx1 = x1 + KNOB_W / 2;
-		int tx2 = x2 - KNOB_W / 2 - 1;
-		int ty = y2 - 5 - TRACK_H / 2;
-		int knobX = tx1 + (int) Math.round((tx2 - tx1) * this.value);
-		surface(gfx,tx1,ty,tx2-tx1,TRACK_H,2,0xFF36323E);
-        surface(gfx,tx1,ty,knobX-tx1,TRACK_H,2,acc);
-
-        // "Normal" mark (100%) as a small notch above and below the track.
-		if (mark != Integer.MIN_VALUE) {
-			int mx = tx1 + (int) Math.round((tx2 - tx1) * fracOf(mark));
-			int mc = current() == mark ? acc : 0x90FFFFFF;
-			gfx.fill(mx, ty - 3, mx + 1, ty - 1, mc);
-			gfx.fill(mx, ty + TRACK_H + 1, mx + 1, ty + TRACK_H + 3, mc);
-		}
-
-		// Knob: grows a pixel and lights up on hover.
-		int grow = hover > 0.5f ? 1 : 0;
-		int kx1 = knobX - KNOB_W / 2 - grow;
-		int kx2 = knobX + KNOB_W / 2 + 1 + grow;
-		int ky1 = ty + TRACK_H / 2 - KNOB_H / 2 - grow;
-		int ky2 = ty + TRACK_H / 2 + KNOB_H / 2 + 1 + grow;
-		if(hover>.05f)surface(gfx,kx1-2,ky1-2,kx2-kx1+4,ky2-ky1+4,6,((int)(0x50*hover)<<24)|accent);
-        surface(gfx,kx1,ky1,kx2-kx1,ky2-ky1,4,active?0xFFFFF3F8:0xFF888888);
-	}
 }

@@ -19,12 +19,19 @@ public final class KcaWindow extends Screen {
     private boolean pointerDown;
     private KcaWindow(Screen page){super(page.getTitle());this.page=page;}
     public static Screen wrap(Screen next){
-        if(next==null || next instanceof KcaWindow || next instanceof KcaMenu menu && menu.home())return next;
+        if(next instanceof KcaMenu menu && menu.home()){
+            menu.resumeNavigation();
+            return menu;
+        }
+        if(next==null || next instanceof KcaWindow || next instanceof MenuPopup)return next;
         String pkg=next.getClass().getPackageName();
         if(!pkg.equals("dev.purplepad") && !pkg.equals("com.nucleus.client"))return next;
         String name=next.getClass().getSimpleName();
         if(name.equals("MoveHudScreen") || name.endsWith("HudEditor"))return next;
-        return com.nucleus.NucleusMod.CONFIG.sidebarHome?new BrowseDetail(next):new KcaWindow(next);
+        Screen previous=net.minecraft.client.Minecraft.getInstance().gui.screen();
+        if(previous instanceof KcaMenu menu && menu.home() && (next instanceof com.nucleus.client.RewardRotationScreen || next instanceof SecretMessageScreen))
+            return new MenuPopup(menu,next);
+        return new BrowseDetail(next);
     }
     @Override protected void init(){
         w=Math.min(Math.max(1,width-4),KcaMenu.frameW>0?KcaMenu.frameW:Math.min(KcaMenu.CLASSIC_WIDTH,width*9/10));
@@ -75,7 +82,7 @@ public final class KcaWindow extends Screen {
     private MouseButtonEvent local(MouseButtonEvent e){return new MouseButtonEvent(localX(e.x()),localY(e.y()),e.buttonInfo());}
     private boolean inside(double mx,double my){return mx>=x && mx<x+w && my>=y+18 && my<y+18+h;}
     @Override public boolean mouseClicked(MouseButtonEvent e,boolean twice){
-        if(e.button()==MOUSE_BUTTON_LEFT && e.x()>=x && e.x()<x+48 && e.y()>=y && e.y()<y+18){onClose();return true;}
+        if(e.button()==MOUSE_BUTTON_LEFT && e.x()>=x+w-55 && e.x()<x+w-5 && e.y()>=y && e.y()<y+18){onClose();return true;}
         if(e.button()==MOUSE_BUTTON_LEFT && e.x()>=x && e.x()<x+w && e.y()>=y && e.y()<y+h+18){
             if(e.y()<y+18){gesture=1;grabX=(int)e.x()-x;grabY=(int)e.y()-y;return true;}
             if(e.x()>=x+w-14 && e.y()>=y+h+4){

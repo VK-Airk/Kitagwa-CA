@@ -2,7 +2,7 @@
 
 Mado (Madobrick) created the original Nucleus wheel animation and final drop reveal. The original jackpot textures are bundled unchanged. The personal build includes the Hypixel item sprites and animation metadata used by the original drop models, sourced from the installed server pack, for display when the pack is unavailable.
 
-The personal KCA build includes unchanged item sprites from the user's installed Hypixel+ 0.25.0c pack by ic22487. The Crystal vault uses its five crystal sprites. The briefcase, vaults and final reveal use the pack's loot sprites, including its Divan's Alloy ingot. Minecraft supplies the block textures. The KCA pink Trial vault uses palette variants of Minecraft�s vault_front_off, vault_front_on and vault_front_ejecting textures. These assets retain their respective authors' rights.
+The personal KCA build includes unchanged item sprites from the user's installed Hypixel+ 0.25.0c pack by ic22487. The Crystal vault uses its five crystal sprites. The briefcase, vaults and final reveal use the pack's loot sprites, including its Divan's Alloy ingot. Minecraft supplies the block textures. The KCA pink Trial vault uses palette variants of Minecraft’s vault_front_off, vault_front_on and vault_front_ejecting textures. These assets retain their respective authors' rights.
 
 Purple Pad Timer is a modified, standalone Java adaptation of the PurplePadTimer feature and server-ping hook from Synnerz/devonian 1.34.9. It is not an official Devonian release.
 
@@ -43,7 +43,7 @@ The Kuudra branch displays the complete user-supplied kitagawa.jpg illustration,
 
 The home rotation includes the seated Marin portrait, the glasses illustration and the Kamen Rider illustration. Kuudra has a dedicated image.
 
-The approved Kamen Rider illustration is by Piniacotta (@piniacottaalt). Source: https://x.com/piniacottaalt/status/2107317478800122321 . The original image is 2000 × 2925. The Kuudra illustration is by LuziusL474 (DeviantArt work df5qfs2). The school portrait uses Meowfeis’s signed 1545 × 1545 original at https://meowfeis.tumblr.com/post/796641408783187968 . Authorship of the seated portrait has not been confirmed.
+The approved Kamen Rider illustration is by Piniacotta (@piniacottaalt). Source: https://x.com/piniacottaalt/status/2107317478800122321 . The original image is 2000 Ã— 2925. The Kuudra illustration is by LuziusL474 (DeviantArt work df5qfs2). The school portrait uses Meowfeisâ€™s signed 1545 Ã— 1545 original at https://meowfeis.tumblr.com/post/796641408783187968 . Authorship of the seated portrait has not been confirmed.
 
 The pink personal-best marker uses the Google Material Design Icons emoji_events glyph, tinted for KCA. Apache License 2.0 accompanies the JAR in MATERIAL-ICONS-LICENSE.txt. Source: https://github.com/google/material-design-icons .
 
@@ -53,9 +53,51 @@ The item_background_square.png and item_background_circular.png sprites are from
 
 ## Gallery additions in 1.13.9
 
-- Pink sunglasses portrait by Midnite Blue Draws. [Artist’s post](https://www.artstation.com/artwork/AlXb2z)
-- Park bench illustration signed ARDEN. [Artist’s portfolio](https://ardenlolo.artstation.com/projects/o29zrw)
+- Pink sunglasses portrait by Midnite Blue Draws. [Artistâ€™s post](https://www.artstation.com/artwork/AlXb2z)
+- Park bench illustration signed ARDEN. [Artistâ€™s portfolio](https://ardenlolo.artstation.com/projects/o29zrw)
 - Color portrait and companion line drawing by Takko (@_takk00). [Original carousel](https://www.instagram.com/p/DaRPqV8EdaT/)
-- White-haired uniform portrait signed @shirrori. [Artist’s profile](https://ko-fi.com/shirrori)
+- White-haired uniform portrait signed @shirrori. [Artistâ€™s profile](https://ko-fi.com/shirrori)
 
 The Jade Dye and Quick Claw reward heads use their original [Jade Dye skin](https://textures.minecraft.net/texture/8b215ff671f111e98d17a473fda8e5e9d0425ccd6e79426654ccb55f3f0cc652) and [Quick Claw skin](https://textures.minecraft.net/texture/6312a5a12ecb24d6852db388e6a34721cc67f522ccde7e824b9f75e95036ac93). The legacy Quick Claw image is padded to fit the player-head model.
+
+## Navigation item artwork
+
+The menu uses item sprites from the locally installed looshyblock BETA v0.5 and Hypixel+ 0.22.1.1 packs. Animated icons display their first frame.
+
+- alloy — Hypixel+ / assets/hplus/textures/skyblock/items/mining/crystal_hollows/divan_alloy.png
+- hyperion — looshyblock / assets/hypixel_skyblock/textures/item/uncategorized/hyperion.png
+- precursor_gear — Hypixel+ / assets/hplus/textures/skyblock/items/reforge_stones/precursor_gear.png
+- party_chat — Hypixel+ / assets/hplus/textures/skyblock/items/mining/dwarven_mines/royal_pigeon.png
+- kuudra — Hypixel+ / assets/hplus/textures/skyblock/items/crimson_isle/mob_loot/kuudra_teeth.png
+- tool — Hypixel+ / assets/hplus/textures/skyblock/tools/mining/dwarven_metal_detector.png
+- pin — Hypixel+ / assets/hplus/textures/skyblock/items/mining/crystal_hollows/wishing_compass_1.png
+- npc — Hypixel+ / assets/hplus/textures/skyblock/items/mining/dwarven_mines/royal_pigeon_call.png
+- watch — Hypixel+ / assets/hplus/textures/skyblock/accessories/speed/speed_talisman.png
+- vault — Hypixel+ / assets/hplus/textures/skyblock/items/dungeons/dungeon_chest_key.png
+- crystal — Hypixel+ / assets/hplus/textures/skyblock/items/mining/gemstones/jade_crystal.png
+- hud — Hypixel+ / assets/hplus/textures/skyblock/accessories/personal_compactor/personal_compactor_4000.png
+- sound — Hypixel+ / assets/hplus/textures/skyblock/tools/foraging/tuning_fork.png
+- style — Hypixel+ / assets/hplus/textures/skyblock/items/dyes/dye_jade.png
+- secrets — Hypixel+ / assets/hplus/textures/skyblock/items/dungeons/secret_dungeon_redstone_key.png
+- pad — Hypixel+ / assets/hplus/textures/skyblock/items/dungeons/spirit_leap.png
+- record — Hypixel+ / assets/hplus/textures/skyblock/items/dungeons/dungeon_lore_journal.png
+- commands — Hypixel+ / assets/hplus/textures/skyblock/tools/abiphones/aatrox_batphone.png
+- alias — Hypixel+ / assets/hplus/textures/skyblock/items/dungeons/infinite_spirit_leap.png
+- kuudramark — Hypixel+ / assets/hplus/textures/skyblock/items/crimson_isle/mob_loot/kuudra_teeth.png
+- bell — Hypixel+ / assets/hplus/textures/skyblock/tools/combat/jingle_bells.png
+- palette — Hypixel+ / assets/hplus/textures/skyblock/accessories/bucket_of_dye/bucket_of_dye_jade.png
+- play — looshyblock / assets/hypixel_skyblock/textures/item/uncategorized/aspect_of_the_end.png
+- rarity — Hypixel+ / assets/hplus/textures/skyblock/items/mining/gemstones/perfect_jade_gem.png
+- trophy — Hypixel+ / assets/hplus/textures/ui/jacob_contest/gold_medal.png
+- timer — Hypixel+ / assets/hplus/textures/skyblock/accessories/experience_artifact.png
+- cube — Hypixel+ / assets/hplus/textures/skyblock/accessories/personal_compactor/personal_compactor_4000.png
+- harp — Hypixel+ / assets/hplus/textures/skyblock/accessories/melody_hair.png
+
+Additional 26.2 menu sprites from the installed Hypixel+ 0.22.1.1 pack
+
+- rift_trophy_lazy_living — Hypixel+ / assets/hplus/textures/skyblock/items/rift/rift_trophy_lazy_living.png
+- dwarven_metal_detector — Hypixel+ / assets/hplus/textures/skyblock/tools/mining/dwarven_metal_detector.png
+- wishing_compass — Hypixel+ / assets/hplus/textures/skyblock/items/mining/crystal_hollows/wishing_compass.png
+- high_class_archfiend_dice — Hypixel+ / assets/hplus/textures/skyblock/items/slayer/inferno_demonlord/high_class_archfiend_dice.png
+- melody_hair — Hypixel+ / assets/hplus/textures/skyblock/accessories/melody_hair.png
+- treasure_talisman — Hypixel+ / assets/hplus/textures/skyblock/accessories/treasure/treasure_talisman.png

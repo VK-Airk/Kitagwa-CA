@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
 final class SecretMessageScreen extends Screen {
+    private static final net.minecraft.resources.Identifier HEADING=net.minecraft.resources.Identifier.fromNamespaceAndPath("kca","textures/gui/headings/secrets_message.png");
     private final Screen parent;
     private int tab;
     private String kickDraft=RunStats.kickTemplate;
@@ -44,12 +45,16 @@ final class SecretMessageScreen extends Screen {
             RunStats.kickTemplate=kickDraft.isBlank()?RunStats.DEFAULT_KICK:kickDraft.strip();RunStats.messageTemplate=draft.strip();RunStats.lowestTemplate=lowestDraft.isBlank()?ClearReport.DEFAULT_LOWEST:lowestDraft.strip();RunStats.saveOptions();onClose();
         }));
     }
-    @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t){KcaTheme.backdrop(g,width,height,KcaTheme.Branch.DUNGEONS);}
+    @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t){if(!(minecraft.gui.screen() instanceof MenuPopup))KcaTheme.backdrop(g,width,height,KcaTheme.Branch.DUNGEONS);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float t){
-        KcaTheme.heading(g,font,"KCA",width/2,top,2);
+        KcaTheme.rounded(g,left-6,top+4,inner+16,187,6,0x770d0911);
+        KcaTheme.rounded(g,left-9,top,inner+17,187,6,0xff997888);
+        KcaTheme.rounded(g,left-8,top+1,inner+15,185,5,0xff2f2634);
+        if(com.nucleus.NucleusMod.CONFIG.helveticaMenuFont)MenuType.draw(g,"Secrets message",left,top+4,15,KcaTheme.PETAL);
+        else g.blit(HEADING,left,top+3,left+162,top+23,0,1,0,1);
 
         boolean fewest=tab==1,kick=tab==2;
-        g.text(font,kick?"{name}  {runs}":fewest?"{metric}  {names}  {count}":"{name}  {secrets}  {rooms}  {solo}  {shared}  {deaths}",left,top+74,KcaTheme.PETAL,false);
+        dev.purplepad.KcaTheme.uiText(g,font,kick?"{name}  {runs}":fewest?"{metric}  {names}  {count}":"{name}  {secrets}  {rooms}  {solo}  {shared}  {deaths}",left,top+74,KcaTheme.PETAL,false);
         KcaTheme.panel(g,left,top+90,inner,45);
         int lineY=top+97;
         for(var line:font.split(Component.literal(kick||fewest?"§"+com.nucleus.NucleusMod.CONFIG.lowestColor+(kick?RunStats.kickText(kickDraft,"Alex")+" [Kick Alex]":String.join("\n",RunStats.sampleLowest(lowestDraft))):RunStats.sampleLine(draft,false,RunStats.simple)),inner-14)){
@@ -58,6 +63,6 @@ final class SecretMessageScreen extends Screen {
         }
         super.extractRenderState(g,x,y,t);
     }
-    @Override public void onClose(){minecraft.gui.setScreen(parent);}
+    @Override public void onClose(){MenuPopup.close(parent);}
     @Override public boolean isPauseScreen(){return false;}
 }

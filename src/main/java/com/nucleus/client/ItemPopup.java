@@ -119,25 +119,29 @@ final class ItemPopup {
     }
 
     private Quaternionf rotation(float spin,float tilt,float poseWeight){
+        var cfg=com.nucleus.NucleusMod.CONFIG;
+        return rotation(spin,tilt,poseWeight,cfg.rewardPitch,cfg.rewardYaw,cfg.rewardRoll);
+    }
+    private Quaternionf rotation(float spin,float tilt,float poseWeight,int pitch,int poseYaw,int roll){
         float radians=(float)(Math.PI/180);
         return new Quaternionf().rotationX((float)Math.PI).rotateY(yaw*radians).rotateX(6f*radians)
             .rotateY((6f+spin%360f)*radians)
             .rotateX(tilt*radians).rotateZ(tilt*radians)
-            .rotateXYZ(com.nucleus.NucleusMod.CONFIG.rewardPitch*radians*poseWeight,com.nucleus.NucleusMod.CONFIG.rewardYaw*radians*poseWeight,com.nucleus.NucleusMod.CONFIG.rewardRoll*radians*poseWeight);
+            .rotateXYZ(pitch*radians*poseWeight,poseYaw*radians*poseWeight,roll*radians*poseWeight);
     }
 
     boolean previewFailed;
-    void drawPreview(GuiGraphicsExtractor gfx,int x,int y,float size){
+    void drawPreview(GuiGraphicsExtractor gfx,int x,int y,float size,int pitch,int yaw,int roll,int percent,float spin,float phase){
         var pose=gfx.pose();
         var center=pose.transformPosition(x,y,new org.joml.Vector2f());
-        size*=com.nucleus.NucleusMod.CONFIG.rewardSizePercent/100f;
+        size*=percent/100f;
         float factor=(float)Math.hypot(pose.m00(),pose.m01());
         int radius=Math.max(1,Math.round(size*.72f*factor));
         int cx=Math.round(center.x),cy=Math.round(center.y);
         var clip=dev.purplepad.KcaWindow.contentClip();
         if(clip!=null && !clip.overlaps(new ScreenRectangle(cx-radius,cy-radius,2*radius,2*radius)))return;
         ((GuiSceneAccessor)gfx).kcaSceneState().addPicturesInPictureState(
-            new Frame(this,rotation(0,0,1),size*factor/extent,cx-radius,cy-radius,cx+radius,cy+radius,clip));
+            new Frame(this,rotation(spin,0,phase,pitch,yaw,roll),size*factor/extent,cx-radius,cy-radius,cx+radius,cy+radius,clip));
     }
 
     private record Frame(ItemPopup reward, Quaternionf rotation, float scale, int x0, int y0, int x1, int y1, ScreenRectangle scissorArea)

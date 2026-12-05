@@ -63,7 +63,26 @@ public final class SpeedrunHud implements HudElement {
             displayedState=state;
             refreshAt=now+50_000_000L;
         }
-        var text=timerText;
+        paint(gfx,x,y,s,timerText);
+    }
+
+    private static long sampleTick=-1;
+    private static TimerText sample;
+    public static void preview(GuiGraphicsExtractor gfx,int cx,int cy,int width,int height,long elapsed){
+        long tick=(elapsed/100)%600;
+        var font=Minecraft.getInstance().font;
+        if(tick!=sampleTick || sample==null){
+            sampleTick=tick;
+            String line="Run "+SpeedrunStore.fmt(84000+tick*100)+" (3/5)";
+            String split="-> Jade Crystal";
+            sample=new TimerText(line,split,null,null,0xffffffff,0xff55ff55,Math.max(font.width(line),font.width(split)),2);
+        }
+        float scale=Math.min(timerScale(),Math.min(width/(float)(sample.width+6),height/25f));
+        paint(gfx,Math.round(cx-sample.width*scale/2),Math.round(cy-9.5f*scale),scale,sample);
+    }
+
+    private static void paint(GuiGraphicsExtractor gfx,int x,int y,float s,TimerText text){
+        var client=Minecraft.getInstance();
         int pad = 3;
 		var pose = gfx.pose();
 		pose.pushMatrix();

@@ -31,8 +31,6 @@ final class FanArt {
         this.width=width;this.height=height;
     }
     private static final FanArt CHAT=new FanArt("party_chat",128,128,"Chat artwork");
-    private static final java.util.Map<FanArt,FanArt> branchImages=new java.util.HashMap<>();
-    private static final java.util.Map<FanArt,java.nio.file.attribute.FileTime> branchTimes=new java.util.HashMap<>();
     static final boolean INCLUDED=FanArt.class.getResource("/assets/kca/no_artwork.txt")==null;
     private FanArt(Identifier texture,int w,int h,String label){local=true;width=w;height=h;credit=label;this.texture=texture;}
     private static void seed() throws java.io.IOException {
@@ -46,20 +44,26 @@ final class FanArt {
             }
         }
     }
-    static FanArt branch(boolean kuudra){
-        var art=kuudra?KUUDRA:CHAT;
+    private static final String[] filenames={"nucleus.png","general.png","dungeons.png","party_chat.png","kuudra.png"};
+    private static final java.util.Map<String,FanArt> icons=new java.util.HashMap<>();
+    private static final java.util.Map<String,java.nio.file.attribute.FileTime> modified=new java.util.HashMap<>();
+    Identifier diamond;
+    static FanArt branch(boolean kuudra){return branch(kuudra?4:3);}
+    static FanArt branch(int id){
         try{
             seed();
-            String name=kuudra?"kuudra.png":"party_chat.png";
-            var path=folder.resolve(name);
+            var path=folder.resolve(filenames[id]);
+            if(id==2 && !java.nio.file.Files.isRegularFile(path))path=folder.resolve("uniform_portrait.png");
             if(!java.nio.file.Files.isRegularFile(path))return EMPTY;
+            var name=path.getFileName().toString();
             var time=java.nio.file.Files.getLastModifiedTime(path);
-            if(!time.equals(branchTimes.get(art))){
-                var image=read(path,Identifier.fromNamespaceAndPath("kca","gallery/"+name),art.credit);
-                branchImages.put(art,image);branchTimes.put(art,time);
+            if(!time.equals(modified.get(name))){
+                String credit=id==4?KUUDRA.credit:id==3?CHAT.credit:name.equals("uniform_portrait.png")?UNIFORM_PORTRAIT.credit:name;
+                var art=read(path,Identifier.fromNamespaceAndPath("kca","gallery/branch_"+id),credit);
+                icons.put(name,art);modified.put(name,time);
             }
-            return branchImages.get(art);
-        }catch(java.io.IOException invalid){return EMPTY;}
+            return icons.get(name);
+        }catch(java.io.IOException error){return EMPTY;}
     }
     static FanArt next(){
         try{
@@ -69,7 +73,7 @@ final class FanArt {
                 files=new ArrayList<>(stream.filter(java.nio.file.Files::isRegularFile)
                     .filter(f->f.getFileName().toString().toLowerCase(java.util.Locale.ROOT).matches(".*\\.(png|jpg|jpeg)")).toList());
             }
-            files.removeIf(f->f.getFileName().toString().equals("kuudra.png") || f.getFileName().toString().equals("party_chat.png"));
+            files.removeIf(f->java.util.Arrays.asList(filenames).contains(f.getFileName().toString()));
             Collections.shuffle(files);
             if(files.size()>1 && files.getFirst().equals(last))Collections.swap(files,0,1);
             for(var f:files){
@@ -92,7 +96,25 @@ final class FanArt {
                         int step=Math.max(1,(Math.max(w,h)+1023)/1024);param.setSourceSubsampling(step,step,0,0);
                         var pixels=reader.read(0,param);
                         register(id,pixels);
-                        return new FanArt(id,w,h,label);
+                        var art=new FanArt(id,w,h,label);
+                        if(id.getPath().startsWith("gallery/branch_")){
+                            var face=new java.awt.image.BufferedImage(192,192,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+                            var graphics=face.createGraphics();
+                            try{
+                                graphics.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION,java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                                int size=Math.min(pixels.getWidth(),pixels.getHeight());
+                                int x=(pixels.getWidth()-size)/2,y=(pixels.getHeight()-size)/4;
+                                graphics.drawImage(pixels,0,0,192,192,x,y,x+size,y+size,null);
+                            }finally{graphics.dispose();}
+                            for(int y=0;y<192;y++)for(int x=0;x<192;x++){
+                                int color=face.getRGB(x,y);
+                                float coverage=Math.clamp(96.5f-Math.abs(x-95.5f)-Math.abs(y-95.5f),0,1);
+                                face.setRGB(x,y,(Math.round((color>>>24)*coverage)<<24)|(color&0xffffff));
+                            }
+                            art.diamond=Identifier.fromNamespaceAndPath("kca","portraits/"+id.getPath().substring(8));
+                            register(art.diamond,face);
+                        }
+                        return art;
                     }finally{reader.dispose();}
                 }
     }

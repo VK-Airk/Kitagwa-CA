@@ -208,14 +208,19 @@ public final class NucleusSeason {
 		}
 	}
 
-	private static void snowDrift(GuiGraphicsExtractor gfx, int w, int h) {
-		for (int x = 0; x < w; x += 2) {
-			double hh = 4 + 2.2 * Math.sin(x * 0.045) + 1.3 * Math.sin(x * 0.13 + 1.7) + 0.8 * Math.sin(x * 0.31);
-			int top = h - (int) Math.round(hh);
-			gfx.fill(x, top, x + 2, top + 1, 0xF0FFFFFF);
-			gfx.fill(x, top + 1, x + 2, h, 0xE0DCE8F4);
-		}
-	}
+    // The original drift silhouette, sampled at its native two-pixel column width.
+    private static final net.minecraft.resources.Identifier SNOW_DRIFT =
+        net.minecraft.resources.Identifier.fromNamespaceAndPath("kca","textures/gui/snow_drift.png");
+    private static void snowDrift(GuiGraphicsExtractor gfx,int w,int h){
+        int end=Math.min(w,2048);
+        gfx.blit(SNOW_DRIFT,0,h-10,end,h,0,end/2048f,0,1);
+        for(int x=end;x<w;x+=2){
+            int depth=(int)Math.round(4+2.2*Math.sin(x*.045)+1.3*Math.sin(x*.13+1.7)+.8*Math.sin(x*.31));
+            int top=h-depth,right=Math.min(w,x+2);
+            gfx.fill(x,top,right,top+1,0xF0FFFFFF);
+            gfx.fill(x,top+1,right,h,0xE0DCE8F4);
+        }
+    }
 
 	private static void fireworks(GuiGraphicsExtractor gfx, int w, int h, double t) {
 		int[] cols = { 0xFFD86A, 0xFF5A5A, 0x6AD8FF, 0xB06AFF, 0x7BFF8A, 0xFFFFFF };

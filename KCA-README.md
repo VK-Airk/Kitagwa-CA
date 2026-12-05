@@ -1,5 +1,11 @@
 # Kitagawa Codex Addons
 
+## Windowed menu
+
+Open `/kca` and click a main diamond to open its branch. Under Nucleus, hover Speedruns, Waypoints, or Gambling to reveal its shortcuts. The active path stays highlighted while you move the pointer. Drag the map to pan and press Escape to return one level.
+
+Open **General → Appearance** for the menu font, diamond switches, highlight color, and animation speed. On a settings page, hold the pointer over a section rail arrow to keep scrolling. Find **NPC highlights** under **Waypoints** and use the Timer shortcut on the home map for clocks.
+
 ### Hollows landmarks, stash, and testers
 
 - Use `/kca map set mines_of_divan 633 82 412` to set a landmark for this lobby. Press Tab after `/kca map set ` to see all supported names. A manual pin takes priority over chat and Skyblocker discoveries.

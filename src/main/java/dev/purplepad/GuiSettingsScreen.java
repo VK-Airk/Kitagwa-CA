@@ -88,7 +88,7 @@ public final class GuiSettingsScreen extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float tick) {
         int cx = width / 2, cy = top + 96;
         KcaTheme.heading(g, font, "KCA", cx, top, 2);
-        g.centeredText(font, "GUI settings", cx, top + 25, KcaTheme.PETAL);
+        dev.purplepad.KcaTheme.uiCenter(g,font, "GUI settings", cx, top + 25, KcaTheme.PETAL);
         KcaTheme.panel(g, left, top + 69, inner, 53);
         if (element == Element.TIMER) {
             float scale = 1.7f;
@@ -111,7 +111,7 @@ public final class GuiSettingsScreen extends Screen {
             int x = left + column*(w+4), y = top + (i == 0 ? 61 : 145);
             g.fill(x+2,y,x+w-2,y+2,KcaTheme.ROSE);
         }
-        if (!error.isEmpty()) g.centeredText(font,error,cx,top+150,KcaTheme.ROSE);
+        if (!error.isEmpty()) dev.purplepad.KcaTheme.uiCenter(g,font,error,cx,top+150,KcaTheme.ROSE);
     }
 
     @Override public void onClose() { minecraft.gui.setScreen(parent); }

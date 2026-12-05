@@ -26,7 +26,7 @@ final class KuudraScreen extends Screen {
     @Override public void extractBackground(GuiGraphicsExtractor g,int x,int y,float t){KcaTheme.backdrop(g,width,height,KcaTheme.Branch.KUUDRA);}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int x,int y,float t){
         KcaTheme.heading(g,font,"KCA",width/2,6,2);
-        g.centeredText(font,getTitle(),width/2,30,ACCENT);
+        dev.purplepad.KcaTheme.uiCenter(g,font,getTitle(),width/2,30,ACCENT);
         int size=Math.min(width-24,height-80),left=(width-size)/2;
         if(image.visible())KcaTheme.panel(g,left-2,42,size+4,size+4);
         super.extractRenderState(g,x,y,t);
