@@ -8,7 +8,7 @@ KCA is a client-side Fabric mod for Hypixel SkyBlock. Download the JAR that matc
 | **26.2** | **1.19.2** | [Download for Minecraft 26.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.19.2/downloads/KCA-1.19.2-mc26.2.jar) |
 | 26.1.2 (legacy) | 1.13.12 | [Download for Minecraft 26.1.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.13.12/KCA-1.13.12-mc26.1.2.jar) |
 
-KCA 1.19.2 adds a windowed branch map with persistent selection highlights, edge scrolling, and faster winter menu rendering. [Changelog](CHANGELOG.md) · [Minecraft 26.3 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.3) · [Minecraft 26.2 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.2)
+The 1.19 series brings the diamond branch map, redesigned settings, a movable 3D reward preview and secrets message editor, and faster winter menu rendering. [All KCA changes since 1.17.14](CHANGELOG.md#119-series) · [Minecraft 26.3 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.3) · [Minecraft 26.2 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.2)
 
 Close Minecraft, replace your previous KCA JAR in your Fabric profile’s mods folder, and restart. Use Fabric API for the same Minecraft version.
 
