@@ -1,12 +1,26 @@
 # KCA changelog
 
-## 1.19.2 · December 4, 2026
+## 1.19 series
 
-Available for Minecraft 26.2 and 26.3.
+**KCA 1.19.2 shipped December 4, 2026 for Minecraft 26.2 and 26.3.** This update covers the windowed settings work from 1.18 and all 1.19 builds through 1.19.2. The previous KCA release on GitHub was 1.17.14. [Compare the two releases](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.17.14...v1.19.2)
 
-- The windowed branch map keeps the active path highlighted as you move between diamonds. Escape returns one level immediately. The section rail scrolls when you hold the pointer at an edge.
-- NPC highlights is under Waypoints. Timer and Music stay visible when General opens. Gambling uses the High Class Archfiend Dice artwork from Hypixel+.
-- Smaller diamond switches keep their click areas. The menu reuses branch geometry and text layout and draws the winter snowbank in one pass at typical window sizes.
+### Finding a setting
+
+- The home screen is a draggable diamond map inside the KCA window. Click Nucleus to reveal Speedruns, Waypoints, and Gambling. Hover one to reveal its shortcuts. The highlighted path stays connected to the open branch when you move the pointer away.
+- Escape goes back one level immediately. Inside settings, the bottom rail marks the active section with a filled diamond. Hold the pointer at either end to scroll through more sections.
+- NPC highlights lives under Waypoints. Opening General keeps Timer and Music visible on the map. The portrait opens the art credits, and the home button beside search takes you back to the map.
+
+### Editing settings and previewing rewards
+
+- Settings pages use a common layout for controls and HUD previews. See a sample Purple Pad countdown in each timer style, check your speedrun display, or preview crystal icons in the chosen order and layout.
+- In Gambling, **Reveal & style** puts the game, ending, and reveal options together. Open the separate 3D reward preview, drag the item to rotate it, adjust its size, and replay the spin before applying the pose.
+- In **Dungeons → Secrets and rooms**, edit the secrets message in a movable window over the settings page. Nucleus run history also uses the updated menu typography and controls.
+
+### Appearance and performance
+
+- **General → Appearance** offers Book Serif by default, a Minecraft font option, a choice of diamond or pill switches, a selection color, and an animation speed. The smaller diamond switches retain their click areas.
+- The home portrait has a frame and ribbon. You can pin Marin or use the rotating gallery. SkyBlock item art includes the Living Timecharm for Timer and the High Class Archfiend Dice for Gambling.
+- The menu reuses branch geometry and text layout, pages the rail without rebuilding the full settings screen, and draws the winter snowbank in one pass at typical window sizes.
 
 ## 1.17.14 · November 29, 2026
 
