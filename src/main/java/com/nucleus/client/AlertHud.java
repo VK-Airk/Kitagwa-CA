@@ -71,7 +71,7 @@ public final class AlertHud implements HudElement {
 				line1 = "LOW ON TOOLS!";
 				color1 = 0xFFFFAA00;
 			}
-			if (line1 != null && NucleusMod.CONFIG.moleToolReminder) line2=PetAlert.toolReminder();
+			if (line1 != null && NucleusMod.CONFIG.moleToolReminder && PetAlert.eligible(client)) line2=PetAlert.toolReminder();
 		}
 		if (line1 == null) {
 			return;

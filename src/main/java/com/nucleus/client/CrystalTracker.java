@@ -118,7 +118,6 @@ public final class CrystalTracker {
             }
         } finally { pose.popMatrix(); }
     }
-    private static final Set<String> obtained = new HashSet<>();
 
 	private static final Pattern ANY_COUNT = Pattern.compile("(\\d)\\s*/\\s*5");
 
@@ -128,13 +127,12 @@ public final class CrystalTracker {
 	private static final Set<String> loggedMisses = new HashSet<>();
 
 	public static void reset() {
-		obtained.clear();
 		foundAll = false;
 	}
 
 	/** True once all five are picked up (placements never count). */
 	public static boolean hasAll() {
-		return foundAll || obtained.size() >= CRYSTALS.length;
+		return foundAll;
 	}
 
 	/**
@@ -164,7 +162,6 @@ public final class CrystalTracker {
 		for (String c : CRYSTALS) {
 			if (norm.contains(c + " crystal")) {
 				// Mark only — the counter owns the sound.
-				obtained.add(c);
                 if(SpeedrunManager.state()==SpeedrunManager.State.RUNNING)noteForRun(c);
 				return;
 			}
@@ -191,12 +188,12 @@ public final class CrystalTracker {
 		}
 		// Mark only — but never placements: holding-to-place is not picking
 		// up, and it must not trip the pet alert. The counter owns that.
-		if (norm.contains("you placed the")) {
+		if (norm.trim().startsWith("crystal nucleus loot bundle") || (norm.contains("you placed the") && norm.contains("crystal"))) {
+			foundAll = false;
 			return;
 		}
 		for (String c : CRYSTALS) {
 			if (norm.contains(c + " crystal")) {
-				obtained.add(c);
                 if(SpeedrunManager.state()==SpeedrunManager.State.RUNNING)noteForRun(c);
 				return;
 			}
@@ -207,9 +204,7 @@ public final class CrystalTracker {
 	private static void onFoundCounter(int x) {
 		if (x >= 1 && x <= 5) {
 			ObjectiveSounds.onObjective(ObjectiveSounds.Trigger.CRYSTAL);
-			if (x >= 5) {
-				foundAll = true;
-			}
+			foundAll = x == 5;
 		}
 	}
 }

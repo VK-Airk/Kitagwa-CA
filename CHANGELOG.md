@@ -2,7 +2,7 @@
 
 ## 1.19 series
 
-**KCA 1.19.2 shipped December 4, 2026 for Minecraft 26.2 and 26.3.** This update covers the windowed settings work from 1.18 and all 1.19 builds through 1.19.2. The previous KCA release on GitHub was 1.17.14. [Compare the two releases](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.17.14...v1.19.2)
+**KCA 1.19.6 shipped December 11, 2026 for Minecraft 26.2 and 26.3.** This update covers the windowed settings work from 1.18 and all 1.19 builds through 1.19.6. The last GitHub release before this series was 1.17.14. [Compare the two releases](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.17.14...v1.19.6)
 
 ### Finding a setting
 
@@ -13,8 +13,15 @@
 ### Editing settings and previewing rewards
 
 - Settings pages use a common layout for controls and HUD previews. See a sample Purple Pad countdown in each timer style, check your speedrun display, or preview crystal icons in the chosen order and layout.
-- In Gambling, **Reveal & style** puts the game, ending, and reveal options together. Open the separate 3D reward preview, drag the item to rotate it, adjust its size, and replay the spin before applying the pose.
+- In **CN Gambling**, the Animation tab starts with the enable switch and game choice. Drop chances, Timing, Effects and Audio each have a tab. Test animation is available from every tab. Open the separate 3D reward preview, drag the item to rotate it, adjust its size, and replay the spin before applying the pose.
 - In **Dungeons → Secrets and rooms**, edit the secrets message in a movable window over the settings page. Nucleus run history also uses the updated menu typography and controls.
+
+### Crystal Nucleus runs
+
+- During Briefcase Slots and Crystal Vault cinematics, KCA suppresses the gameplay HUD and delays the final reward title until the reveal. Vault and Loot Ladder cues follow animation timing.
+- Ordinary Briefcase wins can land three matching symbols anywhere on the six reels, including the last reel. Quick Claw, Jade Dye and Divan’s Alloy keep their six-symbol jackpot. The animation displays the server’s reward.
+- Edit all eight reward headings together under **CN Gambling → Effects → Customize → Reward titles**.
+- The pet reminder checks for five collected crystals or a Metal Detector in hand in the Mines of Divan.
 
 ### Appearance and performance
 

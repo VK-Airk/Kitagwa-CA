@@ -401,7 +401,37 @@ public final class JackpotAnimation {
     private static long ejectDuration;
     private static int ejectionSounds,finaleLocks;
     private static boolean hatchOpened,crystalGateOpened;
+    private static Synth.ScoreTrack crystalTrack;
+    private static void clearCrystalTrack(){
+        if(crystalTrack!=null){
+            crystalTrack.stop();
+            SynthMixer.remove(crystalTrack);
+            crystalTrack=null;
+        }
+    }
+
+    private static void scheduleCrystalTrack(){
+        clearCrystalTrack();
+        boolean crystalGame=game==com.nucleus.NucleusConfig.Game.CrystalVault;
+        boolean crystalEnd=crystalOpeningMs>0;
+        if((!crystalGame && !crystalEnd) || !NucleusMod.CONFIG.vaultLockSounds)return;
+        var insert=SystemAudio.floatPcm(SoundEvents.VAULT_INSERT_ITEM);
+        var click=SystemAudio.floatPcm(SoundEvents.TRIPWIRE_CLICK_ON);
+        var shutter=SystemAudio.floatPcm(SoundEvents.VAULT_OPEN_SHUTTER);
+        if(insert==null || click==null || shutter==null)return;
+        var score=new Synth.ScoreTrack(0);
+        long now=System.currentTimeMillis();
+        if(crystalGame)CrystalVaultHud.scorePhase(score,introEnd,wheelMotionEnd-introEnd,false,crystalEnd,insert,click,shutter,now);
+        if(crystalEnd)CrystalVaultHud.scorePhase(score,wheelEnd-caseSpinMs-crystalOpeningMs,crystalOpeningMs,true,crystalGame,insert,click,shutter,now);
+        score.sort();
+        score.volume=()->NucleusMod.CONFIG.vaultLockSounds?synthVolume()*(NucleusMod.CONFIG.bypassMinecraftVolume?1:
+            Minecraft.getInstance().options.getSoundSourceVolume(net.minecraft.sounds.SoundSource.PLAYERS)):0;
+        crystalTrack=score;
+        SynthMixer.addScheduled(score);
+    }
+
     static void crystalCues(Minecraft client,float keys,boolean finale,boolean gateOpening){
+        if(crystalTrack!=null && SynthMixer.ready())return;
         int count=CrystalVaultHud.locks(keys);
         boolean repeatKeys=finale && game==com.nucleus.NucleusConfig.Game.CrystalVault;
         if(!repeatKeys && count>(finale?finaleLocks:vaultSounds)){
@@ -603,7 +633,7 @@ public final class JackpotAnimation {
         int half = Math.round(size * .5f);
         if (half < 1) return;
         double clock=ejecting ? 0 : rollupTime(now);
-        double settled=WinRollup.landAt()+(WinRollup.stoneReveal()?TierReveal.FALL_MS:0);
+        double settled=WinRollup.rewardSettledAt();
         if (reveal != com.nucleus.NucleusConfig.Reveal.Classic && (ejecting || clock<settled)) {
             TierReveal.draw(gfx,Math.round(x),Math.round(y),half,clock);
             return;
@@ -703,7 +733,7 @@ public final class JackpotAnimation {
 
 	/** Third part: the celebration screen. */
 	private static float speedCeleb() {
-		return clampSpeed(NucleusMod.CONFIG.jackpotSpeedCelebPct)*finaleSpeed;
+		return finaleSpeed;
 	}
 
 	public static synchronized void start(DropType t) {
@@ -795,6 +825,7 @@ public final class JackpotAnimation {
 
 		EdgeStress.stop();
 		WinMusic.stop();
+		clearCrystalTrack();
 		clicksScheduled = false;
 		if (edgeRun) {
 			// Stress starts with STRESS_DEG left to travel (inverse of the
@@ -1054,10 +1085,12 @@ public final class JackpotAnimation {
 		if (game.wheel()) FlapperPhysics.settleAt(wheelAngle(), now);
 		EdgeStress.stop();
 		WinMusic.stop();
+		clearCrystalTrack();
 		if (edgeRun && finale != null) {
 			EdgeStress.schedule(now, finale);
 		}
 		scheduleMusic();
+		scheduleCrystalTrack();
 		scheduleClicks();
 		NucleusMod.LOGGER.info("Quick-spin: skipped {} ms of the wheel", delta);
 	}
@@ -1102,6 +1135,7 @@ public final class JackpotAnimation {
         else ms=WinRollup.plan(coins,bonus,uncover());
 		finaleSpeed=reveal!=com.nucleus.NucleusConfig.Reveal.Classic || ending==com.nucleus.NucleusConfig.Ending.Classic?1f:(float)Math.max(1,ms/4800);
         if (!hasSlots() && reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot) finaleSpeed=LootLadder.BASE_SPEED;
+		finaleSpeed *= clampSpeed(NucleusMod.CONFIG.jackpotSpeedCelebPct);
 		seqEnd = wheelEnd + (long) (ms / speedCeleb());
 	}
 
@@ -1150,16 +1184,6 @@ public final class JackpotAnimation {
 			case "pearl" -> "Precious Pearl";
 			default -> "Random";
 		};
-	}
-
-	/** Next picker id after the given one (wraps around). */
-	public static String nextPreview(String id) {
-		for (int i = 0; i < PREVIEW_OPTIONS.length; i++) {
-			if (PREVIEW_OPTIONS[i].equals(id)) {
-				return PREVIEW_OPTIONS[(i + 1) % PREVIEW_OPTIONS.length];
-			}
-		}
-		return PREVIEW_OPTIONS[0];
 	}
 
 	/** Test button entry: fixed drop for a chosen id, gamble for random. */
@@ -1224,6 +1248,7 @@ public final class JackpotAnimation {
 		finale = null;
 		EdgeStress.stop();
 		WinMusic.stop();
+		clearCrystalTrack();
 		clicksScheduled = false;
 		if (clickTrack != null) {
 			clickTrack.stop();
@@ -1518,6 +1543,7 @@ public final class JackpotAnimation {
 				landedSlice = -1;
 				previewRun = false;
 				wheelBlurSmooth = 0;
+				clearCrystalTrack();
 				COINS.clear();
 				EdgeStress.stop();
 				return;
@@ -1571,9 +1597,7 @@ public final class JackpotAnimation {
 			}
 		}
 
-        if (stage==Stage.CASE_SPIN || stage==Stage.WHEEL && game==com.nucleus.NucleusConfig.Game.Briefcase) {
-            caseCues(client,stageProgress(stage));
-        } else if (stage==Stage.WHEEL && game.wheel()) {
+        if (stage==Stage.WHEEL && game.wheel()) {
             tickWheelSounds(client,now,s,(float)dt);
         } else if (stage == Stage.MAXWIN) {
             if(!rewardShown){
@@ -1624,6 +1648,7 @@ public final class JackpotAnimation {
 			// Freshest price (the refresh kicked at start has had ~7s).
 			planRollup();
 			scheduleMusic();
+		scheduleCrystalTrack();
 			scheduleClicks();
 		} else if(stage==Stage.VAULT_EJECT || stage==Stage.CRYSTAL_OPEN || stage==Stage.CASE_SPIN){
             // The first rendered hatch frame collects and sounds the drops.
@@ -1867,6 +1892,7 @@ public final class JackpotAnimation {
 			lastFrameAt = now;
 			stage = stage();
 		}
+		if(client.player!=null && (stage==Stage.CASE_SPIN || stage==Stage.WHEEL && game==com.nucleus.NucleusConfig.Game.Briefcase))caseCues(client,stageProgress(stage));
 		if (prev == 0L || now <= prev || client.player == null) {
 			return;
 		}
@@ -1893,7 +1919,7 @@ public final class JackpotAnimation {
 			}
 		} else if (stage == Stage.MAXWIN) {
 			double previous=rollupTime(prev), current=rollupTime(now);
-            if(reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot) LootLadder.sound(client,previous,current);
+            if(reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot && !WinMusic.playing()) LootLadder.sound(client,previous,current);
             WinRollup.frame(client, previous,current, speedCeleb());
 		}
 	}

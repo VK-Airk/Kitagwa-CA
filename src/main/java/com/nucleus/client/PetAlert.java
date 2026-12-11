@@ -9,9 +9,7 @@ import net.minecraft.client.Minecraft;
 import com.nucleus.NucleusMod;
 
 /**
- * Wrong-pet alert: warns while standing in the Crystal Nucleus or the
- * Mines of Divan with anything but the Mole equipped, once all 5 crystals
- * are picked up. Placements never count toward that — only actual pickups.
+ * Warn after the fifth pickup or while using a Metal Detector in the Mines of Divan.
  *
  * <p>Current-pet tracking works like SkyHanni's PetAPI: chat is the source
  * of truth, the tab widget is the fallback.
@@ -36,8 +34,8 @@ public final class PetAlert {
 	private static long lastAlertChatAt = 0L;
 	private static int tickCounter = 0;
 	private static boolean widgetFound = false;
-	/** Where the player counts as being: 0 = elsewhere, 1 = nucleus, 2 = mines. */
-	private static int lastZone = 0;
+	/** Start the swap grace when a qualifying activity begins. */
+	private static boolean wasEligible;
 	/** When the current zone was entered (for the swap grace). */
 	private static long zoneEnteredAt = 0L;
 	/** Time to swap after walking in before the alert may fire. */
@@ -79,7 +77,7 @@ public final class PetAlert {
 		warnedWidget = false;
 		lastAlertChatAt = 0L;
 		widgetFound = false;
-		lastZone = 0;
+		wasEligible = false;
 		zoneEnteredAt = 0L;
 		tabPet = null;
 		tabCount = 0;
@@ -172,32 +170,14 @@ public final class PetAlert {
 		return tabSettled ? tabPet : null;
 	}
 
-	/** 0 = elsewhere, 1 = Crystal Nucleus, 2 = Mines of Divan. */
-	private static int currentZone() {
-		try {
-			Minecraft client = Minecraft.getInstance();
-			if (client == null) {
-				return 0;
-			}
-			if (HollowsDetector.inCrystalNucleus(client)) {
-				return 1;
-			}
-			if (HollowsDetector.inMinesOfDivan(client)) {
-				return 2;
-			}
-		} catch (Exception ignored) {
-		}
-		return 0;
-	}
+    static boolean eligible(Minecraft client) {
+        return client != null && client.player != null && HollowsDetector.isInCrystalHollows()
+            && (CrystalTracker.hasAll() || (HollowsDetector.inMinesOfDivan(client)
+                    && DivanDetectorSolver.isHoldingDetector(client)));
+    }
 
-	/** True when the on-screen wrong-pet warning should show: Mole expected, anything else equipped. */
-	public static boolean alertActive() {
-		if (!NucleusMod.CONFIG.petAlertEnabled || currentZone() == 0) {
-			return false;
-		}
-		if (!CrystalTracker.hasAll()) {
-			return false;
-		}
+    public static boolean alertActive() {
+        if (!NucleusMod.CONFIG.petAlertEnabled || !eligible(Minecraft.getInstance())) return false;
 		if (System.currentTimeMillis() - zoneEnteredAt < ENTRY_GRACE_MS) {
 			return false;
 		}
@@ -215,16 +195,9 @@ public final class PetAlert {
         if ((!NucleusMod.CONFIG.petAlertEnabled && !trackingTools) || client == null || client.player == null) {
 			return;
 		}
-		// Zone entry is checked every tick so the grace starts on time.
-		int zone = currentZone();
-		if (zone != lastZone) {
-			// Walking out of a zone and straight back in (or nucleus<->mines)
-			// doesn't restart the grace: only coming from elsewhere does.
-			if (lastZone == 0 && zone != 0) {
-				zoneEnteredAt = System.currentTimeMillis();
-			}
-			lastZone = zone;
-		}
+        boolean eligible = eligible(client);
+        if (eligible && !wasEligible) zoneEnteredAt = System.currentTimeMillis();
+        wasEligible = eligible;
 		if (tickCounter % 20 != 0) {
 			return;
 		}
@@ -232,7 +205,7 @@ public final class PetAlert {
 			return;
 		}
 		parseWidget(client);
-        if (!NucleusMod.CONFIG.petAlertEnabled) return;
+        if (!NucleusMod.CONFIG.petAlertEnabled || !eligible) return;
 		if (!widgetFound && chatPet == null) {
 			if (!warnedWidget) {
 				warnedWidget = true;

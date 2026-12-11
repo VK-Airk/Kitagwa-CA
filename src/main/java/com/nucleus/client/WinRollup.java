@@ -163,6 +163,10 @@ public final class WinRollup {
 		return price;
 	}
 
+    static synchronized double rewardSettledAt() {
+        return landAt + (stoneReveal ? TierReveal.FALL_MS : 0);
+    }
+
 	public static synchronized double landAt() {
 		return landAt;
 	}

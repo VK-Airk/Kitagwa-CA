@@ -4,7 +4,7 @@
 	"package": "com.nucleus.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": [
-		"GuiMixin", "GuiSceneAccessor",
+		"GuiMixin", "OneConfigRewardToasts", "GuiSceneAccessor",
 		"ClientPacketMixin"
 	],
 	"injectors": {

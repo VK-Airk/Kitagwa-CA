@@ -1,6 +1,6 @@
 package com.nucleus.client;
 
-import net.minecraft.client.DeltaTracker;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -11,7 +11,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+
 
 import com.nucleus.NucleusMod;
 import com.nucleus.client.JackpotAnimation.Coin;
@@ -26,7 +26,7 @@ import com.nucleus.client.JackpotAnimation.Stage;
  * <p>Always a plain HUD layer, so movement and mouse stay free. In cinematic
  * mode the Gui mixin hides the whole HUD pass underneath it.
  */
-public final class JackpotHud implements HudElement {
+public final class JackpotHud {
     private static final java.text.NumberFormat COINS = java.text.NumberFormat.getIntegerInstance(Locale.ROOT);
     private static long lastCoinValue;
     private static String lastCoinText;
@@ -38,7 +38,7 @@ public final class JackpotHud implements HudElement {
         }
         return lastCoinText;
     }
-	public static final JackpotHud INSTANCE = new JackpotHud();
+	
 
 	private static final Identifier WHEEL_ID = NucleusMod.id("textures/jackpot/wheel.png");
 	private static final Identifier FLAP_ID = NucleusMod.id("textures/jackpot/flapper_flap.png");
@@ -83,20 +83,6 @@ public final class JackpotHud implements HudElement {
 		}
 		TEXTURE_PRESENT.put(id, present);
 		return present;
-	}
-
-	@Override
-	public void extractRenderState(GuiGraphicsExtractor gfx, DeltaTracker deltaTracker) {
-		if (!NucleusMod.CONFIG.jackpotEnabled || !JackpotAnimation.isActive()) {
-			return;
-		}
-		// Deliberately NOT Hollows-gated: the jackpot is the one feature
-		// that plays anywhere.
-		Minecraft client = Minecraft.getInstance();
-		if (client.level == null || client.player == null) {
-			return;
-		}
-		draw(gfx, client, gfx.guiWidth(), gfx.guiHeight());
 	}
 
 	/** Full jackpot show (intro / wheel / win) on any graphics context. */
@@ -261,35 +247,51 @@ public final class JackpotHud implements HudElement {
 		float sy = shake * (float) Math.cos(now * 1.37);
 
 		// Tier banner: slams in big, settles, letters dance harder each tier.
-		if (NucleusMod.CONFIG.revealBanner && !(landed && JackpotAnimation.type()==DropType.JADE_DYE) && tier >= 0 && a > 3) {
-			String name = NucleusMod.CONFIG.gambleTitle(WinRollup.TIER_NAMES[tier]);
-			float slam = (float) easeOutBackD(Math.min(1.0, since / 380.0));
-			float bs = (2.6f + 0.28f * tier) * u * (0.35f + 0.65f * slam) + 0.12f * u * pulse(now, 240.0);
+        // Wait for the payout, the last Uncover shard and any Crystal Vault dye flight.
+        double resultAge = rt - WinRollup.rewardSettledAt();
+        if (CrystalVaultHud.dyeEnding()) resultAge = Math.min(resultAge, CrystalVaultHud.dyeAge(rt) - CrystalVaultHud.DYE_FLIGHT);
+        boolean resultReady = resultAge >= 0;
+        int bannerTier = resultReady ? tier : Math.min(tier, JackpotAnimation.itemTitleTier - 1);
+        if (!resultReady && bannerTier >= 0 && !NucleusMod.CONFIG.gambleTitles.isEmpty()) {
+            // Players can assign the same title to multiple tiers.
+            String finalKey = JackpotAnimation.type() == DropType.JADE_DYE ? "JADE DYE!" : WinRollup.TIER_NAMES[JackpotAnimation.itemTitleTier];
+            String finalText = NucleusMod.CONFIG.gambleTitle(finalKey);
+            while (bannerTier >= 0) {
+                String milestone = NucleusMod.CONFIG.gambleTitle(WinRollup.TIER_NAMES[bannerTier]);
+                if (!milestone.equalsIgnoreCase(finalText) && !milestone.equalsIgnoreCase(JackpotAnimation.dropName())) break;
+                bannerTier--;
+            }
+        }
+		if (NucleusMod.CONFIG.revealBanner && !(landed && JackpotAnimation.type()==DropType.JADE_DYE) && bannerTier >= 0 && a > 3) {
+			String name = NucleusMod.CONFIG.gambleTitle(WinRollup.TIER_NAMES[bannerTier]);
+			double bannerAge = resultReady ? resultAge : rt - WinRollup.breakTime(bannerTier);
+			float slam = (float) easeOutBackD(Math.min(1.0, bannerAge / 380.0));
+			float bs = (2.6f + 0.28f * bannerTier) * u * (0.35f + 0.65f * slam) + 0.12f * u * pulse(now, 240.0);
 			bs = fitScale(font, name, bs, w * 0.92f);
-			float hot = (float) Math.max(0.0, 1.0 - since / 300.0);
+			float hot = (float) Math.max(0.0, 1.0 - bannerAge / 300.0);
 			int[] faces = new int[name.length()];
 			for (int i = 0; i < faces.length; i++) {
-				int f = tier == WinRollup.TIER_NAMES.length - 1
+				int f = bannerTier == WinRollup.TIER_NAMES.length - 1
 					? hsv((float) ((i * 0.08 + now / 900.0) % 1.0), 0.75f, 1f)
-					: WinRollup.TIER_COLORS[tier];
+					: WinRollup.TIER_COLORS[bannerTier];
 				faces[i] = mix(f, 0xFFFFFFFF, hot);
 			}
 			casinoLine(gfx, font, name, cx + sx, bannerY + sy, bs, faces, a,
-				(1.2f + 0.5f * tier) * u, now, -1f);
+				(1.2f + 0.5f * bannerTier) * u, now, -1f);
 		}
 
 		// Under 1m coins it's a loss whatever the item: a grey MAX LOSE drops
 		// in on the lock (BIG WIN starts at 1m, so the two never overlap).
-		if (NucleusMod.CONFIG.revealBanner && tier < 0 && landed && a > 3 && JackpotAnimation.type()!=DropType.JADE_DYE) {
+		if (NucleusMod.CONFIG.revealBanner && tier < 0 && resultReady && a > 3 && JackpotAnimation.type()!=DropType.JADE_DYE) {
 			String lose = NucleusMod.CONFIG.gambleTitle("MAX LOSE");
-			float drop = (float) easeOutBackD(Math.min(1.0, sinceLand / 420.0));
+			float drop = (float) easeOutBackD(Math.min(1.0, resultAge / 420.0));
 			float bs = 2.6f * u * (0.4f + 0.6f * drop);
 			bs = fitScale(font, lose, bs, w * 0.92f);
 			int[] faces = new int[lose.length()];
 			for (int i = 0; i < faces.length; i++) {
 				faces[i] = mix(0xFF9A9AA8, 0xFFC85050, 0.35f + 0.25f * (float) Math.sin(now / 260.0 + i * 0.6));
 			}
-			int la = (int) (a * Math.min(1.0, sinceLand / 150.0));
+			int la = (int) (a * Math.min(1.0, resultAge / 150.0));
 			casinoLine(gfx, font, lose, cx + sx, bannerY + sy + (1f - drop) * -18f * u, bs, faces, la,
 				0.5f * u, now, -1f);
 		}
@@ -326,11 +328,9 @@ public final class JackpotHud implements HudElement {
 			casinoLine(gfx, font, coins, cx + sx, numY + sy + 4.6f * ns + 5f * ls, ls, coinFaces, a, 0f, now, -1f);
 		}
 
-		// Item name under the 3D pop, in the drop's colour: slams in with the
-		// reveal, then rides the same shine as the digits once locked.
-		String name = JackpotAnimation.dropName();
-		double nk = Math.max(0.0, Math.min(1.0, (rt - WinRollup.REVEAL_MS * 0.6) / 300.0));
-		if ((!CrystalVaultHud.dyeEnding() || CrystalVaultHud.dyeAge(rt)>=CrystalVaultHud.DYE_FLIGHT) && nk > 0.0 && JackpotAnimation.rewardShown() && (landed || JackpotAnimation.reveal==com.nucleus.NucleusConfig.Reveal.Classic)) {
+        if (resultReady && JackpotAnimation.rewardShown()) {
+            String name = JackpotAnimation.dropName();
+            double nk = Math.min(1.0, resultAge / 300.0);
 			float nameScale = fitScale(font, name, 2.1f * u, w * 0.9f) * (float) (2.2 - 1.2 * easeOutBackD(nk));
 			int[] nameFaces = new int[name.length()];
 			java.util.Arrays.fill(nameFaces, JackpotAnimation.type().color);
@@ -339,8 +339,8 @@ public final class JackpotHud implements HudElement {
 				0.8f * u, now, shine);
 		}
 
-		if (JackpotAnimation.type() == DropType.JADE_DYE && landed && (!CrystalVaultHud.dyeEnding() || CrystalVaultHud.dyeAge(rt)>=CrystalVaultHud.DYE_FLIGHT) && a > 3) {
-			drawJadeFinale(gfx, font, w, h, cx, now, sinceLand, a, u);
+		if (JackpotAnimation.type() == DropType.JADE_DYE && resultReady && a > 3) {
+			drawJadeFinale(gfx, font, w, h, cx, now, resultAge, a, u);
 		}
 	}
 

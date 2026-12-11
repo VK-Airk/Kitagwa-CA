@@ -321,10 +321,11 @@ public class NucleusConfig {
 	/** Third-part speed percent 50-200: the celebration screen (100 = normal). */
 	public int jackpotSpeedCelebPct = 100;
 
-	/** 1-in-N odds for the consolation lottery on bundle loot lines. */
-	public int jackpotOddsJaderald = 3;
-	public int jackpotOddsFragment = 8;
-	public int jackpotOddsMixture = 3;
+	/** Animation trigger denominators. The four original fields retain saved player settings. */
+	public java.util.Map<String,Integer> rareAnimationOdds = new java.util.HashMap<>();
+    public int jackpotOddsJaderald = 1;
+	public int jackpotOddsFragment = 1;
+	public int jackpotOddsMixture = 1;
 	public int jackpotOddsFlawless = 1;
 
 	/** Zoom level percent 0-100 for the wheel finale (0 = off). */
@@ -452,6 +453,8 @@ public class NucleusConfig {
         toolHudScale=scale(toolHudScale);
         crystalHudScale=scale(crystalHudScale);
         runGoalScale=scale(runGoalScale);
+        if(rareAnimationOdds==null)rareAnimationOdds=new java.util.HashMap<>();
+        rareAnimationOdds.values().removeIf(n->n==null || n<=1 || n>1_000_000);
         if(dropGames==null)dropGames=new java.util.HashMap<>();
         dropGames.values().removeIf(java.util.Objects::isNull);
         confettiPercent=Math.clamp(confettiPercent,0,100);

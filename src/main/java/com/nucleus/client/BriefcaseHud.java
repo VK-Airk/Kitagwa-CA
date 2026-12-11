@@ -15,6 +15,7 @@ final class BriefcaseHud {
     static final int SPIN_MS=11200;
     // Increasing gaps between clicks, followed by a beat to read the full payline.
     private static final int[] STOPS_MS={500,1360,2750,4700,7300,9900};
+    private static final int[] WIN_INDEX=new int[STOPS_MS.length];
     private static final int[] MISS_INDEX=new int[STOPS_MS.length];
     private static final Identifier[][] STRIPS=new Identifier[6][JackpotAnimation.DropType.values().length];
     private static final TextureAtlasSprite[][] ATLAS_STRIPS=new TextureAtlasSprite[STRIPS.length][STRIPS[0].length];
@@ -30,12 +31,21 @@ final class BriefcaseHud {
         Identifier winner=JackpotHud.dropIcon(reward,gem);
         var atlas=Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS);
         boolean tease=JackpotAnimation.nearMissEnabled();
+        // Set both outcomes up front: the bundle valuation may refresh before the reveal.
+        // The last reel always lands on the actual reward. Pick its two partners without replacement.
+        boolean jackpot=switch(reward){case QUICK_CLAW,JADE_DYE,DIVANS_ALLOY -> true;default -> false;};
+        var rng=java.util.concurrent.ThreadLocalRandom.current();
+        int first=rng.nextInt(5),second=(first+1+rng.nextInt(4))%5;
+        Collections.shuffle(others);
+        var fillers=List.copyOf(others);
         var bait=JackpotAnimation.bait(reward);
         for(int bank=0;bank<STRIPS.length;bank++){
             var reel=STRIPS[bank];
             Collections.shuffle(others);
-            // The final reel always shows the earned item. A loss can never produce six matches.
-            MISS_INDEX[bank]=bank==5?0:tease?1+others.indexOf(bait):1+bank%others.size();
+            int filler=1+others.indexOf(fillers.get(bank));
+            WIN_INDEX[bank]=jackpot || bank==first || bank==second || bank==5 ? 0 : filler;
+            // A teasing pair is allowed on a loss, but no symbol may occur three times.
+            MISS_INDEX[bank]=bank==5?0:tease && bank==0?1+others.indexOf(bait):filler;
             reel[0]=winner;
             for(int i=1;i<reel.length;i++)reel[i]=JackpotHud.dropIcon(others.get(i-1),gem);
             for(int i=0;i<reel.length;i++){
@@ -160,7 +170,7 @@ final class BriefcaseHud {
         float stop=STOPS_MS[reel]/(float)SPIN_MS;
         float progress=Math.min(1,spin/stop);
         float remaining=1-progress;
-        int target=JackpotAnimation.isLoss()?MISS_INDEX[reel]:0;
+        int target=JackpotAnimation.isLoss()?MISS_INDEX[reel]:WIN_INDEX[reel];
         float distance=target+remaining*2.5f+remaining*remaining*(3+STOPS_MS[reel]/240f);
         int whole=(int)distance;
         float fraction=distance-whole;
@@ -176,7 +186,7 @@ final class BriefcaseHud {
         g.fillGradient(x+1,y+1,x+30,y+8,0x990F1920,0x00121921);
         g.fillGradient(x+1,y+26,x+30,y+33,0x00121921,0xAA26202A);
         boolean lost=JackpotAnimation.isLoss() && locks(spin)==STRIPS.length;
-        int line=lost?0xFFEA645B:spin>=stop?0xFFF9D587:0xFF954D50;
+        int line=lost?0xFFEA645B:spin>=stop && (locks(spin)<STRIPS.length || target==0)?0xFFF9D587:0xFF954D50;
         g.fill(x,y+16,x+4,y+18,line);g.fill(x+27,y+16,x+31,y+18,line);
     }
 }

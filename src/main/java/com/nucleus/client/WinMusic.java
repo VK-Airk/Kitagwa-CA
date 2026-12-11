@@ -130,7 +130,16 @@ public final class WinMusic {
 			}
 		}
 
-		// The lock.
+		// Additional ladder rungs can fall between price-tier breaks. Give those
+        // arrivals a note on the very same clock as the item strip.
+        if(JackpotAnimation.reveal==com.nucleus.NucleusConfig.Reveal.TieredLoot){
+            for(int i=1;i<=LootLadder.rungCount();i++){
+                double at=LootLadder.stageBeat(i);
+                if(at<land && !breaks.contains(at))b.pluck(baseKey+7+i,.7,at,.38,0);
+            }
+        }
+
+        // The lock.
 		int finalKey = baseKey + Math.min(10, 2 * level);
 		double endRm = totalMs;
 		if (lose) {

@@ -98,7 +98,7 @@ final class BranchCanvas {
             Node parent=shoot.from<0?root:anchors[shoot.from];
             if(parent==null)parent=root;
             String name=names.get(shoot.section);
-            Node n=new Node(shoot.section,parent.depth+1,name.equals("Reward animations")?"Gambling":name,
+            Node n=new Node(shoot.section,parent.depth+1,name,
                 host.mapLeafIcon(id,shoot.section),root.x+sign*shoot.x*sx,root.y+shoot.y*sy,
                 root.r*(parent==root?.79f:.62f),()->host.mapOpen(id,name));
             n.parent=parent;

@@ -1,40 +1,33 @@
 package com.nucleus.client.mixin;
 
+import com.llamalad7.mixinextras.sugar.Local;
+import com.nucleus.NucleusMod;
 import com.nucleus.client.JackpotAnimation;
 import com.nucleus.client.JackpotHud;
-
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-/**
- * Jackpot isolation: while the cinematic runs, the entire HUD pass —
- * vanilla layers AND every other mod's layers — is skipped and only our
- * wheel draws. Conditional, so nothing else is ever affected.
- */
-@Mixin(Hud.class)
+@Mixin(Gui.class)
 public class GuiMixin {
-	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
-	private void nucleus$jackpotIsolation(GuiGraphicsExtractor gfx, DeltaTracker deltaTracker, CallbackInfo ci) {
-		if (!dev.purplepad.PurplePadClient.hudVisible(JackpotAnimation.isPreview())) return;
-		if (!JackpotAnimation.cinematicActive()) {
-			return;
-		}
-		try {
-			Minecraft client = Minecraft.getInstance();
-			if (client.level != null && client.player != null) {
-				JackpotHud.draw(gfx, client, gfx.guiWidth(), gfx.guiHeight());
-				ci.cancel();
-			}
-		} catch (RuntimeException ex) {
-			com.nucleus.NucleusMod.LOGGER.error("Could not draw the KCA wheel", ex);
-			JackpotAnimation.stop();
-		}
-	}
+    // Gate the entire HUD block. OneConfig submits its widgets after the vanilla call inside it.
+    @ModifyVariable(method="extractRenderState", at=@At(value="LOAD", ordinal=0), index=2)
+    private boolean nucleus$cinematicHud(boolean renderHud, @Local GuiGraphicsExtractor gfx) {
+        if (!renderHud || !JackpotAnimation.cinematicActive()) return renderHud;
+        if (!JackpotAnimation.isPreview() && !(NucleusMod.CONFIG.kcaEnabled
+                && NucleusMod.CONFIG.showGameplayHud && NucleusMod.CONFIG.jackpotEnabled)) return true;
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || client.player == null) return true;
+        try {
+            JackpotHud.draw(gfx, client, gfx.guiWidth(), gfx.guiHeight());
+            return false;
+        } catch (RuntimeException ex) {
+            NucleusMod.LOGGER.error("Could not draw the KCA reward animation", ex);
+            JackpotAnimation.stop();
+            return true;
+        }
+    }
 }

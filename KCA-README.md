@@ -1,5 +1,9 @@
 # Kitagawa Codex Addons
 
+## Crystal Nucleus reward settings
+
+Open **Nucleus → CN Gambling** to enable the animation and choose the game. Use **Drop chances** for per-drop animation odds, **Timing** for playback speed, **Effects** for titles and visuals, and **Audio** for sound. **Test animation** previews the selected drop in a world. Choose **3D model** under Reward display to open its rotation preview.
+
 ## Windowed menu
 
 Open `/kca` and click a main diamond to open its branch. Under Nucleus, hover Speedruns, Waypoints, or Gambling to reveal its shortcuts. The active path stays highlighted while you move the pointer. Drag the map to pan and press Escape to return one level.

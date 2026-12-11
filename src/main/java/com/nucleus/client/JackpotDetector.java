@@ -16,8 +16,7 @@ import com.nucleus.client.JackpotAnimation.DropType;
  * drops are known before pickup — there is no RARE DROP line for them. Every
  * indented loot line is therefore item-checked for all three drops.
  * Jaderalds, Divan Fragments, Gemstone Mixtures and Flawless gemstones
- * from the same block feed a consolation lottery instead (1/13, 1/26,
- * 1/13 and 1/2 per line).</li>
+ * use the same configurable 1-in-N animation chance.</li>
  * <li>{@code RareDropMessages.kt} + loot trackers — kept only as a backup
  * net: if Hypixel ever announces one of our items via {@code RARE DROP!},
  * {@code CRAZY RARE DROP!}, {@code VERY RARE DROP!} etc., that fires too.</li>
@@ -66,11 +65,31 @@ public final class JackpotDetector {
         if(featured==DropType.FLAWLESS_GEMSTONE && featuredGem!=null)JackpotAnimation.setFlawless(featuredGem[0],featuredGem[1]);
         JackpotAnimation.startBundle(featured==null?DropType.BUNDLE:featured);
     }
-    private static void offer(DropType drop,int odds,String[] gem){
+    public static int animationOdds(DropType drop){
+        var cfg=NucleusMod.CONFIG;
+        return switch(drop){
+            case JADERALD -> cfg.jackpotOddsJaderald;
+            case DIVAN_FRAGMENT -> cfg.jackpotOddsFragment;
+            case GEMSTONE_MIXTURE -> cfg.jackpotOddsMixture;
+            case FLAWLESS_GEMSTONE -> cfg.jackpotOddsFlawless;
+            default -> cfg.rareAnimationOdds.getOrDefault(drop.name(),1);
+        };
+    }
+    public static void setAnimationOdds(DropType drop,int n){
+        var cfg=NucleusMod.CONFIG;
+        switch(drop){
+            case JADERALD -> cfg.jackpotOddsJaderald=n;
+            case DIVAN_FRAGMENT -> cfg.jackpotOddsFragment=n;
+            case GEMSTONE_MIXTURE -> cfg.jackpotOddsMixture=n;
+            case FLAWLESS_GEMSTONE -> cfg.jackpotOddsFlawless=n;
+            default -> {if(n==1)cfg.rareAnimationOdds.remove(drop.name());else cfg.rareAnimationOdds.put(drop.name(),n);}
+        }
+    }
+    private static void offer(DropType drop,String[] gem){
         if(forcedBundle){
             if(!forcePending)return;
             if(featured==null || priority(drop)>priority(featured)){featured=drop;featuredGem=gem;}
-        }else if(rollOdds(odds)){
+        }else if(rollOdds(animationOdds(drop))){
             if(gem!=null)JackpotAnimation.setFlawless(gem[0],gem[1]);
             JackpotAnimation.start(drop);
         }
@@ -241,11 +260,11 @@ public final class JackpotDetector {
 				return;
 			}
             DropType t=matchItem(n);
-            if(t!=null)offer(t,1,null);
-            else if(n.contains("jaderald"))offer(DropType.JADERALD,NucleusMod.CONFIG.jackpotOddsJaderald,null);
-            else if(n.contains("divan fragment") || n.contains("divans fragment"))offer(DropType.DIVAN_FRAGMENT,NucleusMod.CONFIG.jackpotOddsFragment,null);
-            else if(n.contains("gemstone mixture"))offer(DropType.GEMSTONE_MIXTURE,NucleusMod.CONFIG.jackpotOddsMixture,null);
-            else if(n.contains("flawless"))offer(DropType.FLAWLESS_GEMSTONE,NucleusMod.CONFIG.jackpotOddsFlawless,flawlessParts(n));
+            if(t!=null)offer(t,null);
+            else if(n.contains("jaderald"))offer(DropType.JADERALD,null);
+            else if(n.contains("divan fragment") || n.contains("divans fragment"))offer(DropType.DIVAN_FRAGMENT,null);
+            else if(n.contains("gemstone mixture"))offer(DropType.GEMSTONE_MIXTURE,null);
+            else if(n.contains("flawless"))offer(DropType.FLAWLESS_GEMSTONE,flawlessParts(n));
 			String g = matchGamblerItem(n);
 			if (g != null) {
 				Achievements.onGamblerDrop(g);
@@ -275,7 +294,7 @@ public final class JackpotDetector {
 			return;
 		}
 		DropType t = matchItem(n);
-		if (t != null) {
+		if (t != null && rollOdds(animationOdds(t))) {
 			JackpotAnimation.start(t);
 		}
 		String g = matchGamblerItem(n);
@@ -294,7 +313,7 @@ public final class JackpotDetector {
 	/** 1-in-N roll from a config odds value (clamped sane). */
 	private static boolean rollOdds(int oneInN) {
 		int n = Math.min(1000000, Math.max(1, oneInN));
-		return ThreadLocalRandom.current().nextInt(n) == 0;
+		return n==1 || ThreadLocalRandom.current().nextInt(n)==0;
 	}
 
 	/** "flawless ruby x2" -> {"Flawless Ruby", "ruby"} for totem + model id. */
