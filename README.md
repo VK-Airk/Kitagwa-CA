@@ -4,15 +4,15 @@ KCA is a client-side Fabric mod for Hypixel SkyBlock. Download the JAR that matc
 
 | Minecraft | KCA | Download |
 | --- | --- | --- |
-| **26.3** | **1.19.2** | [Download for Minecraft 26.3](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.19.2/downloads/KCA-1.19.2-mc26.3.jar) |
-| **26.2** | **1.19.2** | [Download for Minecraft 26.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.19.2/downloads/KCA-1.19.2-mc26.2.jar) |
+| **26.3** | **1.19.6** | [Download for Minecraft 26.3](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.19.6/downloads/KCA-1.19.6-mc26.3.jar) |
+| **26.2** | **1.19.6** | [Download for Minecraft 26.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.19.6/downloads/KCA-1.19.6-mc26.2.jar) |
 | 26.1.2 (legacy) | 1.13.12 | [Download for Minecraft 26.1.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.13.12/KCA-1.13.12-mc26.1.2.jar) |
 
 The 1.19 series brings the diamond branch map, redesigned settings, a movable 3D reward preview and secrets message editor, and faster winter menu rendering. [All KCA changes since 1.17.14](CHANGELOG.md#119-series) · [Minecraft 26.3 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.3) · [Minecraft 26.2 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.2)
 
 Close Minecraft, replace your previous KCA JAR in your Fabric profile’s mods folder, and restart. Use Fabric API for the same Minecraft version.
 
-The Nucleus reward reveal uses bundled artwork for rare drops and Minecraft’s own loot bundle texture. The original spin is available under **CN Gambling → Legacy 3D reward**.
+The Nucleus reward reveal uses bundled artwork for rare drops and Minecraft’s own loot bundle texture. The original spin is available under **CN Gambling → Animation → Reward display → 3D model**.
 
 ## Kitagawa fan art
 

@@ -45,7 +45,10 @@ final class LootLadder {
 
     // These are the same threshold times used for the coin count, title, and score.
     static void sync(double[] ends,int breaks) {
-        int timedRungs=catchWinner ? last-1 : last;
+        // With no tease, the last move onto the actual drop ends on the payout downbeat.
+        // A losing near miss needs the actual prize in position before the last tug.
+        boolean landOnBeat=last>0 && (catchWinner || edge==null);
+        int timedRungs=landOnBeat ? last-1 : last;
         int anchors = Math.min(timedRungs, breaks);
         System.arraycopy(ends, 0, arrivals, 1, anchors);
         int lastAccent = BEATS[BEATS.length-2];
@@ -66,11 +69,12 @@ final class LootLadder {
             arrivals[widest]=midpoint;
             anchors++;
         }
-        if(catchWinner)arrivals[last]=DURATION;
+        if(landOnBeat)arrivals[last]=DURATION;
         edgeStart=Math.max(DURATION-edgeLength,arrivals[timedRungs]+350);
     }
 
-    private static double stageBeat(int index){return arrivals[index];}
+    static int rungCount(){return last;}
+    static double stageBeat(int index){return arrivals[index];}
 
     // The screen, prize strip and wheel pressure share one scripted clock.
     private static double edgeTime(double clock) {

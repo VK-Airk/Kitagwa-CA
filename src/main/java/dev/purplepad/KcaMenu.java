@@ -390,7 +390,7 @@ public class KcaMenu extends Screen {
             case "HUD & alerts" -> "crystal hollows map poi regions landmarks minimap wrong pet mole low tools bad lobby notification terror stacks lobby day bal pet spawn detector";
             case "NPC highlights" -> "yolkar npc box outlines mob markers";
             case "Customization" -> "seasonal particles animation wheel theme sound pack";
-            case "CN Gambling" -> "misc gamble gambling jackpot vault spin rare drop wheel odds preview loot zoom reset settings defaults";
+            case "CN Gambling" -> "reward animations misc gamble gambling jackpot vault spin rare drop wheel odds preview loot zoom finale settings";
             case "Timing" -> "gambling quick roll quick spin hotkey speed opening game reveal";
             case "Sounds" -> "yolkar crystal apparatus tool key bal place chest";
             case "Achievements" -> "progress unlock challenges";
@@ -409,7 +409,7 @@ public class KcaMenu extends Screen {
                     pages.add(new Target(section.displayTitle(),section.desc(),()->show(nucleus(section,this)),section.icon()));
                 }
                 pages.add(new Target(gambling.displayTitle(),gambling.desc(),()->show(nucleus(gambling,this)),gambling.icon()));
-                var order=List.of("Tool finder","Waypoints","NPC highlights","Speedruns","Crystal checklist","HUD & alerts","Reward animations","Sounds","Themes and effects");
+                var order=List.of("Tool finder","Waypoints","NPC highlights","Speedruns","Crystal checklist","HUD & alerts","CN Gambling","Sounds","Themes and effects");
                 pages.sort(Comparator.comparingInt(target->{int pos=order.indexOf(target.name);return pos<0?order.size():pos;}));
             }
             case 1 -> {

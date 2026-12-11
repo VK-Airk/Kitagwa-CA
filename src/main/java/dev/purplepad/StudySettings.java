@@ -12,36 +12,39 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
 /** Native settings sheets using the proportions, rows and section tabs of the design study. */
-final class StudySettings extends Screen {
+class StudySettings extends Screen {
     private static final int PAPER=0xff2d2430, LINE=0xff553e50, TYPE=0xfff5e9f1, DIM=0xffc9b5c4, PINK=0xffeda1c1;
-    private final BrowseDetail window;
+    final BrowseDetail window;
     final String section;
     private final Identifier heading;
-    private final NucleusConfig cfg=NucleusMod.CONFIG;
+    final NucleusConfig cfg=NucleusMod.CONFIG;
     private final List<Row> rows=new ArrayList<>();
-    private int tab, nextY, rowRight;
+    int tab, nextY, rowRight;
     private int floorIndex=7,pressX,pressY;
     private long pressedAt;
     private String[] choices;
     private Consumer<Integer> choose;
     private String choiceTitle;
-    private boolean volumeDirty;
+    private int listScroll;
+    boolean volumeDirty;
     private String sample="",sampleNote="";
     private TimerConfig padPreview;
     private final long sampleStart=System.nanoTime();
+    boolean showingChoices(){return choices!=null;}
     boolean dismissChoices(){
         if(choices==null)return false;
-        choices=null;rebuildWidgets();return true;
+        choices=null;window.sheetScroll(listScroll);rebuildWidgets();return true;
     }
     private List<String> report=List.of();
     private int reportWidth;
     private record Row(String name,String detail,int y){}
-    private static final List<String> PAGES=List.of("Reward animations","Secrets and rooms","Waypoints","Speedruns","Appearance","Gameplay","Crystal checklist","Tool finder","Timer and stopwatch","HUD & alerts","NPC highlights","Sounds","Themes and effects","Damage numbers","Purple Pad Timer","Item rarity backgrounds","Dungeon records");
+    private static final List<String> PAGES=List.of("Secrets and rooms","Waypoints","Speedruns","Appearance","Gameplay","Crystal checklist","Tool finder","Timer and stopwatch","HUD & alerts","NPC highlights","Sounds","Themes and effects","Damage numbers","Purple Pad Timer","Item rarity backgrounds","Dungeon records");
     static StudySettings create(BrowseDetail w,String name){
+        if(name.equals("CN Gambling"))return new CnGamblingSettings(w);
         if(!PAGES.contains(name))return null;
         return new StudySettings(w,name);
     }
-    private StudySettings(BrowseDetail w,String name){
+    StudySettings(BrowseDetail w,String name){
         super(Component.literal(name));window=w;section=name;
         heading=Identifier.fromNamespaceAndPath("kca","textures/gui/headings/"+name.toLowerCase(Locale.ROOT).replace("&","and").replace(' ','_')+".png");
     }
@@ -56,7 +59,7 @@ final class StudySettings extends Screen {
         });
     }
     @FunctionalInterface interface Painter{void draw(GuiGraphicsExtractor g,int x,int y,boolean hover);}
-    private void control(String name,String value,int x,int y,int w,boolean dropdown,Runnable action){
+    void control(String name,String value,int x,int y,int w,boolean dropdown,Runnable action){
         button(name,x,y,w,20,action,(g,l,t,hot)->{
             KcaMenu.round(g,l+1,t+2,w,20,3,0x89100812);KcaMenu.round(g,l,t,w,20,2,hot?PINK:0xff795e72);KcaMenu.round(g,l+1,t+1,w-2,18,1,hot?0xff51394a:PAPER);
             MenuType.center(g,value,l+w/2-5,t+5,9.5f,TYPE);
@@ -67,34 +70,34 @@ final class StudySettings extends Screen {
         var pose=g.pose();pose.pushMatrix();pose.translate(x,y);pose.rotate(down?(float)Math.PI/2:0);
         pose.rotate((float)Math.PI/4);g.fill(-4,-1,1,1,0xffebd7e4);pose.rotate(-(float)Math.PI/2);g.fill(-4,-1,1,1,0xffebd7e4);pose.popMatrix();
     }
-    private int row(String name,String description,int controls){
+    int row(String name,String description,int controls){
         int y=nextY;rows.add(new Row(MenuType.fit(name,rowRight-26-controls,10.5f),MenuType.fit(description,rowRight-26-controls,8.1f),y));nextY+=34;return y;
     }
-    private void toggle(String name,String description,boolean on,Consumer<Boolean> setter){
-        int y=row(name,description,name.equals("Legacy 3D reward")?100:29),w=27;
+    void toggle(String name,String description,boolean on,Consumer<Boolean> setter){
+        int y=row(name,description,29),w=27;
         button(name,rowRight-w,y+5,w,22,()->{setter.accept(!on);cfg.save();rebuildWidgets();},(g,l,t,hot)->{
             if(!cfg.pillMenuSwitches){DiamondControl.marker(g,l+w/2,t+11,7,hot?TYPE:PINK,on?1:0,true);return;}
             KcaMenu.round(g,l+2,t+5,23,12,6,on?PINK:0xff574859);
             KcaMenu.round(g,l+(on?14:4),t+7,8,8,4,on?0xff302030:0xffc8b8c9);
         });
     }
-    private void action(String name,String desc,String text,Runnable action){
+    void action(String name,String desc,String text,Runnable action){
         int y=row(name,desc,96);control(name,text,rowRight-91,y+6,91,false,action);
     }
-    private void select(String name,String desc,String value,String[] values,Consumer<Integer> setter){
+    void select(String name,String desc,String value,String[] values,Consumer<Integer> setter){
         int y=row(name,desc,103);
-        control(name,value,rowRight-100,y+6,100,true,()->{choices=values;choose=setter;choiceTitle=name;rebuildWidgets();});
+        control(name,value,rowRight-100,y+6,100,true,()->{listScroll=window.sheetScroll(0);choices=values;choose=setter;choiceTitle=name;rebuildWidgets();});
     }
-    private <E extends Enum<E>> void selectEnum(String name,String desc,E value,E[] options,Consumer<E> setter){
+    <E extends Enum<E>> void selectEnum(String name,String desc,E value,E[] options,Consumer<E> setter){
         select(name,desc,value.toString(),Arrays.stream(options).map(Object::toString).toArray(String[]::new),i->setter.accept(options[i]));
     }
-    private void tabs(String... labels){
+    void tabs(String... labels){
         int x=19;
         for(int i=0;i<labels.length;i++){
             int index=i,w=(int)Math.ceil(MenuType.width(labels[i],10))+15;
             button(labels[i],x,38,w,20,()->{
                 if(section.equals("Speedruns") && index!=0){minecraft.gui.setScreen(new RunHistoryScreen(window,index==1));return;}
-                tab=index;rebuildWidgets();
+                window.sheetScroll(0);tab=index;rebuildWidgets();
             },(g,l,t,hot)->{
                 MenuType.center(g,labels[index],l+w/2,t+4,10,index==tab?TYPE:hot?PINK:DIM);
                 if(index==tab)g.fill(l,t+17,l+w,t+19,PINK);
@@ -112,10 +115,10 @@ final class StudySettings extends Screen {
         for(int i=0;i<choices.length;i++){
             int idx=i;String label=choices[i];
             button(label,x+5,y+25+i*23,w-10,21,()->{
-                var setter=choose;choices=null;setter.accept(idx);cfg.save();rebuildWidgets();
+                var setter=choose;choices=null;window.sheetScroll(listScroll);setter.accept(idx);cfg.save();rebuildWidgets();
             },(g,l,t,hot)->{if(hot)KcaMenu.round(g,l,t,w-10,21,2,0xff55394d);MenuType.draw(g,label,l+7,t+5,10,TYPE);});
         }
-        button("Close choices",x+w-23,y+2,21,20,()->{choices=null;rebuildWidgets();},(g,l,t,hot)->MenuType.draw(g,"×",l+7,t+3,12,PINK));
+        button("Close choices",x+w-23,y+2,21,20,this::dismissChoices,(g,l,t,hot)->MenuType.draw(g,"×",l+7,t+3,12,PINK));
     }
     private record GemRow(NucleusConfig.Gem gem,int y){}
     private final List<GemRow> gems=new ArrayList<>();
@@ -126,40 +129,10 @@ final class StudySettings extends Screen {
         });
     }
     private static final Identifier ARROW=DiamondControl.texture("down");
-    private void full(String caption){action(caption,"", "Open",()->window.openEditor(-1));}
-    private void advanced(String label,String desc,int sub){action(label,desc,"Open",()->window.openEditor(sub));}
-    private void rewards(){
-        tabs("Reveal & style","Drops","Timing","Sounds");
-        if(tab==0){
-            selectEnum("Ending","How the final prize is revealed.",cfg.rewardReveal,NucleusConfig.Reveal.values(),v->cfg.rewardReveal=v);
-            toggle("Near misses","Pull the next item into view before the prize lands.",cfg.nearMiss,v->cfg.nearMiss=v);
-            int y=nextY;
-            toggle("Legacy 3D reward","Use the item model for the final reveal.",cfg.legacyRewardPopup,v->{cfg.legacyRewardPopup=v;if(v)openModel();});
-            control("Preview  ›","Preview",rowRight-94,y+6,59,false,this::openModel);
-            toggle("Spin 2D rewards","Rotate flat rewards when they land.",cfg.spin2dRewards,v->cfg.spin2dRewards=v);
-            selectEnum("Animation","Choose the game that plays before the reward.",cfg.selectedGame(),NucleusConfig.PLAYABLE,v->cfg.gambleGame=v);
-            selectEnum("Prism colors","Palette for the prism wheel.",cfg.wheelPalette,NucleusConfig.WheelPalette.values(),v->cfg.wheelPalette=v);
-            toggle("Wheel sparkles","Show particles around the wheel.",cfg.wheelSparkles,v->cfg.wheelSparkles=v);
-            advanced("Wheel and vault settings","Pointers, roll styles, vault trails and lock effects.",5);
-        }else if(tab==1){
-            toggle("Reward animations","Play the reveal when a drop lands.",cfg.jackpotEnabled,v->cfg.jackpotEnabled=v);
-            advanced("Drop rules","Choose which animation each reward uses.",8);
-            advanced("Drop titles","Edit the value tiers and Jade Dye title.",2);
-            advanced("Test a reward","Choose a drop and play its animation.",0);
-        }else if(tab==2){
-            toggle("Wheel opening","Play the opening sequence.",cfg.wheelOpening,v->cfg.wheelOpening=v);
-            advanced("Animation speeds","Set opening, wheel and reveal speed.",4);
-            advanced("Random rotation","Choose the games in the rotation.",9);
-        }else{
-            toggle("Vault lock sounds","Play the lock sounds during a vault reveal.",cfg.vaultLockSounds,v->cfg.vaultLockSounds=v);
-            advanced("Animation audio","Adjust the mix and select win and loss sounds.",0);
-            action("Sound mixer","Sound packs, triggers and volume.","Open",()->window.openNucleusSection(KcaNucleusSettings.Tab.SOUNDS));
-        }
-    }
-    private void openModel(){minecraft.gui.setScreen(new RewardRotationScreen(window));}
-    private void page(){
+    private void full(String caption){action(caption,"", "Open",()->window.openEditor());}
+    void page(){
         nextY=44;rowRight=width-22;
-        if(section.equals("Reward animations")){rewards();return;}
+        
         if(section.equals("Secrets and rooms")){
             rowRight=(int)(width*.56);
             toggle("Secrets HUD","Show room and secret counts during a run.",RunStats.hud,v->RunStats.options(v,RunStats.chat));
@@ -241,6 +214,7 @@ final class StudySettings extends Screen {
             toggle("Quiet chat","Reduce KCA chat output.",cfg.quietChat,v->cfg.quietChat=v);
             toggle("Ubik reminder","Remind you when Split or Steal is ready.",cfg.ubikReminder,v->cfg.ubikReminder=v);
             full("Gameplay settings");
+            action("Reset all KCA settings","Restore the defaults across the mod.","Reset…",()->ConfirmResetScreen.open(window));
         }else if(section.equals("Timer and stopwatch")){
             rowRight=(int)(width*.56);
             toggle("Clock HUD","Show the active timer or stopwatch.",cfg.clockHud,v->cfg.clockHud=v);
@@ -275,7 +249,7 @@ final class StudySettings extends Screen {
                 toggle("Terror stacks","Show Terror armor stacks.",cfg.terrorStacksEnabled,v->cfg.terrorStacksEnabled=v);
             }else if(tab==1){
                 sample=cfg.petAlertEnabled?"Check your active pet":"Pet warning hidden";sampleNote="Sample alert";
-                toggle("Wrong pet","Warn when your active pet differs from the expected pet.",cfg.petAlertEnabled,v->cfg.petAlertEnabled=v);
+                toggle("Wrong pet","Check for Mole at 5/5 crystals or while detecting in the Mines of Divan.",cfg.petAlertEnabled,v->cfg.petAlertEnabled=v);
                 toggle("Low tools","Warn before your scavenged tools run out.",cfg.lowToolsAlertEnabled,v->cfg.lowToolsAlertEnabled=v);
                 toggle("Check Mole","Include the active pet in the tool reminder.",cfg.moleToolReminder,v->cfg.moleToolReminder=v);
                 toggle("Old or revisited lobby","Warn when joining an old or familiar Hollows lobby.",cfg.badLobbyAlertEnabled,v->cfg.badLobbyAlertEnabled=v);
@@ -294,7 +268,7 @@ final class StudySettings extends Screen {
             if(tab==0){
                 toggle("Objective sounds","Play audio for enabled triggers.",cfg.objectiveSoundOn,v->cfg.objectiveSoundOn=v);
                 int y=row("Objective volume","Applies to all objective cues.",144);addRenderableWidget(new IntSlider(rowRight-136,y+6,136,"",0,200,cfg.objectiveSoundVolume,"%",n->{cfg.objectiveSoundVolume=n;volumeDirty=true;}));
-                full("Sound packs and mixer");
+                full("Objective sound mixer");
             }else{
                 toggle("Crystal found","Play when the crystal counter increases.",cfg.soundCrystal,v->cfg.soundCrystal=v);
                 toggle("Crystal placed","Play when a crystal is placed.",cfg.soundPlace,v->cfg.soundPlace=v);
@@ -333,14 +307,14 @@ final class StudySettings extends Screen {
         if(choices!=null){choices();return;}
         page();
     }
-    int neededHeight(){return choices==null?nextY+8:Math.max(nextY+8,(choices.length+1)*23+12);}
+    int neededHeight(){return choices==null?nextY+8:(choices.length+1)*23+12;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
         if(choices!=null){
             int w=Math.min(205,width-16),h=(choices.length+1)*23+10,x=(width-w)/2,y=Math.max(1,(height-h)/2);
             g.fill(0,0,width,height,0x99150f19);KcaMenu.round(g,x,y,w,h,3,PAPER);MenuType.draw(g,choiceTitle,x+10,y+6,11,PINK);
         }else{
             int left=19;
-            if(!MenuType.face().equals("Book serif"))MenuType.draw(g,section,left,13,19,TYPE);
+            if(section.equals("CN Gambling") || !MenuType.face().equals("Book serif"))MenuType.draw(g,section,left,13,19,TYPE);
             else g.blit(heading,left,13,left+216,39,0,1,0,1);
             for(var r:rows){
                 g.fill(left,r.y,rowRight,r.y+1,LINE);

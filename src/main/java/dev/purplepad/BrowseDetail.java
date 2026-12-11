@@ -21,9 +21,9 @@ public final class BrowseDetail extends KcaMenu {
     boolean history(){return editor instanceof com.nucleus.client.RunHistoryScreen;}
     boolean sheet(){return content instanceof StudySettings;}
     boolean dialog(){return editor instanceof com.nucleus.client.RewardRotationScreen || editor instanceof SecretMessageScreen;}
-    void openEditor(int sub){
+    int sheetScroll(int value){int previous=scroll;scroll=value;return previous;}
+    void openEditor(){
         advanced=true;content=editor;scroll=0;logicalWidth=-1;rebuildWidgets();
-        if(sub>=0 && editor instanceof KcaNucleusSettings settings)settings.rewardSection(sub);
     }
     void openNucleusSection(KcaNucleusSettings.Tab tab){
         minecraft.gui.setScreen(new KcaNucleusSettings(KcaNucleusSettings.sections(tab).getFirst(),this));
@@ -51,7 +51,8 @@ public final class BrowseDetail extends KcaMenu {
         String name=titleText().split(" / ",2)[0];
         if(page instanceof ClockSettings)name="Timer and stopwatch";
         boolean deep=page instanceof KcaNucleusSettings n && n.hasSearchTarget() || prior instanceof KcaMenu m && !m.query.isBlank();
-        if(!deep && !(prior instanceof BrowseDetail previous && previous.advanced && previous.editor==page))study=StudySettings.create(this,name);
+        if(name.equals("CN Gambling") || !deep && !(prior instanceof BrowseDetail previous && previous.advanced && previous.editor==page))study=StudySettings.create(this,name);
+        if(study instanceof CnGamblingSettings cn && page instanceof KcaNucleusSettings settings)cn.tab=settings.gamblingTab();
         content=study==null?editor:study;
     }
     String titleText(){
@@ -66,7 +67,7 @@ public final class BrowseDetail extends KcaMenu {
         if(name.equals("Waypoints") && title.startsWith("NPC highlights"))return true;
         if(editor instanceof KcaMenu || editor instanceof KcaNucleusSettings)return title.equalsIgnoreCase(name) || title.startsWith(name+" /");
         if(editor instanceof ClockSettings)return name.equals("Timer and stopwatch");
-        if(editor instanceof com.nucleus.client.RewardRotationScreen)return name.equals("Reward animations");
+        if(editor instanceof com.nucleus.client.RewardRotationScreen)return name.equals("CN Gambling");
         if(editor instanceof com.nucleus.client.RunHistoryScreen)return name.equals("Speedruns");
         if(editor instanceof SecretMessageScreen)return name.equals("Secrets and rooms");
         return name.equals(picked) || name.equalsIgnoreCase(title);
@@ -184,7 +185,8 @@ public final class BrowseDetail extends KcaMenu {
         if(content.mouseScrolled(localX(x),localY(y),dx,dy))return true;
         int next=Math.clamp(scroll-(int)Math.round(dy*20),0,maxScroll);boolean changed=next!=scroll;scroll=next;return changed;
     }
-    @Override public boolean keyPressed(KeyEvent e){if(e.key()==KEY_ESCAPE && (sheet() || advanced || !query.isBlank())){onClose();return true;}
+    @Override public boolean keyPressed(KeyEvent e){if(sheet() && study instanceof CnGamblingSettings cn && cn.captureKey(e))return true;
+        if(e.key()==KEY_ESCAPE && (sheet() || advanced || !query.isBlank())){onClose();return true;}
         return editorFocus?content.keyPressed(e):super.keyPressed(e);}
     @Override public boolean keyReleased(KeyEvent e){return editorFocus?content.keyReleased(e):super.keyReleased(e);}
     @Override public boolean charTyped(CharacterEvent e){return editorFocus?content.charTyped(e):super.charTyped(e);}

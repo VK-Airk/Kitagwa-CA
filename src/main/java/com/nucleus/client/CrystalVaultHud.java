@@ -370,7 +370,32 @@ final class CrystalVaultHud {
         pose.popMatrix();
     }
     private static final float KEY_STEP=.125f, FLIGHT_TIME=.265f, TURN_TIME=.105f, KEY_SEATED=FLIGHT_TIME+TURN_TIME;
-    static float endingKeys(float p,boolean fromVault){return fromVault?1:Math.min(1,p/.23f);}
+    private static final float ENDING_KEY_PHASE=.23f;
+    static float endingKeys(float p,boolean fromVault){return fromVault?1:Math.min(1,p/ENDING_KEY_PHASE);}
+
+    // Use the inverse of the key and gate poses to schedule audible impacts ahead of playback.
+    static void scorePhase(Synth.ScoreTrack score,long start,long duration,boolean ending,boolean paired,
+                           float[][] insert,float[][] click,float[][] shutter,long now){
+        float range=ending?fullyOpen(paired):1f;
+        if(!ending || !paired){
+            for(int i=0;i<LOCKS.length;i++){
+                float phase=(KEY_SEATED+i*KEY_STEP)*(ending?ENDING_KEY_PHASE:1f)/range;
+                double at=start+duration*(double)phase;
+                if(at>=now){
+                    sample(score,insert,at,.55,.92f+(i+1)*.035f);
+                    sample(score,click,at,.37,.85f+(i+1)*.05f);
+                }
+            }
+        }
+        if(ending || !paired){
+            double at=start+duration*(double)(ending?endingGate(paired)/range:GATE_START);
+            if(at>=now)sample(score,shutter,at,.60,.91f);
+        }
+    }
+
+    private static void sample(Synth.ScoreTrack score,float[][] pcm,double at,double gain,float pitch){
+        score.add(new Synth.SampleVoice(pcm[0],(int)pcm[1][0],pitch).at(at).gain(gain));
+    }
     static float fullyOpen(boolean fromVault){return endingGate(fromVault)+.30f;}
     static float endingGate(boolean fromVault){return fromVault?.035f:.21f;}
     static final float GATE_START=KEY_STEP*4+KEY_SEATED+.025f;

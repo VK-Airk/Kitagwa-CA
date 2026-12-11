@@ -112,7 +112,7 @@ public class NucleusClient implements ClientModInitializer {
 		});
 
 		addHud("bal-timer", BalTimerHud.INSTANCE);
-		addHud("jackpot", JackpotHud.INSTANCE);
+
 		addHud("speedrun", SpeedrunHud.INSTANCE);
 		addHud("lobby-day", LobbyDayHud.INSTANCE);
 		addHud("scavenger", ScavengerHud.INSTANCE);
