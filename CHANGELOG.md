@@ -1,5 +1,28 @@
 # KCA changelog
 
+## 1.20 series
+
+**KCA 1.20.3 ships December 11, 2026 for Minecraft 26.2 and 26.3.** This summary covers the full 1.20 series since [1.19.6](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.19.6...v1.20.3).
+
+### Chest value and profit
+
+- Open **General → Gameplay → Chest overlay** to enable chest estimates. Classic shows a text list. Detailed, KCA and Fancy include item icons. Sort by value, quantity or name.
+- Drag the list to move it, drag the bottom-right corner to resize it, or scroll for more items. You can also set the width, visible rows and scale. Position and size are saved.
+- Hover a row to mark each matching stack in the open chest or active storage page. This also works with Skysoft’s storage grid. Copies on other pages and items in your inventory stay unmarked.
+- Set selling fees and extra costs. Dungeon profit can include the opening price. Enable **Storage profit** to show net estimates for storage too. Missing prices mark totals as partial and hide the net.
+- KCA reuses cached prices and grouped rows. Price refreshes and changes in your player inventory no longer force the chest contents to be rebuilt.
+
+### HUDs and navigation
+
+- **General → Appearance → Set all HUD styles** applies one style across the supported HUDs. You can still override them individually. Simple uses Classic for the chest overlay. Disabled chest overlays stay off.
+- Timer styles save independently. Gameplay has more room below Timer. CN Gambling opens directly, with Sounds and Themes still available through search and the section bar.
+- Search includes settings, descriptions, tabs and party command aliases. Each build updates its search list from the settings screens.
+
+### Party chat and resource packs
+
+- Party commands handle formatted names and ranks, check which source mods are available and clear pending replies when leaving a party. The SBO integration handles both direct and queued replies.
+- **General → Gameplay → SkyBlock pack priority** places the accepted server pack below your local packs on reload, keeping the order you chose for your packs. Turn the setting off to use the usual order.
+
 ## 1.19 series
 
 **KCA 1.19.6 shipped December 11, 2026 for Minecraft 26.2 and 26.3.** This update covers the windowed settings work from 1.18 and all 1.19 builds through 1.19.6. The last GitHub release before this series was 1.17.14. [Compare the two releases](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.17.14...v1.19.6)

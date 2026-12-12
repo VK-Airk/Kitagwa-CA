@@ -91,6 +91,16 @@ public class NucleusConfig {
     }
     public boolean vaultKeyLoops = true, vaultKeyTrails = true, vaultLockSounds = true;
     public boolean coolTrialAccent = false;
+    public boolean skyBlockPackBelowLocal = true;
+    public enum ChestStyle { Off, Detailed, Classic, KCA, Fancy }
+    public enum ChestOrder { Value, Quantity, Name }
+    public ChestOrder chestOrder = ChestOrder.Value;
+    public boolean chestHighlight = true, chestDeductCost = true, chestStorageNet;
+    public int chestScale = 100;
+    public int chestWidth = 174, chestRows = 7, chestFeePercent, chestExtraCost;
+    public ChestStyle chestValue = ChestStyle.Off;
+    // Fractions of the available travel, in thousandths. -1 uses automatic docking.
+    public int chestPanelX = -1, chestPanelY = -1;
     public boolean rarityBackgrounds, rarityCircular, rarityLegacy;
     public boolean rarityHotbar=true;
     public boolean rarityStorage=true;
@@ -463,7 +473,14 @@ public class NucleusConfig {
         if(gambleTitles==null)gambleTitles=new java.util.HashMap<>();
         gambleTitles.replaceAll((k,v)->v==null?"":v.strip());
         gambleTitles.values().removeIf(v->v.isEmpty() || v.length()>28 || v.chars().anyMatch(Character::isISOControl));
-		if (partyDisabled == null) partyDisabled = new java.util.HashSet<>();
+		if (chestValue == null) chestValue = ChestStyle.Off;
+        if (chestOrder == null) chestOrder = ChestOrder.Value;
+        chestScale = range(chestScale, 60, 200, 100);
+        chestWidth = range(chestWidth, 134, 360, 174);
+        chestRows = range(chestRows, 1, 54, 7);
+        chestFeePercent = range(chestFeePercent, 0, 100, 0);
+        chestExtraCost = Math.max(0, chestExtraCost);
+        if (partyDisabled == null) partyDisabled = new java.util.HashSet<>();
 		if (partyTriggers == null || partyTriggers.isBlank()) partyTriggers = "!";
 		if (partyChannelMarkers == null || partyChannelMarkers.isBlank()) partyChannelMarkers = "Party >,.pc";
 		if (!"pc".equals(partyReplyRoute)) partyReplyRoute = "pchat";

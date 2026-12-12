@@ -38,6 +38,7 @@ final class KcaClocks {
                 int y=Math.clamp(cfg.ubikY,0,Math.max(0,g.guiHeight()-Math.round(mc.font.lineHeight*cfg.ubikScale)));
                 g.pose().pushMatrix();
                 g.pose().translate(x,y);g.pose().scale(cfg.ubikScale,cfg.ubikScale);
+                com.nucleus.client.HudTint.style().backdrop(g,-4,-3,mc.font.width(ubikLabel)+4,12,cfg.nucleusAccent);
                 g.text(mc.font,ubikLabel,0,0,ubikSeconds==0?0xff8de8ac:KcaTheme.PETAL,true);
                 g.pose().popMatrix();
             });
@@ -55,13 +56,19 @@ final class KcaClocks {
                 if(timerEnd!=0){
                     long secs=Math.max(0,timerEnd-System.currentTimeMillis()+999)/1000;
                     if(secs!=lastTimerSecond){lastTimerSecond=secs;timerLabel="Timer  "+format(secs*1000);}
-                    g.text(mc.font,timerLabel,0,y,KcaTheme.PETAL,true);y+=11;
+                    y+=11;
                 }
                 if(running || elapsed>0){
                     long secs=(elapsed+(running?System.nanoTime()-stopwatchStart:0))/1_000_000_000L;
                     if(secs!=lastWatchSecond){lastWatchSecond=secs;watchLabel="Stopwatch  "+format(secs*1000)+(running?"":" (paused)");}
-                    g.text(mc.font,watchLabel,0,y,0xffdeeddc,true);
                 }
+                boolean watching=running || elapsed>0;
+                if(cfg.nucleusHudStyle!=HudStyle.SIMPLE){
+                    int w=Math.max(timerEnd!=0?mc.font.width(timerLabel):0,watching?mc.font.width(watchLabel):0);
+                    com.nucleus.client.HudTint.style().backdrop(g,-4,-3,w+4,watching && timerEnd!=0?23:12,cfg.nucleusAccent);
+                }
+                if(timerEnd!=0)g.text(mc.font,timerLabel,0,0,KcaTheme.PETAL,true);
+                if(watching)g.text(mc.font,watchLabel,0,y,0xffdeeddc,true);
                 g.pose().popMatrix();
             });
         ScreenEvents.AFTER_INIT.register((mc,screen,w,h)->{

@@ -11,6 +11,24 @@ final class PartySources {
     private static final String NOAMM="com.github.noamm9.features.impl.general.PartyHelper";
     private static final String IQ="net.iqaddons.mod.";
     private static Object iqFormatter;
+    private static Method statsMethod;
+    private static void sendStats(Boolean total) throws ReflectiveOperationException {
+        Object stats=singleton("net.sbo.mod.diana.DianaStats");
+        if(statsMethod==null){
+            // Kotlin internal methods carry the module and Minecraft version in their suffix.
+            for(Method method:stats.getClass().getMethods()){
+                String name=method.getName();
+                if((name.equals("sendPlayerStats") || name.startsWith("sendPlayerStats$"))
+                        && method.getParameterCount()==1 && method.getParameterTypes()[0]==Boolean.class
+                        && method.getReturnType()==void.class){
+                    statsMethod=method;
+                    break;
+                }
+            }
+            if(statsMethod==null)throw new NoSuchMethodException("SBO sendPlayerStats");
+        }
+        statsMethod.invoke(stats,total);
+    }
     private PartySources(){}
     static boolean loaded(String id){return FabricLoader.getInstance().isModLoaded(id);}
     private static Class<?> type(String name)throws ClassNotFoundException{return Class.forName(name);}
@@ -109,10 +127,14 @@ final class PartySources {
         switch(key){
             case "since" -> call(handler,"handleSinceCommand",new Class<?>[]{String.class},args.length>0?args[0]:null);
             case "stats","totalstats","sessionstats" -> {
-                if(args.length==1 && addressed(args))call(singleton("net.sbo.mod.diana.DianaStats"),"sendPlayerStats$sbo_0_8_0_26_1_2",
-                    new Class<?>[]{Boolean.class},key.equals("sessionstats")?null:Boolean.valueOf(key.equals("totalstats")));
+                if(args.length==1 && addressed(args))sendStats(key.equals("sessionstats")?null:Boolean.valueOf(key.equals("totalstats")));
             }
-            case "version" -> {Object mod=singleton("net.sbo.mod.SBOKotlin");PartyChat.reply("SBO "+get(mod,"getVersion")+" | Minecraft "+get(mod,"getMcVersion"));}
+            case "version" -> {
+                var loader=FabricLoader.getInstance();
+                String version=loader.getModContainer("sbo").orElseThrow().getMetadata().getVersion().getFriendlyString();
+                String minecraft=loader.getModContainer("minecraft").orElseThrow().getMetadata().getVersion().getFriendlyString();
+                PartyChat.reply("SBO "+version+" | Minecraft "+minecraft);
+            }
             case "q" -> {Object manager=singleton("net.sbo.mod.partyfinder.PartyFinderManager");if(Boolean.TRUE.equals(get(manager,"isLeader")))
                 PartyChat.reply(Boolean.TRUE.equals(get(manager,"getInQueue"))?"Party is in queue.":"Party is not in queue.");}
             case "carrot" -> {Field f=handler.getClass().getDeclaredField("carrot");f.setAccessible(true);List<?> values=(List<?>)f.get(null);
@@ -122,7 +144,9 @@ final class PartySources {
                     PartyChat.server("block "+(key.equals("block")?"add ":"remove ")+args[0]);
             }
             default -> {
-                Object cmd=((Map<?,?>)get(handler,"getCommandMap")).get("!"+alias);
+                Map<?,?> commands=(Map<?,?>)get(handler,"getCommandMap");
+                Object cmd=commands.get("!"+alias);
+                if(cmd==null)cmd=commands.get("!"+key);
                 if(cmd==null)throw new NoSuchMethodException("SBO alias !"+alias);
                 Object fn=get(cmd,"getExecute");
                 Object line=type("kotlin.jvm.functions.Function0").getMethod("invoke").invoke(fn);

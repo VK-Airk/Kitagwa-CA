@@ -1,5 +1,4 @@
 package dev.purplepad;
-
 import static com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE;
 import com.nucleus.client.HudTint;
 
@@ -50,9 +49,15 @@ public final class BrowseDetail extends KcaMenu {
         else if(page instanceof SecretMessageScreen || page instanceof TimerSettingsScreen)selectedBranch=2;
         String name=titleText().split(" / ",2)[0];
         if(page instanceof ClockSettings)name="Timer and stopwatch";
-        boolean deep=page instanceof KcaNucleusSettings n && n.hasSearchTarget() || prior instanceof KcaMenu m && !m.query.isBlank();
+        var hit=prior instanceof KcaMenu m?m.searchHit:null;
+        boolean deep=hit==null && (page instanceof KcaNucleusSettings n && n.hasSearchTarget() || prior instanceof KcaMenu m && !m.query.isBlank());
         if(name.equals("CN Gambling") || !deep && !(prior instanceof BrowseDetail previous && previous.advanced && previous.editor==page))study=StudySettings.create(this,name);
         if(study instanceof CnGamblingSettings cn && page instanceof KcaNucleusSettings settings)cn.tab=settings.gamblingTab();
+        if(hit!=null && study!=null && hit.page().equals(name)){
+            study.tab=hit.tab();
+            study.focusLabel=hit.label();
+            if(study instanceof CnGamblingSettings cn && hit.effect()>=0)cn.effects=hit.effect();
+        }
         content=study==null?editor:study;
     }
     String titleText(){

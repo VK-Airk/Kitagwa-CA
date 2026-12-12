@@ -1,5 +1,23 @@
 # Kitagawa Codex Addons
 
+## SkyBlock packs and chest prices
+
+Open **/kca → General → Gameplay**. **SkyBlock pack priority** starts on. On the next resource reload it puts the accepted Hypixel SkyBlock pack below your local packs, keeping their order. This does not download, delete or force-enable any pack.
+
+Enable **Game HUD**, then open **Gameplay → Chest overlay** and choose a style. Chest value starts off. Classic lists items and values as text. Detailed, KCA and Fancy add icons and a panel. Regular chests, Ender Chest pages, backpacks and individual Wood through Bedrock dungeon reward chests are supported.
+
+- Drag with an empty cursor to move the list. Drag the lower-right grip to change its width and maximum visible rows. Scroll over the list to see the other items. Use **Chest scale** to resize the text, icons and controls together. **Reset chest panel** restores automatic placement and size.
+- Sort by value, quantity or name. Hover a row to highlight its matching chest slots using your item background shape and menu accent. **Highlight chest slots** works independently of always-on rarity backgrounds.
+- Dungeon reward chests show estimated net after your selling fee, extra costs and, by default, the chest opening price. Enable **Storage profit** to apply the same fee and extra costs to ordinary chests and backpacks. Click the number on a slider to type an exact amount. Missing prices or an unknown required opening cost hide the net. These estimates do not affect what you pay in game.
+
+KCA uses cached Bazaar buy prices and limited lowest BIN data. For missing quotes it checks available Skysoft and FishMod price caches. Base item prices exclude upgrades. Unpriced items make totals partial. There are no per-slot network requests.
+
+## Search and HUD styles
+
+Type a setting name, part of its description or a party command such as `!ptme`. Scroll through matches or press Enter to open the first visible result. Settings open on the matching tab. Conditional controls still depend on their parent setting. The build indexes literal labels in the settings sheets, and party command search uses KCA's command catalog.
+
+Use **General → Appearance → Set all HUD styles** to choose Simple, KCA, Purple Pad Fancy or Detailed. The choice applies to Nucleus, clocks, the Purple Pad Timer, secrets and the chest overlay if enabled. Simple maps to Classic in chests. You can still change each style separately. In GUI settings, **Apply to all HUDs** copies the selected style.
+
 ## Crystal Nucleus reward settings
 
 Open **Nucleus → CN Gambling** to enable the animation and choose the game. Use **Drop chances** for per-drop animation odds, **Timing** for playback speed, **Effects** for titles and visuals, and **Audio** for sound. **Test animation** previews the selected drop in a world. Choose **3D model** under Reward display to open its rotation preview.
@@ -97,9 +115,9 @@ Browse uses category navigation and a responsive grid of settings cards. Branche
 
 ## Install
 
-1. Close Minecraft and put `KCA-1.13.12-mc26.3.jar` in your active 26.3 Fabric mods folder.
+1. Close Minecraft and put `KCA-1.20.3-mc26.3.jar` in your active 26.3 Fabric mods folder.
 2. Replace your previous KCA JAR. Move any standalone Purple Pad Timer or Mado Nucleus Utilities JAR out of the active folder. KCA uses the existing Nucleus, dungeon and timer settings. Other Noamm features still require Noamm. If you keep Noamm and see two dungeon reports, switch off one chat printer.
-3. Use Java 25+, Fabric Loader 0.19.5+, and Fabric API 0.161.0+ for 26.3. Mod Menu is optional.
+3. Use Java 25+, Fabric Loader 0.19.5+, and Fabric API 0.167.0+ for 26.3. Mod Menu is optional.
 
 ## Party chat commands
 

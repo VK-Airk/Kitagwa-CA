@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 
 public final class GuiSettingsScreen extends Screen {
     public enum Element {
-        TIMER("Purple Pad Timer"), COUNTER("Secrets and rooms"), NUCLEUS("Nucleus text HUDs");
+        TIMER("Purple Pad Timer"), COUNTER("Secrets and rooms"), NUCLEUS("Nucleus & clocks");
         final String label;
         Element(String label) { this.label = label; }
     }
@@ -57,8 +57,8 @@ public final class GuiSettingsScreen extends Screen {
         rebuildWidgets();
     }
 
-    private void option(String label, int column, int y, boolean selected, Runnable action) {
-        int w = (inner - 8) / 3;
+    private void option(String label, int column, int columns, int y, boolean selected, Runnable action) {
+        int w = (inner + 4) / columns - 4;
         var button = addRenderableWidget(new TimerSettingsScreen.PixelButton(left + column * (w + 4), y, w, 20,
             label, selected ? KcaTheme.ROSE : KcaTheme.MUTED, b -> action.run()));
         button.active = !selected;
@@ -71,13 +71,22 @@ public final class GuiSettingsScreen extends Screen {
         timer = draft == null ? PurplePadClient.timerConfig() : draft;
         counter = RunHudEditor.sample();
         counterWidth = counter.stream().mapToInt(font::width).max().orElse(0);
-        for (Element e : Element.values()) if(e==Element.NUCLEUS?KcaEdition.NUCLEUS:KcaEdition.DUNGEONS)option(e.label, e.ordinal(), top + 43, e == element, () -> {
+        for (Element e : Element.values()) if(e==Element.NUCLEUS?KcaEdition.NUCLEUS:KcaEdition.DUNGEONS)option(e.label, e.ordinal(), Element.values().length, top + 43, e == element, () -> {
             element = e;
             rebuildWidgets();
         });
-        for (HudStyle style : HudStyle.values()) option(style.label, style.ordinal(), top + 127,
+        for (HudStyle style : HudStyle.values()) option(style.label, style.ordinal(), HudStyle.values().length, top + 127,
             style == selection(), () -> select(style));
-        addRenderableWidget(new TimerSettingsScreen.PixelButton(width / 2 - 40, top + 161, 80, 20, "Back",
+        addRenderableWidget(new TimerSettingsScreen.PixelButton(width / 2 - 112, top + 161, 140, 20, "Apply to all HUDs",
+            KcaTheme.ROSE, b -> {
+                var style = selection();
+                try { style.applyToAll(); }
+                catch (IOException e) { error = "Could not save timer style."; return; }
+                if (draft != null) draft.setStyle(style);
+                error = "";
+                rebuildWidgets();
+            }));
+        addRenderableWidget(new TimerSettingsScreen.PixelButton(width / 2 + 32, top + 161, 80, 20, "Back",
             KcaTheme.MUTED, b -> onClose()));
     }
 

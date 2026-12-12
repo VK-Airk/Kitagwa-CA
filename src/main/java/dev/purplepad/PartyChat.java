@@ -10,7 +10,7 @@ import net.minecraft.network.chat.Component;
 
 public final class PartyChat {
     private static final Pattern NAME=Pattern.compile("[A-Za-z0-9_]{1,16}");
-    private static final Pattern SENDER=Pattern.compile("^(?:(?:\\[[^\\]\\r\\n]{1,32}\\]|[\\p{So}\\p{M}]+)\\s*)*([A-Za-z0-9_]{1,16})\\s*:\\s*(.{1,256})$");
+    private static final Pattern SENDER=Pattern.compile("^(?:(?:\\[[^\\]\\r\\n]{1,32}\\]|[\\p{So}\\p{M}]++)\\s*)*([A-Za-z0-9_]{1,16})\\s*:\\s*(.{1,256})$");
     private static final Pattern REMOVED=Pattern.compile("^(?:\\[[^\\]\\r\\n]{1,32}\\]\\s+)*([A-Za-z0-9_]{1,16}) has been removed from the party[.!]$");
     private static final Pattern DEPARTED=Pattern.compile("^(?:\\[[^\\]]+\\]\\s+)*([A-Za-z0-9_]{1,16}) (?:has left the party|has been removed from the party|left the party)[.!]?$",Pattern.CASE_INSENSITIVE);
     private static final Pattern JOINED=Pattern.compile("^(?:\\[[^\\]]+\\]\\s+)*([A-Za-z0-9_]{1,16}) joined the party[.!]?$",Pattern.CASE_INSENSITIVE);
@@ -43,6 +43,7 @@ public final class PartyChat {
     private static boolean handling;
     private static String markerSetting="",prefixSetting="";
     private static String[] markerList={},prefixList={};
+    private static final Pattern CONTROLS=Pattern.compile("[\\p{Cntrl}]");
     private static final Pattern WORDS=Pattern.compile("\\s+");
     private static final DateTimeFormatter CLOCK=DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private static StringBuilder preview;
@@ -56,7 +57,7 @@ public final class PartyChat {
     record Request(String sender,String alias,String[] args){}
     static boolean playerName(String name){return NAME.matcher(name).matches();}
     static Request parse(String line,String markers,String prefixes){
-        if(line==null || line.length()>512 || line.indexOf(':')<0)return null;
+        if(line==null || line.length()>512 || line.indexOf(':')<0 || line.indexOf('\n')>=0 || line.indexOf('\r')>=0)return null;
         String plain=line.indexOf('§')<0?line:net.minecraft.ChatFormatting.stripFormatting(line);
         if(plain==null)return null;
         if(!markers.equals(markerSetting)){markerList=parts(markers);markerSetting=markers;}
@@ -95,7 +96,7 @@ public final class PartyChat {
         var mc=Minecraft.getInstance();
         if(!cfg.kcaEnabled || !cfg.partyChatEnabled || mc.player==null || mc.getConnection()==null)return;
         if(lookup!=null)readPartyList(text,System.currentTimeMillis());
-        if(lookup!=null || !awaitingLeave.isEmpty() || !inviteAfterLeave.isEmpty() || lastKicked!=null
+        if(lookup!=null || pingToken!=0 || !replies.isEmpty() || !awaitingLeave.isEmpty() || !inviteAfterLeave.isEmpty() || lastKicked!=null
             || text.contains("has been removed from the party") || expectConfirm!=0 || autoOffAt!=0){
             String plain=net.minecraft.ChatFormatting.stripFormatting(text);
             if(plain!=null){
@@ -110,7 +111,7 @@ public final class PartyChat {
         var request=parse(text,cfg.partyChannelMarkers,cfg.partyTriggers);
         if(request==null)return;
         var entry=PartyCatalog.aliases.get(request.alias);
-        if(entry==null || cfg.partyDisabled.contains(entry.key()))return;
+        if(entry==null || !enabled(entry))return;
         long now=System.currentTimeMillis();
         credits=Math.min(4,credits+Math.max(0,now-budgetAt)/400.0);budgetAt=now;
         if(credits<1 || replies.size()>=12)return;
@@ -165,6 +166,7 @@ public final class PartyChat {
             }
             case "cf" -> reply(java.util.concurrent.ThreadLocalRandom.current().nextBoolean()?"Heads":"Tails");
             default -> {
+                if(entry.usage().isEmpty() && r.args.length!=0 && !key.equals("reinv") && !key.equals("kpt"))return;
                 if(preview==null && !key.equals("reinv") && now-lastAction<650){reply("Party action is cooling down. Try !"+r.alias+" again in a moment.");return;}
                 String command=switch(key){
                     case "allinv" -> "party settings allinvite";
@@ -292,14 +294,16 @@ public final class PartyChat {
             || plain.startsWith("The party was disbanded") || plain.startsWith("You are not currently in a party")
             || (plain.startsWith("You have joined ") && plain.endsWith(" party!"))
             || plain.startsWith("You have been kicked from the party")){
-            clearReinvites();lastKicked=null;lookup=null;
-            expectConfirm=autoOffAt=0;
+            reset();
         }
+    }
+    private static boolean enabled(PartyCatalog.Entry e){
+        return !NucleusMod.CONFIG.partyDisabled.contains(e.key()) && PartySources.available(PartySources.provider(e));
     }
     private static void help(String[] args){
         if(args.length>0){
             var entry=PartyCatalog.aliases.get(args[0].replaceFirst("^!","").toLowerCase(Locale.ROOT));
-            if(entry!=null){
+            if(entry!=null && enabled(entry)){
                 String names="!"+entry.names().replace(" ",", !");
                 reply(names+(entry.usage().isEmpty()?"":" "+entry.usage())+" — "+entry.description()+" ("+entry.source()+")");
                 return;
@@ -307,7 +311,7 @@ public final class PartyChat {
         }
         int page=1;
         if(args.length>0){try{page=Integer.parseInt(args[0]);}catch(NumberFormatException e){return;}}
-        var enabled=PartyCatalog.entries.stream().filter(e->!NucleusMod.CONFIG.partyDisabled.contains(e.key())).toList();
+        var enabled=PartyCatalog.entries.stream().filter(PartyChat::enabled).toList();
         int pages=Math.max(1,(enabled.size()+8)/9); page=Math.clamp(page,1,pages);
         reply("Commands "+page+"/"+pages+": "+String.join(", ",enabled.subList((page-1)*9,Math.min(page*9,enabled.size())).stream().map(e->"!"+e.key()).toList())+" | !help <page>");
     }
@@ -347,7 +351,7 @@ public final class PartyChat {
         if(preview!=null){preview.append("/").append(NucleusMod.CONFIG.partyReplyRoute).append(" [KCA] ").append(text);return;}
         String clean=net.minecraft.ChatFormatting.stripFormatting(text);
         if(clean==null)return;
-        clean=clean.replaceAll("[\\p{Cntrl}]"," ").strip();
+        clean=CONTROLS.matcher(clean).replaceAll(" ").strip();
         while(!clean.isEmpty()&&replies.size()<12){
             int end=Math.min(clean.length(),232);
             if(end<clean.length()){

@@ -19,7 +19,7 @@ final class CnGamblingSettings extends StudySettings {
     private static final String[] TIERS={"Under 1M","1M+","2.5M+","10M+","50M+","250M+","1B+","Jade Dye"};
     private static final DropType[] DROPS=DropType.values();
     private DropType drop=DropType.DIVANS_ALLOY;
-    private int effects;
+    int effects;
     private boolean binding;
     private String testMessage="";
 

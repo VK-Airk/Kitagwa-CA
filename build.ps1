@@ -31,7 +31,7 @@ if ($Destination) {
 } elseif ($custom) {
     $outputJar = Join-Path $buildDir "KCA-$($manifest.version)-$variant-mc26.3.jar"
 } else {
-    $outputJar = Join-Path $buildDir 'KCA-mc26.3.jar'
+    $outputJar = Join-Path $buildDir "KCA-$($manifest.version)-mc26.3.jar"
 }
 if ($WithoutArtwork -and !$Destination) { $outputJar = [IO.Path]::ChangeExtension($outputJar, $null).TrimEnd('.') + '-no-art.jar' }
 if ([IO.Path]::GetExtension($outputJar) -ne '.jar') { throw 'Choose a .jar output file.' }
@@ -118,6 +118,13 @@ if ($LASTEXITCODE -ne 0) { throw 'HUD geometry tests failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Dungeon report tests failed.' }
 & java -classpath "$classesDir$([IO.Path]::PathSeparator)$testsDir" dev.purplepad.PartyRosterTest
 if ($LASTEXITCODE -ne 0) { throw 'Party roster tests failed.' }
+& java (Join-Path $projectRoot 'tools/IndexSettings.java') (Join-Path $projectRoot 'src/main/java/dev/purplepad') (Join-Path $classesDir 'kca-search.tsv')
+if ($LASTEXITCODE -ne 0) { throw 'Search index generation failed.' }
+$testArgs = Join-Path $buildDir 'integration.args'
+$testPath = (@($classesDir, $testsDir, $classpath) -join [IO.Path]::PathSeparator).Replace('\', '/')
+[IO.File]::WriteAllLines($testArgs, [string[]]@('-classpath', ('"' + $testPath + '"'), 'dev.purplepad.IntegrationRulesTest'))
+& java "@$testArgs"
+if ($LASTEXITCODE -ne 0) { throw 'Chat, pack order or chest tests failed.' }
 Copy-Item -Path (Join-Path $projectRoot 'src/main/resources/*') -Destination $classesDir -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $projectRoot 'LICENSE'), (Join-Path $projectRoot 'NOTICE.md') -Destination $classesDir -Force
 if ($custom) {
@@ -125,7 +132,7 @@ if ($custom) {
     $mixinsFile = Join-Path $classesDir 'purple-pad-timer.mixins.json'
     $mixins = Get-Content -LiteralPath $mixinsFile -Raw -Encoding UTF8 | ConvertFrom-Json
     $branchMixins = @{
-        General = @('BetaNameTag','CompactDamageTag','RaritySlots','RarityHotbar','SkyblockerRarity','SkyblockerStorageRarity','SkysoftStorageRarity')
+        General = @('BetaNameTag','CompactDamageTag','RaritySlots','SkyBlockPackOrder','ChestOverlay','RarityHotbar','SkyblockerRarity','SkyblockerStorageRarity','SkysoftStorageRarity')
         Dungeons = @('ServerPingMixin','StormChatMixin','BladeSplitRecap','NoammClearReport')
         Chat = @('TypedShortcut','ShortcutKeys','SkyblockerShortcuts','SkysoftInventoryShortcuts','PartyPong','SboPartyReply','NoammPartyReply','OdinPartyReply')
     }

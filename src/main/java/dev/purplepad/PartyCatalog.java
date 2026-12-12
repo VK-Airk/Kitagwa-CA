@@ -78,7 +78,7 @@ final class PartyCatalog {
             "stinger fatefulstinger","stingerls fatefulstingerls lsstinger lsfatefulstinger","wool shimmering shimmeringwool",
             "woolls shimmeringwoolls lsshimmering lsshimmeringwool","food brainfood brain","foodls brainfoodls lsbrainfood lsbrain",
             "looting looting7 loot7","lootingls looting7ls lslooting lsloot7","braided braideds","kingshard kingshards",
-            "sphinxshard sphinxshards","minotaurshard minotaurshards","certanshard certanshards","mythofrag frags",
+            "sphinxshard sphinxshards","minotaurshard minotaurshards mtshard mtshards","certanshard certanshards cretanshard cretanshards","mythofrag frags",
             "urns urn cretanurn","hilt hiltofrevelations","sticks stick","feathers feather","coins coin","mobs mob",
             "mf magicfind","playtime","profits"
         };

@@ -184,7 +184,7 @@ public final class DropPrices {
 		return cost;
 	}
 
-	private static long known(String id) {
+	public static long known(String id) {
 		synchronized (PRICES) {
 			Long p = PRICES.get(id);
 			return p != null && p > 0L ? p : 0L;
@@ -324,45 +324,18 @@ public final class DropPrices {
 		} catch (Exception e) {
 			NucleusMod.LOGGER.warn("Bazaar price fetch failed: {}", e.toString());
 		}
-		// Run costs (SkyHanni's profit model): bazaar first, lowest BIN only
-		// when the bazaar doesn't list the item.
-		for (String id : BUNDLE_AH_IDS) {
-			if (got.containsKey(id)) {
-				continue;
-			}
-			try {
-				JsonObject o = getJson(String.format(Locale.ROOT, BIN_URL, id)).getAsJsonObject();
-				long p = o.has("lowest") ? o.get("lowest").getAsLong() : 0L;
-				if (p > 0L) {
-					got.put(id, p);
+		// Make Bazaar quotes available before the slower auction lookups complete.
+		synchronized (PRICES) { PRICES.putAll(got); }
+		for (String[] ids : new String[][]{ BUNDLE_AH_IDS, COST_IDS, BIN_IDS }) {
+			for (String id : ids) {
+				if (ids != BIN_IDS && got.containsKey(id)) continue;
+				try {
+					JsonObject o = getJson(String.format(Locale.ROOT, BIN_URL, id)).getAsJsonObject();
+					long p = o.has("lowest") ? o.get("lowest").getAsLong() : 0L;
+					if (p > 0L) got.put(id, p);
+				} catch (Exception e) {
+					NucleusMod.LOGGER.warn("Lowest BIN fetch failed for {}: {}", id, e.toString());
 				}
-			} catch (Exception e) {
-				NucleusMod.LOGGER.warn("Lowest BIN fetch failed for {}: {}", id, e.toString());
-			}
-		}
-		for (String id : COST_IDS) {
-			if (got.containsKey(id)) {
-				continue;
-			}
-			try {
-				JsonObject o = getJson(String.format(Locale.ROOT, BIN_URL, id)).getAsJsonObject();
-				long p = o.has("lowest") ? o.get("lowest").getAsLong() : 0L;
-				if (p > 0L) {
-					got.put(id, p);
-				}
-			} catch (Exception e) {
-				NucleusMod.LOGGER.warn("Lowest BIN fetch failed for {}: {}", id, e.toString());
-			}
-		}
-		for (String id : BIN_IDS) {
-			try {
-				JsonObject o = getJson(String.format(Locale.ROOT, BIN_URL, id)).getAsJsonObject();
-				long p = o.has("lowest") ? o.get("lowest").getAsLong() : 0L;
-				if (p > 0L) {
-					got.put(id, p);
-				}
-			} catch (Exception e) {
-				NucleusMod.LOGGER.warn("Lowest BIN fetch failed for {}: {}", id, e.toString());
 			}
 		}
 		if (got.isEmpty()) {

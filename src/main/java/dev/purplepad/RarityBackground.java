@@ -87,8 +87,25 @@ public final class RarityBackground {
         return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
     }
     static void swatch(GuiGraphicsExtractor g,int x,int y,int size,RarityShape shape,int rgb){
-        int alpha=NucleusMod.CONFIG.rarityOpacity*255/100;
+        swatch(g,x,y,size,shape,rgb,NucleusMod.CONFIG.rarityOpacity*255/100);
+    }
+    static void highlight(GuiGraphicsExtractor g,int x,int y){
+        var cfg=NucleusMod.CONFIG;
+        int color=cfg.navigationAccent|0xff000000;
+        swatch(g,x,y,16,cfg.backgroundShape(),color,160);
+        g.fill(x-1,y-1,x+17,y,color);
+        g.fill(x-1,y+16,x+17,y+17,color);
+        g.fill(x-1,y,x,y+16,color);
+        g.fill(x+16,y,x+17,y+16,color);
+    }
+    private static void swatch(GuiGraphicsExtractor g,int x,int y,int size,RarityShape shape,int rgb,int alpha){
         if(alpha>0)g.blitSprite(RenderPipelines.GUI_TEXTURED,SPRITES.get(shape),x,y,size,size,(alpha<<24)|(rgb&0xffffff));
+    }
+    public static void highlightStorage(GuiGraphicsExtractor g,ItemStack stack,int x,int y){
+        if (net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof ChestValue.Host host) {
+            ChestValue view=host.kca$chestView();
+            if(view!=null && view.matchesStorage(stack)) highlight(g,x,y);
+        }
     }
     public static void drawStorage(GuiGraphicsExtractor g,ItemStack stack,int x,int y){
         var cfg=NucleusMod.CONFIG;
