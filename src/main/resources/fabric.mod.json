@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "id": "kca",
-  "version": "1.19.6",
+  "version": "1.20.3",
   "name": "Kitagawa Codex Addons",
-  "description": "Airks Modded Bs for things that I like; 1.19.6",
+  "description": "Airks Modded Bs for things that I like; 1.20.3",
   "authors": ["Airk and Codex icl" ],
   "contributors": [
     "Synnerz/devonian contributors (original timer and server tick hook)",

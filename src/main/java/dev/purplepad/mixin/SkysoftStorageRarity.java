@@ -17,4 +17,10 @@ abstract class SkysoftStorageRarity {
     private void kca$storageSlot(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y, CallbackInfo ci) {
         RarityBackground.drawStorage(graphics, stack, x, y);
     }
+
+    // Draw over optional backgrounds but below the item, using the grid's own coordinates.
+    @Inject(method = "draw(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/item/ItemStack;II)V", at = @At("RETURN"), require = 0)
+    private void kca$storageHighlight(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y, CallbackInfo ci) {
+        RarityBackground.highlightStorage(graphics, stack, x, y);
+    }
 }

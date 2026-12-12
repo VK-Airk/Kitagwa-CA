@@ -4,11 +4,11 @@ KCA is a client-side Fabric mod for Hypixel SkyBlock. Download the JAR that matc
 
 | Minecraft | KCA | Download |
 | --- | --- | --- |
-| **26.3** | **1.19.6** | [Download for Minecraft 26.3](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.19.6/downloads/KCA-1.19.6-mc26.3.jar) |
-| **26.2** | **1.19.6** | [Download for Minecraft 26.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.19.6/downloads/KCA-1.19.6-mc26.2.jar) |
+| **26.3** | **1.20.3** | [Download for Minecraft 26.3](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.20.3/downloads/KCA-1.20.3-mc26.3.jar) |
+| **26.2** | **1.20.3** | [Download for Minecraft 26.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.20.3/downloads/KCA-1.20.3-mc26.2.jar) |
 | 26.1.2 (legacy) | 1.13.12 | [Download for Minecraft 26.1.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.13.12/KCA-1.13.12-mc26.1.2.jar) |
 
-The 1.19 series brings the diamond branch map, redesigned settings, a movable 3D reward preview and secrets message editor, and faster winter menu rendering. [All KCA changes since 1.17.14](CHANGELOG.md#119-series) · [Minecraft 26.3 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.3) · [Minecraft 26.2 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.2)
+The 1.20 series adds movable chest price lists, storage highlights, shared HUD styles, searchable settings, and pack priority controls. [All KCA changes since 1.19.6](CHANGELOG.md#120-series) · [Minecraft 26.3 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.3) · [Minecraft 26.2 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.2)
 
 Close Minecraft, replace your previous KCA JAR in your Fabric profile’s mods folder, and restart. Use Fabric API for the same Minecraft version.
 

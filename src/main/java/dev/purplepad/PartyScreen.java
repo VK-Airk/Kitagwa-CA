@@ -19,6 +19,9 @@ final class PartyScreen extends Screen {
     private Shortcuts.Group group=Shortcuts.Group.COMMAND;
     private boolean editing,recording;
     private final LinkedHashSet<String> recorded=new LinkedHashSet<>();
+    static PartyScreen commandPage(Screen parent,PartyCatalog.Entry entry){
+        var screen=new PartyScreen(parent);screen.detail=entry;return screen;
+    }
     static PartyScreen shortcutsPage(Screen parent){var screen=new PartyScreen(parent);screen.tab=2;return screen;}
     static PartyScreen testerPage(Screen parent){var screen=new PartyScreen(parent);screen.tab=3;return screen;}
     private String groupHint(){

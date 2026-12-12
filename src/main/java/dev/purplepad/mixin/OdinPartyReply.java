@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets="com.odtheking.odin.utils.ChatUtilsKt",remap=false)
 abstract class OdinPartyReply {
-    @Inject(method="sendCommand",at=@At("HEAD"),cancellable=true,require=0)
+    @Inject(method="sendCommand(Ljava/lang/String;)V",at=@At("HEAD"),cancellable=true,require=0)
     private static void kca$route(String command, CallbackInfo ci){
         if(PartyChat.captureCommand(command))ci.cancel();
     }

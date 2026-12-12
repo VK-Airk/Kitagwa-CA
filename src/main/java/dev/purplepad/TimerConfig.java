@@ -18,11 +18,13 @@ public final class TimerConfig {
     public boolean simpleMode = true;
     @com.google.gson.annotations.SerializedName(value="kcaBackdrop", alternate={"madoBackdrop"})
     public boolean kcaBackdrop;
+    public boolean detailedBackdrop;
 
-    HudStyle style() { return simpleMode ? HudStyle.SIMPLE : kcaBackdrop ? HudStyle.KCA : HudStyle.FANCY; }
+    HudStyle style() { return simpleMode ? HudStyle.SIMPLE : detailedBackdrop ? HudStyle.DETAILED : kcaBackdrop ? HudStyle.KCA : HudStyle.FANCY; }
     void setStyle(HudStyle style) {
         simpleMode = style == HudStyle.SIMPLE;
         kcaBackdrop = style == HudStyle.KCA;
+        detailedBackdrop = style == HudStyle.DETAILED;
     }
 
     public TimerConfig copy() {
@@ -34,6 +36,7 @@ public final class TimerConfig {
         copy.shadow = shadow;
         copy.simpleMode = simpleMode;
         copy.kcaBackdrop = kcaBackdrop;
+        copy.detailedBackdrop = detailedBackdrop;
         return copy;
     }
 

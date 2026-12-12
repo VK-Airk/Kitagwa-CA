@@ -36,10 +36,9 @@ final class BranchCanvas {
     private static final Shoot[][] SHAPES={
         {new Shoot(3,-1,60,-47,0,-14), new Shoot(1,-1,129,-2,.16f,12), new Shoot(6,-1,48,55,.32f,13),
          new Shoot(0,0,143,-73,.41f,-13), new Shoot(4,0,35,-93,.55f,9),
-         new Shoot(2,1,198,-39,.61f,12), new Shoot(5,1,223,13,.75f,-8),
-         new Shoot(7,2,134,53,.79f,-12), new Shoot(8,2,79,91,.92f,10)},
-        {new Shoot(0,-1,82,55,0,-10),new Shoot(1,-1,-10,87,.16f,9),new Shoot(2,-1,-101,52,.31f,-9),
-         new Shoot(3,0,130,111,.40f,9),new Shoot(4,1,2,153,.56f,8),
+         new Shoot(2,1,198,-39,.61f,12), new Shoot(5,1,223,13,.75f,-8)},
+        {new Shoot(0,-1,65,79,0,-9),new Shoot(1,-1,-10,87,.16f,9),new Shoot(2,-1,-101,52,.31f,-9),
+         new Shoot(3,0,132,120,.40f,9),new Shoot(4,1,2,153,.56f,8),
          new Shoot(5,0,77,169,.66f,12),new Shoot(6,1,-100,141,.81f,-9)},
         {new Shoot(0,-1,57,-52,0,-16),new Shoot(1,-1,85,23,.23f,19),new Shoot(2,1,155,-16,.64f,-12)},
         {new Shoot(0,-1,62,-38,0,-15),new Shoot(1,-1,107,22,.26f,18)},
@@ -59,6 +58,7 @@ final class BranchCanvas {
         float displayX,displayY,t,delay,controlX,controlY,revealAge,light,halfLabel;
         Trail trail;
         Node parent;
+        boolean hasChildren;
         Node(int id,int depth,String name,Identifier icon,float x,float y,float r,Runnable action){
             this.id=id;this.depth=depth;this.name=name;label=new MenuType.MapLabel(name,depth==0?8.8f:7.6f);this.icon=icon;this.x=x;this.y=y;this.r=r;this.action=action;
         }
@@ -102,6 +102,7 @@ final class BranchCanvas {
                 host.mapLeafIcon(id,shoot.section),root.x+sign*shoot.x*sx,root.y+shoot.y*sy,
                 root.r*(parent==root?.79f:.62f),()->host.mapOpen(id,name));
             n.parent=parent;
+            parent.hasChildren=true;
             n.delay=id==0 && n.depth==2?(i%2==1?0:.12f):shoot.delay;
             float vx=n.x-parent.x,vy=n.y-parent.y;
             float bend=shoot.bow*sign*Math.min(sx,sy)/(float)Math.max(1,Math.hypot(vx,vy));
@@ -326,7 +327,7 @@ final class BranchCanvas {
         dt*=com.nucleus.NucleusMod.CONFIG.menuMotionScale();
         Node hit=hit(mx,my);
         if(hit!=hover){suppressedHover=null;hover=hit;hoverSince=last;}
-        if(expanded==0 && hover!=suppressedHover && hover!=null && hover.depth==1 && last-hoverSince>100_000_000L && !grabbing)openGroup=hover;
+        if(expanded==0 && hover!=suppressedHover && hover!=null && hover.depth==1 && last-hoverSince>100_000_000L && !grabbing)openGroup=hover.hasChildren?hover:null;
         pictureHot=hover==null && picture(mx,my);
         Node route=hover==suppressedHover?null:hover;
         int accent=com.nucleus.NucleusMod.CONFIG.navigationAccent|0xff000000;

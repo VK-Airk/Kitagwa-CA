@@ -20,6 +20,9 @@ class StudySettings extends Screen {
     final NucleusConfig cfg=NucleusMod.CONFIG;
     private final List<Row> rows=new ArrayList<>();
     int tab, nextY, rowRight;
+    String focusLabel;
+    private int highlightY=-1;
+    private long highlightUntil;
     private int floorIndex=7,pressX,pressY;
     private long pressedAt;
     private String[] choices;
@@ -71,7 +74,12 @@ class StudySettings extends Screen {
         pose.rotate((float)Math.PI/4);g.fill(-4,-1,1,1,0xffebd7e4);pose.rotate(-(float)Math.PI/2);g.fill(-4,-1,1,1,0xffebd7e4);pose.popMatrix();
     }
     int row(String name,String description,int controls){
-        int y=nextY;rows.add(new Row(MenuType.fit(name,rowRight-26-controls,10.5f),MenuType.fit(description,rowRight-26-controls,8.1f),y));nextY+=34;return y;
+        int y=nextY;
+        if(name.equals(focusLabel)){
+            highlightY=y;highlightUntil=System.nanoTime()+2_000_000_000L;
+            window.sheetScroll(Math.max(0,y-65));
+        }
+        rows.add(new Row(MenuType.fit(name,rowRight-26-controls,10.5f),MenuType.fit(description,rowRight-26-controls,8.1f),y));nextY+=34;return y;
     }
     void toggle(String name,String description,boolean on,Consumer<Boolean> setter){
         int y=row(name,description,29),w=27;
@@ -129,6 +137,14 @@ class StudySettings extends Screen {
         });
     }
     private static final Identifier ARROW=DiamondControl.texture("down");
+    private void hudStyle(String title,HudStyle current,Consumer<HudStyle> set) {
+        var styles=HudStyle.values();
+        select(title,"Simple text or a styled HUD panel.",current.label,Arrays.stream(styles).map(s->s.label).toArray(String[]::new),i->set.accept(styles[i]));
+    }
+    private void slider(String name,String desc,int min,int max,int value,String suffix,IntConsumer set) {
+        int y=row(name,desc,144);
+        addRenderableWidget(new IntSlider(rowRight-136,y+6,136,"",min,max,value,suffix,n->{set.accept(n);volumeDirty=true;}));
+    }
     private void full(String caption){action(caption,"", "Open",()->window.openEditor());}
     void page(){
         nextY=44;rowRight=width-22;
@@ -136,6 +152,7 @@ class StudySettings extends Screen {
         if(section.equals("Secrets and rooms")){
             rowRight=(int)(width*.56);
             toggle("Secrets HUD","Show room and secret counts during a run.",RunStats.hud,v->RunStats.options(v,RunStats.chat));
+            hudStyle("Counter style",RunStats.style(),RunStats::setStyle);
             String[] modes={"Off","Local","Party chat"};select("Run report","Where the report appears.",modes[!RunStats.chat?0:RunStats.shareRows?2:1],modes,i->{RunStats.shareRows=i==2;RunStats.options(RunStats.hud,i!=0);});
             action("Secrets message","Customize the report text.","Edit text",()->minecraft.gui.setScreen(new SecretMessageScreen(window)));
             if(RunStats.hud){
@@ -159,6 +176,12 @@ class StudySettings extends Screen {
             full("Waypoint settings");sample="Jungle Temple   ·   84 m";sampleNote="Sample world marker";
         }else if(section.equals("Appearance")){
             select("Menu typeface","Choose a type style for menu controls.",MenuType.face(),MenuType.FACES,MenuType::chooseFace);
+            select("Set all HUD styles","Apply a style to every HUD, including enabled chest panels.","Choose style",
+                Arrays.stream(HudStyle.values()).map(s->s.label).toArray(String[]::new),i->{
+                    try { HudStyle.values()[i].applyToAll(); }
+                    catch (java.io.IOException e) { minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("Could not save timer style.")); }
+                });
+            hudStyle("Nucleus and clock HUD style",HudTint.style(),v->cfg.nucleusHudStyle=v);
             toggle("Marin on the home ribbon","Use the Kuudra portrait in place of the rotating gallery.",cfg.marinHome,v->cfg.marinHome=v);
             toggle("Menu background","Show the themed background inside the window.",cfg.menuBackground,v->cfg.menuBackground=v);
             toggle("Diamond switches","Fill the diamond when a setting is enabled.",!cfg.pillMenuSwitches,v->cfg.pillMenuSwitches=!v);
@@ -190,9 +213,7 @@ class StudySettings extends Screen {
             var timer=PurplePadClient.timerConfig();padPreview=timer;
             toggle("Show boss countdown","Show the countdown during the boss fight.",timer.enabled,v->window.editTimer(t->t.enabled=v));
             toggle("Text shadow","Add a shadow behind the countdown.",timer.shadow,v->window.editTimer(t->t.shadow=v));
-            HudStyle[] styles=HudStyle.values();
-            select("HUD style","Choose the countdown backdrop.",timer.style().label,Arrays.stream(styles).map(style->style.label).toArray(String[]::new),
-                i->window.editTimer(t->t.setStyle(styles[i])));
+            hudStyle("HUD style",timer.style(),v->window.editTimer(t->t.setStyle(v)));
             action("Position and size","Place the timer on your HUD.","Move timer",()->PurplePadClient.openTimer(window));
             full("Timer color");sample=timer.enabled?"Purple pad   ·   4.2 s":"Timer hidden";sampleNote="Sample countdown";
         }else if(section.equals("Item rarity backgrounds")){
@@ -210,7 +231,28 @@ class StudySettings extends Screen {
                 minecraft.gui.setScreen(null);DungeonRecords.scan(minecraft.gui.hud.getChat()::addClientSystemMessage);
             });
         }else if(section.equals("Gameplay")){
+            tabs("General","Chest overlay");
+            if(tab==1){
+                selectEnum("Chest value","Drag to move, drag the corner to resize, scroll for more.",
+                    cfg.chestValue,NucleusConfig.ChestStyle.values(),v->cfg.chestValue=v);
+                selectEnum("Sort items","Order the list by total value, quantity or name.",
+                    cfg.chestOrder,NucleusConfig.ChestOrder.values(),v->cfg.chestOrder=v);
+                toggle("Highlight chest slots","Hover a row to locate every matching stack.",cfg.chestHighlight,v->cfg.chestHighlight=v);
+                toggle("Subtract open cost","Deduct the dungeon chest price from estimated profit.",cfg.chestDeductCost,v->cfg.chestDeductCost=v);
+                toggle("Storage profit","Also show net after fees and costs in storage.",cfg.chestStorageNet,v->cfg.chestStorageNet=v);
+                slider("Selling fee","Percent of item value deducted from profit.",0,100,cfg.chestFeePercent,"%",v->cfg.chestFeePercent=v);
+                slider("Extra costs","Coins spent per chest. Click the number to type.",0,100000000,cfg.chestExtraCost,"",v->cfg.chestExtraCost=v);
+                slider("Chest scale","Resize text, icons and controls together.",60,200,cfg.chestScale,"%",v->cfg.chestScale=v);
+                slider("Panel width","Width before scaling.",134,360,cfg.chestWidth,"",v->cfg.chestWidth=v);
+                slider("Visible rows","Maximum items before scrolling.",1,54,cfg.chestRows,"",v->cfg.chestRows=v);
+                action("Reset chest panel","Restore automatic placement and default size.","Reset",()->{
+                    cfg.chestPanelX=cfg.chestPanelY=-1;cfg.chestWidth=174;cfg.chestRows=7;cfg.chestScale=100;cfg.save();rebuildWidgets();
+                });
+                return;
+            }
             toggle("Game HUD","Show KCA overlays in game.",cfg.showGameplayHud,v->cfg.showGameplayHud=v);
+            toggle("SkyBlock pack priority","Load the server pack below local packs on the next resource reload.",
+                cfg.skyBlockPackBelowLocal,v->cfg.skyBlockPackBelowLocal=v);
             toggle("Quiet chat","Reduce KCA chat output.",cfg.quietChat,v->cfg.quietChat=v);
             toggle("Ubik reminder","Remind you when Split or Steal is ready.",cfg.ubikReminder,v->cfg.ubikReminder=v);
             full("Gameplay settings");
@@ -305,7 +347,9 @@ class StudySettings extends Screen {
     @Override protected void init(){
         gems.clear();rows.clear();report=List.of();sample="";sampleNote="";
         if(choices!=null){choices();return;}
+        highlightY=-1;
         page();
+        focusLabel=null;
     }
     int neededHeight(){return choices==null?nextY+8:(choices.length+1)*23+12;}
     @Override public void extractRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
@@ -317,6 +361,10 @@ class StudySettings extends Screen {
             if(section.equals("CN Gambling") || !MenuType.face().equals("Book serif"))MenuType.draw(g,section,left,13,19,TYPE);
             else g.blit(heading,left,13,left+216,39,0,1,0,1);
             for(var r:rows){
+                if(r.y==highlightY && System.nanoTime()<highlightUntil){
+                    KcaMenu.round(g,left,r.y,rowRight-left,34,3,0x334f3044);
+                    g.fill(left-4,r.y+3,left-2,r.y+31,PINK);
+                }
                 g.fill(left,r.y,rowRight,r.y+1,LINE);
                 MenuType.draw(g,r.name,left+1,r.y+(r.detail.isEmpty()?12:6),10.5f,TYPE);
                 if(!r.detail.isEmpty())MenuType.draw(g,r.detail,left+1,r.y+19,8.1f,DIM);

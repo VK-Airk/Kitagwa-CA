@@ -29,7 +29,11 @@ public class KcaMenu extends Screen {
     private EditBox search;
     String query="";
     private boolean focusSearch;
-    private int resultPage;
+    private int resultPage, lastResultPage;
+    private Runnable firstResult;
+    SettingsSearch.Hit searchHit;
+    private record Match(Target target,String name,String text,String section){}
+    private final List<Match> searchable=new ArrayList<>();
     private record Target(String name,String keywords,Runnable open,net.minecraft.world.item.Item icon){
         Target(String name,String keywords,Runnable open){this(name,keywords,open,null);}
     }
@@ -104,6 +108,11 @@ public class KcaMenu extends Screen {
     boolean pageForPreview(){return page==Page.DUNGEONS && secrets && !records;}
     int branchIndex(){return home()?selectedBranch:page==Page.DUNGEONS?2:1;}
     @Override public boolean mouseScrolled(double mx,double my,double dx,double dy){
+        if(!query.isBlank() && dy!=0 && mx>=windowX && mx<windowX+windowW && my>=bodyY() && my<bodyY()+windowH){
+            int next=Math.clamp(resultPage+(dy<0?1:-1),0,lastResultPage);
+            if(next!=resultPage){resultPage=next;searchResults();}
+            return true;
+        }
         if(detail() && query.isBlank() && mx>=windowX && mx<windowX+windowW && my>=bodyY()+windowH-33 && my<bodyY()+windowH && dy!=0){
             scrollRail(dy<0?1:-1);return true;
         }
@@ -224,7 +233,7 @@ public class KcaMenu extends Screen {
         return addRenderableWidget(new TimerSettingsScreen.PixelButton(x,y,w,19,text,color,ink,b->action.run()));
     }
     @Override protected void init(){
-        branchWidgets.clear();results.clear();targets.clear();
+        branchWidgets.clear();results.clear();targets.clear();searchable.clear();
         if(page==Page.ROOT)fitWindow();
         int cx=page==Page.ROOT?windowW/2:width/2;
         if(page==Page.ROOT){
@@ -235,7 +244,7 @@ public class KcaMenu extends Screen {
             if(KcaEdition.DUNGEONS)targets.add(new Target("Dungeons / Purple Pad Timer","storm py simple move resize shadow timer color",()->dungeon(false)));
             if(KcaEdition.DUNGEONS)targets.add(new Target("Dungeons / Secrets and rooms","counter report hud chat print scale move colors teammates",()->dungeon(true)));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Timer and stopwatch","timer stopwatch countdown clocks HUD Ubik cube cooldown pause resume",()->show(new ClockSettings(this))));
-            if(KcaEdition.GENERAL)targets.add(new Target("General / Gameplay","settings master enable quiet chat test commands colors themes accent gameplay hud menu effects animation backgrounds",()->show(new KcaMenu(Page.GLOBAL,this))));
+            if(KcaEdition.GENERAL)targets.add(new Target("General / Gameplay","settings master enable quiet chat test commands colors themes accent gameplay hud menu effects animation backgrounds chest value overlay storage profit classic skyblock resource pack priority",()->show(new KcaMenu(Page.GLOBAL,this))));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Damage numbers","damage splash compact precision significant figures critical color symbols",()->show(new DamageSettingsScreen(this))));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Item rarity backgrounds","skyblocker item rarity backgrounds opacity shape palette inventory hotbar custom item color",()->generalTabFrom(this,3)));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Achievements","achievements progress dungeon rooms secrets storm nucleus records milestones",()->show(nucleus(KcaNucleusSettings.achievements(),new KcaMenu(Page.GLOBAL,this)))));
@@ -265,10 +274,10 @@ public class KcaMenu extends Screen {
             }));
             targets.add(new Target("Credits","marin kitagawa fan art",this::openCredits));
             if(KcaEdition.GENERAL && KcaEdition.HAS_HUD)targets.add(new Target("HUD layout editor","move all HUD global move gui position resize overlays",()->MoveHudScreen.open(this)));
-            pill("Home",windowX+windowW-Math.min(95,windowW/5)-52,windowY+1,18,16,KcaTheme.PETAL,false,()->{if(detail()){var root=new KcaMenu(Page.ROOT);root.inheritArtwork(this);show(root);}else {cluster=false;canvas.home();query="";rebuildWidgets();}});
+            pill("Home",windowX+windowW-Math.min(154,windowW/3)-52,windowY+1,18,16,KcaTheme.PETAL,false,()->{if(detail()){var root=new KcaMenu(Page.ROOT);root.inheritArtwork(this);show(root);}else {cluster=false;canvas.home();query="";rebuildWidgets();}});
             pill("Credits",windowX+32,windowY+2,30,15,KcaTheme.PETAL,false,this::openCredits);
             pill("×",windowX+windowW-19,windowY,17,17,KcaTheme.ROSE,false,()->minecraft.gui.setScreen(null));
-            int sw=Math.min(95,windowW/5);
+            int sw=Math.min(154,windowW/3);
             search=addRenderableWidget(new EditBox(font,windowX+windowW-sw-27,windowY+4,sw,12,Component.literal("Search KCA")){
                 @Override public void extractWidgetRenderState(GuiGraphicsExtractor g,int mx,int my,float dt){
                     if(isFocused()){super.extractWidgetRenderState(g,mx,my,dt);return;}
@@ -362,9 +371,16 @@ public class KcaMenu extends Screen {
                 int half=(w-4)/2;
                 button(state("Game HUD",cfg.showGameplayHud),x,y+66,half,KcaTheme.MAUVE,()->{cfg.showGameplayHud=!cfg.showGameplayHud;save();});
                 if(KcaEdition.HAS_HUD)button("HUD layout editor",x+half+4,y+66,half,KcaTheme.PETAL,()->MoveHudScreen.open(this));
+                button(state("SkyBlock pack below",cfg.skyBlockPackBelowLocal),x,y+88,half,KcaTheme.PETAL,()->{
+                    cfg.skyBlockPackBelowLocal=!cfg.skyBlockPackBelowLocal;save();
+                }).setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal("Put SkyBlock below local packs on the next resource reload.")));
+                button("Chest value - "+cfg.chestValue,x+half+4,y+88,half,KcaTheme.ROSE,()->{
+                    var styles=com.nucleus.NucleusConfig.ChestStyle.values();
+                    cfg.chestValue=styles[(cfg.chestValue.ordinal()+1)%styles.length];save();
+                });
             }
         }
-        if(page==Page.GLOBAL && !rarity && !appearance && !NucleusMod.CONFIG.sidebarHome)button("Timer and stopwatch",x,y+88,w,KcaTheme.PETAL,()->show(new ClockSettings(this)));
+        if(page==Page.GLOBAL && !rarity && !appearance && !NucleusMod.CONFIG.sidebarHome)button("Timer and stopwatch",x,y+110,w,KcaTheme.PETAL,()->show(new ClockSettings(this)));
         if(KcaEdition.HAS_HUD)button("GUI settings",cx-102,footerY(),100,KcaTheme.PETAL,()->show(new GuiSettingsScreen(this,secrets?GuiSettingsScreen.Element.COUNTER:(KcaEdition.DUNGEONS?GuiSettingsScreen.Element.TIMER:GuiSettingsScreen.Element.NUCLEUS))));
         button("Back",cx+2,footerY(),100,KcaTheme.MUTED,this::onClose);
     }
@@ -378,7 +394,7 @@ public class KcaMenu extends Screen {
     }
     private int footerY(){
         if(page==Page.GLOBAL && rarity)return Math.min(height-21,232);
-        return Math.min(height-22,72+(page==Page.DUNGEONS&&secrets?6:page==Page.GLOBAL && (appearance || !NucleusMod.CONFIG.sidebarHome)?5:4)*22+12);
+        return Math.min(height-22,72+(page==Page.DUNGEONS&&secrets?6:page==Page.GLOBAL ? (appearance || NucleusMod.CONFIG.sidebarHome ? 5 : 6) : 4)*22+12);
     }
     private static String keywords(String title){
         return switch(title){
@@ -536,24 +552,81 @@ public class KcaMenu extends Screen {
         branchWidgets.clear();detailRail();
         for(var widget:branchWidgets)widget.setPosition(windowX+widget.getX(),bodyY()+widget.getY());
     }
+    private void indexSearch(){
+        var branches=new HashMap<String,Integer>();
+        for(int i=0;i<5;i++)if(KcaEdition.includesNode(i)){
+            for(var page:pages(i))branches.put(page.name,i);
+        }
+        var indexed=new HashSet<String>();
+        for(var hit:SettingsSearch.INDEX){
+            Integer branch=branches.get(hit.page());
+            if(branch==null)continue;
+            var t=new Target(hit.label(),hit.keywords(),()->{
+                searchHit=hit;
+                try{mapOpen(branch,hit.page());}finally{searchHit=null;}
+            });
+            index(t,hit.page());
+            indexed.add(SettingsSearch.normalize(t.name));
+        }
+        for(var t:targets)if(!indexed.contains(SettingsSearch.normalize(t.name)))index(t,"");
+        if(KcaEdition.CHAT)for(var e:PartyCatalog.entries)
+            index(new Target("!"+e.key(),e.names()+" "+e.source()+" "+e.description(),
+                ()->show(PartyScreen.commandPage(this,e))),"Party commands");
+    }
+    private void index(Target target,String section){
+        searchable.add(new Match(target,SettingsSearch.normalize(target.name),
+            SettingsSearch.normalize(target.name+" "+target.keywords+" "+section),section));
+    }
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyEvent e){
+        if(search!=null && search.isFocused() && firstResult!=null && (e.key()==257 || e.key()==335)){
+            firstResult.run();return true;
+        }
+        return super.keyPressed(e);
+    }
     void clearSearch(){search.setValue("");}
     private void searchResults(){
         for(var b:results)removeWidget(b);results.clear();
         boolean searching=!query.isBlank();for(var b:branchWidgets)b.visible=!searching;
 
+        firstResult=null;
+        lastResultPage=0;
         if(!searching)return;
-        String[] words=query.trim().toLowerCase(Locale.ROOT).split("\\s+");
-        var found=targets.stream().filter(t->{String s=(t.name+" "+t.keywords).toLowerCase(Locale.ROOT);return Arrays.stream(words).allMatch(s::contains);}).sorted(Comparator.comparingInt(t -> t.name.equalsIgnoreCase(query.trim()) ? 0 : 1)).toList();
-        int cx=windowX+windowW/2,y=search.getY()+24,rows=Math.clamp((bodyY()+windowH-y-27)/22,1,6);
-        int start=resultPage*rows;
+        if(searchable.isEmpty())indexSearch();
+        String term=SettingsSearch.normalize(query);
+        String[] words=term.split(" ");
+        boolean command=query.stripLeading().startsWith("!");
+        var found=searchable.stream().filter(m->{
+            if(command && !m.target.name.startsWith("!"))return false;
+            for(String word:words)if(!m.text.contains(word))return false;
+            return true;
+        }).sorted(Comparator.comparingInt(m->m.name.equals(term)?0:m.name.startsWith(term)?1:m.name.contains(term)?2:3)).toList();
+        int cx=windowX+windowW/2,y=bodyY()+7,rows=Math.clamp((windowH-34)/25,1,9);
+        lastResultPage=Math.max(0,(found.size()-1)/rows);
+        resultPage=Math.clamp(resultPage,0,lastResultPage);
+        int start=resultPage*rows,w=Math.min(windowW-24,322);
         for(int i=start;i<Math.min(found.size(),start+rows);i++){
-            var t=found.get(i);results.add(button(t.name,cx-112,y+(i-start)*22,224,KcaTheme.PETAL,()->{award("kca_ui_search");t.open.run();}));
+            var match=found.get(i);
+            var t=match.target;
+            Runnable open=()->{award("kca_ui_search");t.open.run();};
+            if(i==start)firstResult=open;
+            String label=MenuType.fit(t.name,w-(match.section.isEmpty()?26:124),9.5f);
+            String section=MenuType.fit(match.section,94,8);
+            results.add(addRenderableWidget(new Button(cx-w/2,y+(i-start)*25,w,22,Component.literal(t.name),b->open.run(),l->l.get()){
+                @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
+                    boolean hot=isHoveredOrFocused();
+                    round(g,getX(),getY(),w,22,3,hot?0xff503748:0xff302532);
+                    DiamondControl.marker(g,getX()+10,getY()+11,4,hot?KcaTheme.ROSE:KcaTheme.MUTED,hot?1:0,true);
+                    MenuType.draw(g,label,getX()+20,getY()+5,9.5f,hot?KcaTheme.PETAL:TEXT);
+                    MenuType.draw(g,section,getX()+w-10-MenuType.width(section,8),getY()+6,8,KcaTheme.MUTED);
+                }
+            }));
         }
         if(found.isEmpty()){var b=button("No matching settings",cx-112,y,224,KcaTheme.MUTED,()->{});b.active=false;results.add(b);}
         if(found.size()>rows){
-            int foot=y+rows*22;
-            var prev=button("<",cx-42,foot,40,KcaTheme.ROSE,()->{resultPage--;searchResults();});prev.active=start>0;results.add(prev);
-            var next=button(">",cx+2,foot,40,KcaTheme.ROSE,()->{resultPage++;searchResults();});next.active=start+rows<found.size();results.add(next);
+            int foot=y+rows*25;
+            var prev=button("‹",cx-62,foot,28,KcaTheme.ROSE,()->{resultPage--;searchResults();});prev.active=start>0;results.add(prev);
+            var page=button((resultPage+1)+" / "+(lastResultPage+1),cx-32,foot,64,KcaTheme.MUTED,()->{});page.active=false;results.add(page);
+            var next=button("›",cx+34,foot,28,KcaTheme.ROSE,()->{resultPage++;searchResults();});next.active=resultPage<lastResultPage;results.add(next);
         }
     }
     private record SwitchLabel(String label,boolean on){}
@@ -625,6 +698,7 @@ public class KcaMenu extends Screen {
                 MenuType.draw(g,MenuType.fit(crumb,search.getX()-windowX-91,7.5f),windowX+66,windowY+5,7.5f,KcaTheme.MUTED);
             }
             g.fill(windowX,bodyY()-1,right,bodyY(),0xff544052);
+            round(g,search.getX()-4,windowY+1,search.getWidth()+8,16,3,search.isFocused()?KcaTheme.ROSE:0xff594557);
             round(g,search.getX()-3,windowY+2,search.getWidth()+6,14,2,0xff1a151f);
             g.enableScissor(windowX+1,bodyY(),right-1,bottom-1);
             g.pose().pushMatrix();g.pose().translate(windowX,bodyY());

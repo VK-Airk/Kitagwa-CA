@@ -45,7 +45,7 @@ public final class PurplePadClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         if(KcaEdition.KUUDRA)ClientCommandRegistrationCallback.EVENT.register((dispatcher,context)->
             dispatcher.register(literal("kca").then(literal("kuudra").executes(c->KcaMenu.openKuudra()))));
-        if(KcaEdition.GENERAL)KcaClocks.register();
+        if(KcaEdition.GENERAL){KcaClocks.register();ChestValue.register();}
         if(KcaEdition.DUNGEONS)RunStats.init();
         if(KcaEdition.CHAT){PartyChat.init();Shortcuts.load();}
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> {

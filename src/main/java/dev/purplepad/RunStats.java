@@ -61,9 +61,9 @@ public final class RunStats {
     private static long nextReportSend;
     private static boolean tracking(){return hud||chat||suggestKick||suggestMage||lowest!=Lowest.OFF;}
     static boolean hud=true, chat=true, simple;
-    private static boolean kcaBackdrop;
-    static HudStyle style(){return simple?HudStyle.SIMPLE:kcaBackdrop?HudStyle.KCA:HudStyle.FANCY;}
-    static void setStyle(HudStyle style){simple=style==HudStyle.SIMPLE;kcaBackdrop=style==HudStyle.KCA;saveOptions();}
+    private static boolean kcaBackdrop,detailedBackdrop;
+    static HudStyle style(){return simple?HudStyle.SIMPLE:detailedBackdrop?HudStyle.DETAILED:kcaBackdrop?HudStyle.KCA:HudStyle.FANCY;}
+    static void setStyle(HudStyle style){simple=style==HudStyle.SIMPLE;kcaBackdrop=style==HudStyle.KCA;detailedBackdrop=style==HudStyle.DETAILED;saveOptions();}
     static String messageTemplate="";
     static float scale=1f;
     static List<String> displayLines=List.of();
@@ -178,6 +178,7 @@ public final class RunStats {
         shareRows=Boolean.parseBoolean(props.getProperty("shareRows","false"));
         chat=Boolean.parseBoolean(props.getProperty("chat","true"));
         simple=Boolean.parseBoolean(props.getProperty("simple","false"));
+        detailedBackdrop=Boolean.parseBoolean(props.getProperty("detailedBackdrop","false"));
         kcaBackdrop=Boolean.parseBoolean(props.getProperty("kcaBackdrop",props.getProperty("madoBackdrop","false")));
         String template=props.getProperty("messageTemplate","");
         messageTemplate=template.substring(0,Math.min(SecretMessage.MAX_LENGTH,template.length()));
@@ -219,6 +220,7 @@ public final class RunStats {
         props.setProperty("kickTemplate",kickTemplate);
         props.setProperty("lowestTemplate",lowestTemplate);props.setProperty("suggestKick",Boolean.toString(suggestKick));
         props.setProperty("messageTemplate",messageTemplate);props.setProperty("lowest",lowest.name());props.setProperty("shareRows",""+shareRows);props.setProperty("muteBladeRecap",""+muteBladeRecap);
+        props.setProperty("detailedBackdrop",""+detailedBackdrop);
         props.setProperty("kcaBackdrop",""+kcaBackdrop);
         props.setProperty("simple",""+simple);props.setProperty("x",""+positionX);props.setProperty("y",""+positionY);
         try(var out=Files.newOutputStream(CONFIG)){props.store(out,"KCA Dungeons");}
