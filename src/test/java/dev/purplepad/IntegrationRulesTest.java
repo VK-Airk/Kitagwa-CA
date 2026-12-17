@@ -8,6 +8,70 @@ public final class IntegrationRulesTest {
     private static void check(boolean ok, String message) {
         if (!ok) throw new AssertionError(message);
     }
+    private static void messageEditor(){
+        var rag=new MessageDraft(CombatRules.RAG_DEFAULT,true,"strength","time");
+        check(rag.text().equals("Ragnarock +[Strength] Strength ([Time])"),"readable values");
+        check(rag.template().equals(CombatRules.RAG_DEFAULT),"formatting round trip");
+        int at=rag.text().indexOf("[Strength]");
+        rag.paint(at+1,at+4,'b');
+        check(rag.template().contains("&b&l{strength}&c&l Strength"),"token stays whole and bold");
+        rag.paint(at,at+10,'l');
+        check(rag.template().contains("&b{strength}"),"bold off");
+        var party=new MessageDraft("A&B at {coords} with {player}",false,"coords","player");
+        check(party.template().equals("A&B at {coords} with {player}"),"plain party text");
+        var d=new MessageDraft("Rag",true,"time");
+        d.paint(3,3,'e');d.edit("Rag [Time]",10);
+        check(d.template().equals("Rag&e {time}"),"typing in selected color");
+        d.paint(0,3,'d');d.edit("Go [Time]",2);
+        check(d.template().equals("&dGo&e {time}"),"replace selection");
+        d.paint(0,d.text().length(),'r');
+        check(d.template().equals("Go {time}"),"remove formatting");
+        d.edit("",0);
+        check(d.template().isEmpty(),"clear text");
+        check(SecretMessage.format("&b{name} &a{secrets} &e{rooms}","Alex",2,3,"9",1,false,'4','5')
+            .equals("§bAlex §a9 §e2-5"),"colored report");
+        System.out.println("PASS: visual message editor, old templates, dynamic values and party text");
+    }
+    private static void ragCast() {
+        for(int size:new int[]{21,45,50}){
+            int previous=0;
+            for(int tick=0;tick<=CombatRules.DURATION;tick++){
+                int filled=CombatRules.fillPixels(tick,size);
+                check(filled>=previous && filled<=size && (tick==0)==(filled==0),"remaining strength fill");
+                previous=filled;
+            }
+            check(previous==size && CombatRules.fillPixels(100,size)==(size+1)/2,"full and half strength");
+        }
+        var state=new RagCast();
+        check(CombatRules.ragMessage("",988).equals("§fRagnarock §c§l+988 Strength §7(§e10s§7)"),"colored default");
+        check(CombatRules.ragMessage("   ",0).contains("Strength active"),"unknown bonus");
+        check(CombatRules.ragMessage("&bRag &a+{strength} &7{time}",988).equals("§bRag §a+988 §710s"),"custom template");
+        check(CombatRules.ragMessage("Rag & roll {strength}",0).equals("Rag & roll ?"),"plain ampersand and missing bonus");
+        check(RagCast.parse("§6§lCASTING IN §a3s")==RagCast.Signal.CHARGING,"cast countdown");
+        check(RagCast.parse("§lCASTING §7IN 2")==RagCast.Signal.CHARGING,"styled countdown");
+        check(RagCast.parse("§d§lCASTING 9s")==RagCast.Signal.ACTIVE,"cast completion");
+        check(RagCast.parse("§c§lCANCELLED")==RagCast.Signal.CANCELLED,"cancellation");
+        check(RagCast.parse("BROADCASTING")==RagCast.Signal.NONE,"ignore unrelated text");
+        check(state.start(0,988,false) && state.chargeTicks(0)==60,"local click");
+        check(!state.start(500,0,false) && state.chargeTicks(500)==50,"ignore repeated clicks");
+        check(!state.confirm(3000,true,false) && state.expired(5000),"click alone never grants strength");
+        state.reset();
+        check(state.start(100,988,false) && state.start(200,0,true),"server charging");
+        check(!state.confirm(500,true,false),"ignore early changed pitch");
+        check(state.confirm(3100,true,false) && state.gain()==988,"late sound during confirmed channel");
+        check(!state.confirm(3150,true,true) && !state.start(3500,988,true),"duplicate packets");
+        state.reset();
+        check(!state.confirm(0,false,true),"unrelated cast");
+        state.start(0,988,true);
+        check(state.confirm(3000,false,true),"release just after swapping away");
+        state.reset();
+        state.start(0,988,true);
+        state.cancel(2950);
+        check(!state.confirm(3000,true,true) && !state.pending(),"cancel beats late release");
+        check(state.start(20000,988,true) && state.confirm(23000,true,true),"next cast after cancellation");
+        System.out.println("PASS: Ragnarock channel, completion, duplicate cues, cancellation and timeouts");
+    }
+
     private static void command(String input, String alias) {
         var parsed = PartyChat.parse(input, "Party >,.pc", "!,!!,?");
         check(alias == null ? parsed == null : parsed != null && parsed.alias().equals(alias)
@@ -29,7 +93,61 @@ public final class IntegrationRulesTest {
         }
     }
 
+    private static void lobbyRecords() {
+        var records = new com.nucleus.LobbyRecords();
+        var ids = java.util.List.of("jade","place");
+        var splits = java.util.List.of(40000L,90000L);
+        records.identify("m1",100000,10000);
+        check(records.finish(90000,ids,splits,102000,110000),"initial lobby best");
+        check(!records.finish(92000,ids,splits,104000,210000),"slower time");
+        check(!records.finish(90000,ids,splits,106000,310000),"tie");
+        records.leave();
+        records.identify("m2",106000,310000);
+        check(records.time()==-1,"other server");
+        check(records.finish(75000,ids,java.util.List.of(30000L,75000L),107500,385000),"other lobby record");
+        records.leave();
+        records.identify("m1",108000,410000);
+        check(records.time()==90000 && records.current().splits().get("jade")==40000L,"revisit with splits");
+        check(records.finish(84000,ids,java.util.List.of(31000L,84000L),109680,494000),"improved time");
+        records.leave();
+        records.identify("m1",200,500000);
+        check(records.time()==-1,"reused server after world reset");
+        records.leave();
+        records.finish(90000,ids,splits,111000,560000);
+        records.identify("m2",111100,565000);
+        check(records.time()==75000,"late lobby identification keeps fastest");
+        System.out.println("PASS: lobby records, splits, rejoin, reset and late identification");
+    }
     public static void main(String[] args) throws java.io.IOException {
+        lobbyRecords();
+        check(CombatRules.bonus("§7Strength: §c+1,234.5 §8(+20)") == 1851,"Ragnarock formatted bonus");
+        check(CombatRules.bonus("Damage: +300")==0,"Ragnarock ignores unrelated stats");
+        check(CombatRules.completion("entity.wolf.death",1.4920635f) && CombatRules.completion("entity.wolf_grumpy.death",1.5f),"completed cast");
+        check(!CombatRules.completion("entity.wolf.death",1f) && !CombatRules.completion("entity.wolf.bark",1.4920635f),"unrelated sounds");
+        check(CombatRules.seconds(200).equals("10.0") && CombatRules.seconds(1).equals("0.1"),"buff countdown");
+        check(CombatRules.radius(true,true,false)==3.5f && CombatRules.radius(true,true,true)==4f,"full stacks");
+        check(CombatRules.radius(false,true,true)==3f && CombatRules.radius(true,false,false)==3f,"manual and unarmored reach");
+        check(CombatRules.hex("#00cFe0")==0x00cfe0 && CombatRules.hex("000000")==0 && CombatRules.hex("FFFFFF")==0xffffff,"custom colors");
+        check(CombatRules.hex("#123")==-1 && CombatRules.hex("#FFZZFF")==-1,"invalid colors");
+        com.nucleus.client.TerrorStacks.onActionBar("§c1,200/1,200❤  §6§l10⁑");
+        check(!com.nucleus.client.TerrorStacks.fullDominus(),"Terror is not Dominus");
+        com.nucleus.client.TerrorStacks.onActionBar("§c1,200/1,200❤  §6§l10ᝐ");
+        check(com.nucleus.client.TerrorStacks.fullDominus(),"full Dominus");
+        com.nucleus.client.TerrorStacks.onActionBar("9ᝐ");
+        check(!com.nucleus.client.TerrorStacks.fullDominus(),"drops below ten");
+        com.nucleus.client.TerrorStacks.onActionBar("10ᝐ");
+        com.nucleus.client.TerrorStacks.onActionBar("1,200/1,200❤");
+        check(!com.nucleus.client.TerrorStacks.fullDominus(),"no stacks");
+        com.nucleus.client.TerrorStacks.onActionBar("110ᝐ");
+        check(!com.nucleus.client.TerrorStacks.fullDominus(),"reject suffix matches");
+        com.nucleus.client.TerrorStacks.onActionBar("4⁑  10\u00a0ᝐ");
+        com.nucleus.client.TerrorStacks.onActionBar("Ability activated");
+        check(com.nucleus.client.TerrorStacks.fullDominus(),"keep full stacks through unrelated notices");
+        com.nucleus.client.TerrorStacks.reset();
+        check(!com.nucleus.client.TerrorStacks.fullDominus(),"reset between worlds");
+        check(CombatRules.crimson("CRIMSON_BOOTS") && CombatRules.crimson("INFERNAL_CRIMSON_LEGGINGS") && !CombatRules.crimson("CRIMSON_ESSENCE"),"Crimson tiers");
+        messageEditor();
+        ragCast();
         timerStyles();
         var panel = new ChestPlacement();
         panel.place(480,270,160,96,30,20,-1,-1);

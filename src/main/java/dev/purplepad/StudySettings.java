@@ -31,7 +31,9 @@ class StudySettings extends Screen {
     private int listScroll;
     boolean volumeDirty;
     private String sample="",sampleNote="";
+    private List<net.minecraft.util.FormattedCharSequence> ragLines=List.of();
     private TimerConfig padPreview;
+    private String minutes="10";
     private final long sampleStart=System.nanoTime();
     boolean showingChoices(){return choices!=null;}
     boolean dismissChoices(){
@@ -40,8 +42,10 @@ class StudySettings extends Screen {
     }
     private List<String> report=List.of();
     private int reportWidth;
-    private record Row(String name,String detail,int y){}
-    private static final List<String> PAGES=List.of("Secrets and rooms","Waypoints","Speedruns","Appearance","Gameplay","Crystal checklist","Tool finder","Timer and stopwatch","HUD & alerts","NPC highlights","Sounds","Themes and effects","Damage numbers","Purple Pad Timer","Item rarity backgrounds","Dungeon records");
+    private record Row(String name,String detail,int y,int height){
+        Row(String name,String detail,int y){this(name,detail,y,34);}
+    }
+    private static final List<String> PAGES=List.of("Secrets and rooms","Waypoints","Speedruns","Appearance","Gameplay","Crystal checklist","Tool finder","Timer and stopwatch","HUD & alerts","NPC highlights","Sounds","Themes and effects","Damage numbers","Purple Pad Timer","Item rarity backgrounds","Dungeon records","Dungeon misc","Crimson swipes");
     static StudySettings create(BrowseDetail w,String name){
         if(name.equals("CN Gambling"))return new CnGamblingSettings(w);
         if(!PAGES.contains(name))return null;
@@ -100,11 +104,17 @@ class StudySettings extends Screen {
         select(name,desc,value.toString(),Arrays.stream(options).map(Object::toString).toArray(String[]::new),i->setter.accept(options[i]));
     }
     void tabs(String... labels){
+        if(section.equals("Speedruns")){
+            RunHistoryScreen.tabs(this::addRenderableWidget,19,tab,index->{
+                if(index>=3){minecraft.gui.setScreen(new RunHistoryScreen(window,index==3));return;}
+                window.sheetScroll(0);tab=index;rebuildWidgets();
+            });
+            nextY=59;return;
+        }
         int x=19;
         for(int i=0;i<labels.length;i++){
             int index=i,w=(int)Math.ceil(MenuType.width(labels[i],10))+15;
             button(labels[i],x,38,w,20,()->{
-                if(section.equals("Speedruns") && index!=0){minecraft.gui.setScreen(new RunHistoryScreen(window,index==1));return;}
                 window.sheetScroll(0);tab=index;rebuildWidgets();
             },(g,l,t,hot)->{
                 MenuType.center(g,labels[index],l+w/2,t+4,10,index==tab?TYPE:hot?PINK:DIM);
@@ -114,7 +124,7 @@ class StudySettings extends Screen {
         }
         nextY=59;
     }
-    void flushVolume(){if(volumeDirty){volumeDirty=false;cfg.save();}}
+    void flushVolume(){if(splitsDirty){NucleusMod.SPEEDRUN.save();splitsDirty=false;}if(volumeDirty){volumeDirty=false;cfg.save();}}
     @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent e){
         boolean used=super.mouseReleased(e);flushVolume();return used;
     }
@@ -145,6 +155,68 @@ class StudySettings extends Screen {
         int y=row(name,desc,144);
         addRenderableWidget(new IntSlider(rowRight-136,y+6,136,"",min,max,value,suffix,n->{set.accept(n);volumeDirty=true;}));
     }
+    private NucleusUi.NEditBox input(String name,String value,int x,int y,int w,int limit) {
+        var field=new NucleusUi.NEditBox(font,x,y+6,w,19,Component.literal(name));
+        field.setMaxLength(limit);field.setValue(value);return addRenderableWidget(field);
+    }
+    private void colorField(String name,String detail,int rgb,IntConsumer set){
+        int y=row(name,detail,201);
+        var field=input(name,String.format(Locale.ROOT,"#%06X",rgb&0xffffff),rowRight-82,y,82,7);
+        field.setResponder(s->{
+            int parsed=CombatRules.hex(s);
+            field.setTextColor(parsed<0?0xffff7070:TYPE);
+            if(parsed>=0){set.accept(parsed);volumeDirty=true;}
+        });
+        int[] colors={0xff5555,0xffaa00,0xffff55,0x55ff55,0x55ffff,0x5555ff,0xff55ff,0xffffff};
+        for(int i=0;i<colors.length;i++){
+            int c=colors[i];
+            button(name+" "+Integer.toHexString(c),rowRight-198+(i%4)*21,y+2+(i/4)*14,20,14,
+                ()->field.setValue(String.format(Locale.ROOT,"#%06X",c)),(g,x,t,hot)->{
+                    if(hot)KcaTheme.rounded(g,x,t,20,14,3,TYPE);
+                    KcaTheme.rounded(g,x+2,t+2,16,10,2,0xff000000|c);
+                });
+        }
+        button("Select "+name,rowRight-108,y+5,24,22,()->{
+            setFocused(field);field.moveCursorToEnd(false);field.setHighlightPos(0);
+        },(g,x,t,hot)->{
+            int color=CombatRules.hex(field.getValue());
+            DiamondControl.marker(g,x+12,t+11,9,color<0?0xffff7070:0xff000000|color,1,color>=0);
+        });
+    }
+    private void countField(String name,String detail,long count,long minimum,LongConsumer set){
+        int y=row(name,detail,194);
+        var field=input(name,Long.toString(count),rowRight-189,y,109,20);
+        control(name,"Save",rowRight-74,y+6,74,false,()->{
+            long value=com.nucleus.SpeedrunStore.editedRunCount(field.getValue(),count,minimum);
+            if(value<0){field.setTextColor(0xffff7070);return;}
+            set.accept(value);NucleusMod.SPEEDRUN.save();rebuildWidgets();
+        });
+    }
+    private void textField(String name,String detail,String value,Consumer<String> update){
+        int y=row(name,detail,210);
+        input(name,value,rowRight-205,y,205,64).setResponder(s->{update.accept(s);volumeDirty=true;});
+    }
+    private String lastRagMessage;
+    private void updateRagSample(){
+        lastRagMessage=cfg.ragMessage;
+        var sampleText=Component.literal(KcaChat.PREFIX+CombatRules.ragMessage(cfg.ragMessage,988));
+        ragLines=font.split(sampleText,Math.max(40,width-rowRight-65));
+    }
+
+    private void split(String id,int index){
+        var store=NucleusMod.SPEEDRUN;
+        int y=nextY-4;
+        String label=com.nucleus.SpeedrunStore.NAMES.getOrDefault(id,id);
+        rows.add(new Row(index<0?label+"  ·  Always last":label,"",nextY,25));
+        nextY+=25;
+        var field=input("Split name",store.displayName(id),rowRight-250,y,155,25);
+        field.setResponder(s->{store.editSplitName(id,s);splitsDirty=true;});
+        if(index>0)arrow("Move up",rowRight-90,y+6,true,()->{store.moveUp(id);rebuildWidgets();});
+        if(index>=0 && index<store.order.size()-1)arrow("Move down",rowRight-62,y+6,false,()->{store.moveDown(id);rebuildWidgets();});
+        button("Enable split",rowRight-27,y+5,27,22,()->{store.setEnabled(id,!store.isEnabled(id));rebuildWidgets();},
+            (g,l,t,hot)->DiamondControl.marker(g,l+13,t+11,7,hot?TYPE:PINK,store.isEnabled(id)?1:0,true));
+    }
+    private boolean splitsDirty;
     private void full(String caption){action(caption,"", "Open",()->window.openEditor());}
     void page(){
         nextY=44;rowRight=width-22;
@@ -160,13 +232,38 @@ class StudySettings extends Screen {
             }
             full("Counter settings");sample=RunStats.hud?"9 secrets   ·   3–5 rooms":"HUD hidden";sampleNote="Sample dungeon run";
         }else if(section.equals("Speedruns")){
-            tabs("Timer","Personal best","Run history");
-            rowRight=(int)(width*.56);
-            toggle("Track Nucleus runs","Time your Nucleus runs.",cfg.speedrunEnabled,v->{cfg.speedrunEnabled=v;if(!v)SpeedrunManager.onLeave();});
-            toggle("Safe mode","Restrict warps during a run.",cfg.safeMode,v->cfg.safeMode=v);
-            toggle("Automatic safe mode","Enable warp protection after several runs in one lobby.",cfg.autoSafeMode,v->cfg.autoSafeMode=v);
-            toggle("Lobby summary","Print a summary when you leave after two or more runs.",cfg.lobbySummary,v->cfg.lobbySummary=v);
-            full("Timer offset and split settings");sample=cfg.speedrunEnabled?"02:37.6   ·   5 / 5 crystals":"HUD hidden";sampleNote="Sample Nucleus run";
+            tabs("Timer","Goals & alerts","Splits","Personal best","Run history");
+            var store=NucleusMod.SPEEDRUN;
+            if(tab==0){
+                rowRight=(int)(width*.57);
+                toggle("Track Nucleus runs","Time your Nucleus runs.",cfg.speedrunEnabled,v->{cfg.speedrunEnabled=v;if(!v)SpeedrunManager.resetRun(false);});
+                toggle("Safe mode","Restrict warps during a run.",cfg.safeMode,v->cfg.safeMode=v);
+                toggle("Automatic safe mode","Enable warp protection after several runs in one lobby.",cfg.autoSafeMode,v->cfg.autoSafeMode=v);
+                toggle("Lobby PB","Show the lobby best on the timer.",cfg.showLobbyBest,v->cfg.showLobbyBest=v);
+                toggle("Lobby summary","Print a summary when you leave after two or more runs.",cfg.lobbySummary,v->cfg.lobbySummary=v);
+                slider("Start distance","Extra distance beyond the start area.",0,64,cfg.speedrunStartOffset," blocks",v->cfg.speedrunStartOffset=v);
+                if(cfg.autoSafeMode)slider("Runs before safe mode","Completed runs in this lobby.",1,20,cfg.autoSafeModeRuns,"",v->cfg.autoSafeModeRuns=v);
+                sample=cfg.speedrunEnabled?"02:37.6   ·   5 / 5 crystals":"HUD hidden";sampleNote="Sample Nucleus run";
+            }else if(tab==1){
+                toggle("Run counter","Show lobby and lifetime runs.",cfg.showRunCounter,v->cfg.showRunCounter=v);
+                toggle("Run goal HUD","Track progress toward a lifetime target.",cfg.showRunGoal,v->cfg.showRunGoal=v);
+                countField("Run goal","Set a target of at least one run.",store.runGoal,1,v->store.runGoal=v);
+                countField("Run total","Type a number or use + to add runs.",store.displayedRuns(),0,v->store.manualRunTotal=v);
+                if(store.manualRunTotal>=0)action("Use tracked total","Return to "+store.completedRuns+" recorded runs.","Restore",()->{store.manualRunTotal=-1;store.save();rebuildWidgets();});
+                toggle("Downtime alert","Warn once at 10 seconds over your recent average.",cfg.downtimeAlert,v->cfg.downtimeAlert=v);
+                if(cfg.downtimeAlert){
+                    textField("Warning headline","Clear for the default headline.",cfg.downtimeHeadline,v->cfg.downtimeHeadline=v.isBlank()?NucleusConfig.DEFAULT_DOWNTIME_HEADLINE:v);
+                    textField("Warning subtitle","Clear for the default subtitle.",cfg.downtimeSubtitle,v->cfg.downtimeSubtitle=v.isBlank()?NucleusConfig.DEFAULT_DOWNTIME_SUBTITLE:v);
+                }
+            }else{
+                if(SpeedrunManager.state()==SpeedrunManager.State.RUNNING){
+                    control("Pause or resume",SpeedrunManager.manuallyPaused()?"Resume":"Pause",rowRight-218,12,73,false,()->{SpeedrunManager.toggleDowntime();rebuildWidgets();});
+                    control("Skip split","Skip",rowRight-138,12,64,false,SpeedrunManager::skipSplit);
+                    control("Reset run","Reset",rowRight-68,12,68,false,()->{SpeedrunManager.resetRun();rebuildWidgets();});
+                }
+                for(int i=0;i<store.order.size();i++)split(store.order.get(i),i);
+                split("place",-1);
+            }
         }else if(section.equals("Waypoints")){
             rowRight=(int)(width*.56);
             toggle("Automatic placement","Use both Door Guardians.",cfg.templeAutoPlace,v->cfg.templeAutoPlace=v);
@@ -208,6 +305,24 @@ class StudySettings extends Screen {
             }
             var formatted=DamageNumbers.format(Component.literal("✧1,257,400✧"),cfg);
             sample=cfg.showDamageSplashes?(formatted==null?"✧1,257,400✧":formatted.getString()):"Damage numbers hidden";sampleNote="Sample critical hit";
+        }else if(section.equals("Dungeon misc")){
+            rowRight=(int)(width*.59);
+            toggle("Ragnarock countdown","Show the remaining strength buff.",cfg.ragHud,v->cfg.ragHud=v);
+            selectEnum("Countdown style","Choose a timer, sword or bar.",cfg.ragStyle,NucleusConfig.RagStyle.values(),v->cfg.ragStyle=v);
+            if(cfg.ragStyle==NucleusConfig.RagStyle.SWORD)colorField("Sword color","Tints blade and grip.",cfg.ragBladeColor,v->cfg.ragBladeColor=v);
+            else if(cfg.ragStyle!=NucleusConfig.RagStyle.TIMER)colorField("Fill color","Pick a color or enter hex.",cfg.ragSwordColor,v->cfg.ragSwordColor=v);
+            else colorField("Timer color","Pick a color or enter hex.",cfg.ragTimerColor,v->cfg.ragTimerColor=v);
+            toggle("Strength in chat","Show your bonus privately after a successful cast.",cfg.ragChat,v->cfg.ragChat=v);
+            action("Rag message","Choose the text, colors and values.","Edit text",()->minecraft.gui.setScreen(SecretMessageScreen.rag(window)));
+            if(cfg.ragChat)updateRagSample();
+            action("HUD position","Move or resize the countdown.","Edit HUD",()->MoveHudScreen.open(window));
+            sample="Ragnarock";sampleNote="Test in game with /kca ragtest";
+        }else if(section.equals("Crimson swipes")){
+            toggle("Swipe range guide","Draw a circle at your feet. Base radius is 3 blocks.",cfg.swipeGuide,v->cfg.swipeGuide=v);
+            toggle("Include armor reach","Estimate full stacks. Basic adds 0.5 blocks, Hot and higher add 1.",cfg.swipeTierRange,v->cfg.swipeTierRange=v);
+            toggle("Only at 10 stacks","Hide the ring until Dominus reaches 10 stacks.",cfg.swipeAtTen,v->cfg.swipeAtTen=v);
+            colorField("Circle color","Pick a color or enter hex.",cfg.swipeColor,v->cfg.swipeColor=v);
+            toggle("Require Crimson armor","Only show with at least two Crimson pieces equipped.",cfg.swipeArmorOnly,v->cfg.swipeArmorOnly=v);
         }else if(section.equals("Purple Pad Timer")){
             rowRight=(int)(width*.56);
             var timer=PurplePadClient.timerConfig();padPreview=timer;
@@ -258,20 +373,39 @@ class StudySettings extends Screen {
             full("Gameplay settings");
             action("Reset all KCA settings","Restore the defaults across the mod.","Reset…",()->ConfirmResetScreen.open(window));
         }else if(section.equals("Timer and stopwatch")){
-            rowRight=(int)(width*.56);
+            control("Move or resize clocks","Edit HUD",rowRight-88,13,88,false,()->MoveHudScreen.open(window));
+            int y=row("Timer (minutes)","",205);
+            var input=new NucleusUi.NEditBox(font,rowRight-201,y+6,58,19,Component.literal("Minutes"));
+            input.setMaxLength(5);
+            input.setValue(minutes);input.setResponder(s->{minutes=s;input.setTextColor(TYPE);});addRenderableWidget(input);
+            control("Start timer","Start",rowRight-136,y+6,64,false,()->{
+                if(minutes.matches("[0-9]{1,5}") && Integer.parseInt(minutes)>0 && Integer.parseInt(minutes)<=10080)KcaClocks.setTimer(Integer.parseInt(minutes));
+                else {setFocused(input);input.setTextColor(0xffff7070);}
+            });
+            control("Cancel timer","Cancel",rowRight-67,y+6,67,false,()->KcaClocks.setTimer(0));
+            y=row("Stopwatch","",145);
+            control("Start or pause stopwatch",KcaClocks.running()?"Pause":KcaClocks.paused()?"Resume":"Start",rowRight-136,y+6,64,false,()->{
+                KcaClocks.watch(KcaClocks.running()?"pause":KcaClocks.paused()?"resume":"start");rebuildWidgets();
+            });
+            control("Reset stopwatch","Reset",rowRight-67,y+6,67,false,()->{KcaClocks.watch("reset");rebuildWidgets();});
             toggle("Clock HUD","Show the active timer or stopwatch.",cfg.clockHud,v->cfg.clockHud=v);
             toggle("Ubik HUD","Show the Split or Steal cooldown.",cfg.ubikHud,v->cfg.ubikHud=v);
-            full("Manage clocks");sample=cfg.clockHud?"Stopwatch   ·   00:42.8":"HUD hidden";sampleNote="Sample timer";
         }else if(section.equals("Crystal checklist")){
             rowRight=(int)(width*.56);toggle("Show collected crystals","Show the crystals in your HUD.",cfg.showCrystalChecklist,v->cfg.showCrystalChecklist=v);
             var layouts=NucleusConfig.CrystalLayout.values();
             select("HUD layout","Arrange crystal names and icons.",cfg.crystalLayout.label,Arrays.stream(layouts).map(e->e.label).toArray(String[]::new),i->cfg.crystalLayout=layouts[i]);
-            for(int i=0;i<cfg.crystalOrder.size();i++){
-                var gem=cfg.crystalOrder.get(i);int index=i;
-                int y=row("", "",70);
+            toggle("Follow speedrun order","Use the order in Speedruns → Splits.",cfg.followSpeedrunOrder,v->cfg.followSpeedrunOrder=v);
+            var order=cfg.checklistOrder();
+            int gemHeight=cfg.followSpeedrunOrder?Math.clamp((height-nextY-8)/order.size(),19,34):34;
+            for(int i=0;i<order.size();i++){
+                var gem=order.get(i);int index=i;
+                rows.add(new Row("", "",nextY,gemHeight));
+                int y=nextY+(gemHeight-34)/2;
+                nextY+=gemHeight;
                 gems.add(new GemRow(gem,y));
+                if(cfg.followSpeedrunOrder)continue;
                 if(i>0)arrow("Move "+gem.label+" up",rowRight-52,y+6,true,()->{cfg.moveCrystal(index,index-1);rebuildWidgets();});
-                if(i+1<cfg.crystalOrder.size())arrow("Move "+gem.label+" down",rowRight-25,y+6,false,()->{cfg.moveCrystal(index,index+1);rebuildWidgets();});
+                if(i+1<order.size())arrow("Move "+gem.label+" down",rowRight-25,y+6,false,()->{cfg.moveCrystal(index,index+1);rebuildWidgets();});
             }
             sample=cfg.showCrystalChecklist?CrystalTracker.sampleChecklist():"HUD hidden";sampleNote="Sample Crystal Hollows run";
         }else if(section.equals("HUD & alerts")){
@@ -281,7 +415,7 @@ class StudySettings extends Screen {
                 sample=cfg.balTimerEnabled?"Bal respawn   ·   04:32":cfg.lobbyDayEnabled?"Crystal Hollows   ·   Day 6":cfg.showStash?"Stash   ·   12 items":"HUD sample hidden";
                 sampleNote="Sample Crystal Hollows HUD";
                 toggle("Crystal Hollows map","Show your position and discovered landmarks.",cfg.hollowsMap,v->cfg.hollowsMap=v);
-                action("Map layers","Choose which markers appear.","Edit layers",()->minecraft.gui.setScreen(new HollowsMapSettings(window)));
+                action("Map layers","Set your player arrow and landmark icons.","Edit layers",()->minecraft.gui.setScreen(new HollowsMapSettings(window)));
                 toggle("Stash HUD","Show the latest server-reported stash counts.",cfg.showStash,v->cfg.showStash=v);
                 toggle("Only in Crystal Hollows","Limit the stash overlay to the Hollows.",cfg.stashHollowsOnly,v->cfg.stashHollowsOnly=v);
                 var modes=NucleusConfig.StashCounts.values();select("Stash counts","Choose which totals to display.",cfg.stashCounts.label,Arrays.stream(modes).map(e->e.label).toArray(String[]::new),i->cfg.stashCounts=modes[i]);
@@ -300,7 +434,7 @@ class StudySettings extends Screen {
                 sample=cfg.balPartyAlert?"Party   ·   Arrived at Bal":"Bal message disabled";sampleNote="Sample party message";
                 toggle("Bal arrival","Announce your arrival in Khazad-dûm.",cfg.balPartyAlert,v->cfg.balPartyAlert=v);
                 toggle("Rare drops","Announce rare drops to the party.",cfg.rarePartyAlert,v->cfg.rarePartyAlert=v);
-                full("Edit party messages");
+                action("Party messages","Edit Bal and rare drop announcements.","Edit text",()->minecraft.gui.setScreen(SecretMessageScreen.party(window,false)));
             }
         }else if(section.equals("NPC highlights")){
             toggle("Highlight NPCs","Mark Yolkar, Professor Robot, Keepers and Door Guardians.",cfg.mobHighlightEnabled,v->cfg.mobHighlightEnabled=v);
@@ -345,7 +479,7 @@ class StudySettings extends Screen {
         }
     }
     @Override protected void init(){
-        gems.clear();rows.clear();report=List.of();sample="";sampleNote="";
+        gems.clear();rows.clear();report=List.of();ragLines=List.of();sample="";sampleNote="";
         if(choices!=null){choices();return;}
         highlightY=-1;
         page();
@@ -358,7 +492,7 @@ class StudySettings extends Screen {
             g.fill(0,0,width,height,0x99150f19);KcaMenu.round(g,x,y,w,h,3,PAPER);MenuType.draw(g,choiceTitle,x+10,y+6,11,PINK);
         }else{
             int left=19;
-            if(section.equals("CN Gambling") || !MenuType.face().equals("Book serif"))MenuType.draw(g,section,left,13,19,TYPE);
+            if(section.equals("CN Gambling") || section.equals("Dungeon misc") || section.equals("Crimson swipes") || !MenuType.face().equals("Book serif"))MenuType.draw(g,section,left,13,19,TYPE);
             else g.blit(heading,left,13,left+216,39,0,1,0,1);
             for(var r:rows){
                 if(r.y==highlightY && System.nanoTime()<highlightUntil){
@@ -366,8 +500,12 @@ class StudySettings extends Screen {
                     g.fill(left-4,r.y+3,left-2,r.y+31,PINK);
                 }
                 g.fill(left,r.y,rowRight,r.y+1,LINE);
-                MenuType.draw(g,r.name,left+1,r.y+(r.detail.isEmpty()?12:6),10.5f,TYPE);
+                MenuType.draw(g,r.name,left+1,r.y+(r.detail.isEmpty()?(r.height-10)/2:6),10.5f,TYPE);
                 if(!r.detail.isEmpty())MenuType.draw(g,r.detail,left+1,r.y+19,8.1f,DIM);
+            }
+            if(section.equals("Timer and stopwatch")){
+                MenuType.draw(g,KcaClocks.remaining(),151,56,9,PINK);
+                MenuType.draw(g,KcaClocks.status().substring("Stopwatch ".length()),151,90,9,PINK);
             }
             for(var row:gems){
                 CrystalTracker.menuIcon(g,row.gem,20,row.y+8,17);
@@ -384,7 +522,20 @@ class StudySettings extends Screen {
                 int inset=x+10;
                 for(int gx=inset+12;gx<x+w-10;gx+=12)g.fill(gx,top+1,gx+1,bottom-1,0x506c586c);
                 for(int gy=top+12;gy<bottom-1;gy+=12)g.fill(inset,gy,x+w-10,gy+1,0x506c586c);
-                if(padPreview!=null && padPreview.enabled){
+                if(section.equals("Dungeon misc")){
+                    int ticks=CombatRules.DURATION-(int)(((System.nanoTime()-sampleStart)/50_000_000L)%CombatRules.DURATION);
+                    if(cfg.ragChat && !Objects.equals(lastRagMessage,cfg.ragMessage))updateRagSample();
+                    int lines=Math.min(ragLines.size(),Math.max(0,(bottom-top-48)/(font.lineHeight+1)));
+                    int space=lines>0?lines*(font.lineHeight+1)+14:0;
+                    if(lines>0){
+                        int ty=bottom-space+5;
+                        KcaMenu.round(g,x+12,ty-3,w-24,space-6,2,0xe0141119);
+                        for(int i=0;i<lines;i++)g.text(font,ragLines.get(i),x+15,ty+i*(font.lineHeight+1),0xffffffff,true);
+                    }
+                    mid=(top+bottom-space)/2;
+                    float scale=Math.min(2.5f,Math.min((w-30f)/CombatDisplay.width(font),(bottom-top-space-6f)/CombatDisplay.height()));
+                    CombatDisplay.draw(g,font,x+(w-Math.round(CombatDisplay.width(font)*scale))/2,mid-Math.round(CombatDisplay.height()*scale/2),scale,ticks);
+                }else if(padPreview!=null && padPreview.enabled){
                     int ticks=TimerState.DURATION-(int)(((System.nanoTime()-sampleStart)/50_000_000L)%(TimerState.DURATION+1));
                     float bw=TimerHudRenderer.baseWidth(font,padPreview),bh=TimerHudRenderer.baseHeight(font,padPreview);
                     float scale=Math.min(padPreview.scale,Math.min((w-30f)/bw,(bottom-top-8f)/bh));

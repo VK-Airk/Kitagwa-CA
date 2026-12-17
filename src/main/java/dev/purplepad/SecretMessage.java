@@ -14,8 +14,11 @@ final class SecretMessage {
             if(compact)return sc + secrets + " Secrets  §8·  " + rc + rooms + " Rooms";
             template=DEFAULT_TEMPLATE;
         }
-        return template.replace("{name}", name).replace("{secrets}", sc + secrets + "§r")
-            .replace("{rooms}", rc + rooms + "§r").replace("{solo}", Integer.toString(solo))
+        String styled=MessageDraft.colors(template);
+        String reset="§r";
+        if(!styled.equals(template))sc=rc=reset="";
+        return styled.replace("{name}", name).replace("{secrets}", sc + secrets + reset)
+            .replace("{rooms}", rc + rooms + reset).replace("{solo}", Integer.toString(solo))
             .replace("{shared}", Integer.toString(shared)).replace("{deaths}", Integer.toString(deaths));
     }
 }

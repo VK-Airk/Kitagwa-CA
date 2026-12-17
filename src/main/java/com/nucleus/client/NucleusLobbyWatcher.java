@@ -42,7 +42,7 @@ public final class NucleusLobbyWatcher {
 				NucleusWaypoints.clear();
 				com.nucleus.NucleusMod.LOGGER.info("Temple waypoints cleared (world change)");
 				KcaChat.chat(client,
-					Component.literal("§d[KCA] §7Waypoints cleared (island switch)."));
+					Component.literal(KcaChat.PREFIX + "§7Waypoints cleared (island switch)."));
 			}
 			lastLevel = level;
 		}
@@ -52,7 +52,7 @@ public final class NucleusLobbyWatcher {
 				NucleusWaypoints.clear();
 				com.nucleus.NucleusMod.LOGGER.info("Temple waypoints cleared (left Crystal Hollows)");
 				KcaChat.chat(client,
-					Component.literal("§d[KCA] §7Waypoints cleared (left Crystal Hollows)."));
+					Component.literal(KcaChat.PREFIX + "§7Waypoints cleared (left Crystal Hollows)."));
 			}
 		}
 		wasInHollows = inHollows;

@@ -1,8 +1,30 @@
 # KCA changelog
 
+## 1.21 series
+
+**KCA 1.21.6 ships December 17, 2026 for Minecraft 26.2 and 26.3.** Both builds include the full 1.21 series since [1.20.3](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.20.3...v1.21.6).
+
+### Crystal Hollows runs
+
+- **Nucleus → Crystal checklist → Follow speedrun order** starts on. Reorder your route in **Speedruns → Splits** and the checklist follows it, including crystals you skip timing. Changes apply to your next run. Switch sync off to use your saved manual order.
+- Open **Speedruns → Personal best** to compare all-time and lobby records, then select a record to inspect its splits. Enable **Lobby PB** on the Timer tab or use `/kca speedrun pb` to check both times privately.
+- Rejoining the same lobby restores its record when the server ID and world clock match. A reset starts a fresh record. If KCA cannot identify the lobby, its record lasts for the current visit.
+- Under **HUD & alerts → Map layers → Edit layers**, keep the original cross or choose an arrow, chevron or triangle that turns with you.
+
+### Ragnarock Axe and Crimson Armor
+
+- **Dungeons → Dungeon misc** can report your estimated Strength bonus in local chat and show a ten-second countdown after a confirmed cast. Enable either option independently. Cancelled casts and repeat cues no longer start extra countdowns.
+- Pick Minecraft numbers, a draining hollow sword, a segmented bar or a simple bar. Choose a swatch or enter a hex color, then move and resize the HUD. Try `/kca ragtest` for a preview or `/kca ragdebug` to check cast detection.
+- The Kuudra branch is now **Crimson**. Open **Crimson swipes** or use `/kca crimson` for a customizable three-block range circle. You can include estimated armor reach, require Crimson pieces or show the circle only at ten Dominus stacks. The original artwork remains available through `/kca kuudra`.
+
+### Settings and messages
+
+- Speedruns groups the timer, goals, splits, records and history in one place. Timer and stopwatch controls share one page. Achievement cards use the menu typeface and show progress and hints together.
+- Edit Ragnarock, dungeon and party messages with insert buttons and a preview. Existing templates still work. Local notices use the **KCA »** prefix.
+
 ## 1.20 series
 
-**KCA 1.20.3 ships December 11, 2026 for Minecraft 26.2 and 26.3.** This summary covers the full 1.20 series since [1.19.6](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.19.6...v1.20.3).
+**KCA 1.20.3 shipped December 11, 2026 for Minecraft 26.2 and 26.3.** This summary covers the full 1.20 series since [1.19.6](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.19.6...v1.20.3).
 
 ### Chest value and profit
 

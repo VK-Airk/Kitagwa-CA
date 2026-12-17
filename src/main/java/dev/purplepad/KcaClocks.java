@@ -1,5 +1,7 @@
 package dev.purplepad;
 
+import com.nucleus.client.KcaChat;
+
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.nucleus.NucleusMod;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
@@ -128,7 +130,7 @@ final class KcaClocks {
         return mc.getCurrentServer()!=null && com.nucleus.client.SkyBlockDetector.detectsSkyBlock(mc);
     }
     private static void notify(Minecraft mc,String text){
-        var line=Component.literal("[KCA] "+text);
+        var line=Component.literal(KcaChat.PREFIX + text);
         mc.gui.hud.getChat().addClientSystemMessage(line);
         mc.gui.hud.setOverlayMessage(line,false);
     }
@@ -151,7 +153,7 @@ final class KcaClocks {
         long minutes=seconds/60%60, remainder=seconds%60;
         return seconds/3600+(minutes<10?":0":":")+minutes+(remainder<10?":0":":")+remainder;
     }
-    private static int say(FabricClientCommandSource s,String message){s.sendFeedback(Component.literal("[KCA] "+message));return 1;}
+    private static int say(FabricClientCommandSource s,String message){s.sendFeedback(Component.literal(KcaChat.PREFIX + message));return 1;}
     static void commands(LiteralArgumentBuilder<FabricClientCommandSource> root){
         root.then(literal("timer").executes(c->say(c.getSource(),timerEnd==0?"Start with /kca timer <minutes>.":"Remaining "+format(timerEnd-System.currentTimeMillis()+999)))
             .then(argument("minutes",integer(1,10080)).executes(c->{int n=getInteger(c,"minutes");setTimer(n);return say(c.getSource(),"Timer set for "+n+" min.");}))

@@ -16,6 +16,7 @@ public final class BrowseDetail extends KcaMenu {
     private StudySettings study;
     private Screen content;
     private boolean advanced;
+    boolean achievements(){return editor instanceof KcaNucleusSettings && "Achievements".equals(currentTitle);}
     boolean history(){return editor instanceof com.nucleus.client.RunHistoryScreen;}
     boolean sheet(){return content instanceof StudySettings;}
     boolean dialog(){return editor instanceof com.nucleus.client.RewardRotationScreen || editor instanceof SecretMessageScreen;}
@@ -44,13 +45,15 @@ public final class BrowseDetail extends KcaMenu {
         else if(page instanceof com.nucleus.client.RunHistoryScreen)selectedBranch=0;
         else if(KcaEdition.CHAT && page instanceof PartyScreen)selectedBranch=3;
         else if(KcaEdition.KUUDRA && page instanceof KuudraScreen)selectedBranch=4;
-        else if(page instanceof ClockSettings || page instanceof DamageSettingsScreen)selectedBranch=1;
+        else if(page instanceof SettingsPage nativePage)selectedBranch=nativePage.branch;
+        else if(page instanceof DamageSettingsScreen)selectedBranch=1;
         else if(page instanceof SecretMessageScreen || page instanceof TimerSettingsScreen)selectedBranch=2;
+        // Record pages share the Speedruns breadcrumb but supply their own tabs.
+        if(history()){content=editor;return;}
         String name=titleText().split(" / ",2)[0];
-        if(page instanceof ClockSettings)name="Timer and stopwatch";
         var hit=prior instanceof KcaMenu m?m.searchHit:null;
         boolean deep=hit==null && (page instanceof KcaNucleusSettings n && n.hasSearchTarget() || prior instanceof KcaMenu m && !m.query.isBlank());
-        if(name.equals("CN Gambling") || !deep && !(prior instanceof BrowseDetail previous && previous.advanced && previous.editor==page))study=StudySettings.create(this,name);
+        if(page instanceof SettingsPage || name.equals("Speedruns") || name.equals("CN Gambling") || !deep && !(prior instanceof BrowseDetail previous && previous.advanced && previous.editor==page))study=StudySettings.create(this,name);
         if(study instanceof CnGamblingSettings cn && page instanceof KcaNucleusSettings settings)cn.tab=settings.gamblingTab();
         if(hit!=null && study!=null && hit.page().equals(name)){
             study.tab=hit.tab();
@@ -59,8 +62,14 @@ public final class BrowseDetail extends KcaMenu {
         }
         content=study==null?editor:study;
     }
+    public void showRunTab(int index){
+        if(study==null || !study.section.equals("Speedruns"))return;
+        study.tab=index;scroll=0;logicalWidth=-1;
+    }
     String titleText(){
+        if(editor instanceof com.nucleus.client.RunHistoryScreen records)return records.locationTitle();
         if(editor instanceof KcaMenu menu)return menu.locationTitle();
+        if(study!=null && study.section.equals("Speedruns"))return "Speedruns / "+com.nucleus.client.RunHistoryScreen.TABS[study.tab];
         if(editor instanceof KcaNucleusSettings settings){
             String path=settings.browseTitle();return path.substring(path.indexOf(" / ")+3);
         }
@@ -70,7 +79,7 @@ public final class BrowseDetail extends KcaMenu {
         String title=currentTitle==null?titleText():currentTitle;
         if(name.equals("Waypoints") && title.startsWith("NPC highlights"))return true;
         if(editor instanceof KcaMenu || editor instanceof KcaNucleusSettings)return title.equalsIgnoreCase(name) || title.startsWith(name+" /");
-        if(editor instanceof ClockSettings)return name.equals("Timer and stopwatch");
+        if(editor instanceof SettingsPage)return name.equals(title);
         if(editor instanceof com.nucleus.client.RewardRotationScreen)return name.equals("CN Gambling");
         if(editor instanceof com.nucleus.client.RunHistoryScreen)return name.equals("Speedruns");
         if(editor instanceof SecretMessageScreen)return name.equals("Secrets and rooms");
@@ -116,21 +125,26 @@ public final class BrowseDetail extends KcaMenu {
     }
     private int left(){return windowX+7;}
     private int right(){return windowX+windowW-7;}
-    private int top(){return sheet() || dialog() || history()?bodyY()+1:bodyY()+(previewKind()==0?24:44);}
+    private int top(){return sheet() || dialog() || history() || achievements()?bodyY()+1:bodyY()+(previewKind()==0?24:44);}
     private int bottom(){return bodyY()+windowH-35;}
     @Override protected void init(){
         currentTitle=titleText();super.init();
         int available=Math.max(1,right()-left());
         // Preserve native size whenever the controls fit. Use one factor for both axes.
         boolean rotation=editor instanceof com.nucleus.client.RewardRotationScreen;
-        zoom=Math.min(1f,available/(sheet() || history()?565f:rotation?264f:editor instanceof KcaMenu?300f:425f));
-        int dialogHeight=rotation?192:204;
-        if(dialog())zoom=Math.min(1f,Math.min(available/(rotation?290f:364f),(bottom()-top())/(float)dialogHeight));
+        zoom=Math.min(1f,available/(sheet() || history() || achievements()?565f:rotation?264f:editor instanceof KcaMenu?300f:425f));
+        if(history() || study!=null && study.section.equals("Speedruns"))
+            zoom=Math.min(zoom,Math.max(1,bottom()-top())/268f);
+        if(achievements())zoom=Math.min(zoom,Math.max(1,bottom()-top())/239f);
+        if(editor instanceof SettingsPage && selectedBranch==1)
+            zoom=Math.min(zoom,Math.max(1,bottom()-top())/190f);
+        int dialogHeight=rotation?192:SecretMessageScreen.H;
+        if(dialog())zoom=Math.min(1f,Math.min(available/(rotation?290f:(float)SecretMessageScreen.W),(bottom()-top())/(float)dialogHeight));
         int w=Math.round(available/zoom);
         trim=editor instanceof KcaMenu || editor instanceof KcaNucleusSettings || KcaEdition.CHAT && editor instanceof PartyScreen || KcaEdition.KUUDRA && editor instanceof KuudraScreen?42:0;
         if(sheet())trim=0;
         int visible=Math.max(1,(int)Math.floor((bottom()-top())/zoom));
-        int h=sheet() || dialog()?visible:Math.max(history()?235:rotation?180:270,visible+trim);
+        int h=achievements()?visible+trim:sheet() || dialog()?visible:Math.max(history()?235:rotation?180:270,visible+trim);
         maxScroll=Math.max(0,h-visible-trim);scroll=Math.min(scroll,maxScroll);
         if(w!=logicalWidth || h!=logicalHeight){
             logicalWidth=w;logicalHeight=h;content.init(w,h);

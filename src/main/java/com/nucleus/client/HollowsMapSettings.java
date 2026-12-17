@@ -2,6 +2,7 @@ package com.nucleus.client;
 
 import com.nucleus.NucleusConfig.MapIcon;
 import com.nucleus.NucleusConfig.PinColor;
+import com.nucleus.NucleusConfig.PlayerMarker;
 import com.nucleus.NucleusMod;
 import dev.purplepad.KcaTheme;
 import java.util.List;
@@ -13,13 +14,14 @@ import net.minecraft.network.chat.Component;
 public final class HollowsMapSettings extends Screen {
     private static final HollowsMap.Place[] PLACES = HollowsMap.Place.values();
     private static final PinColor[] COLORS = PinColor.values();
+    private static final PlayerMarker[] MARKERS = PlayerMarker.values();
     private static final MapIcon[] ICONS = MapIcon.values();
     private final Screen parent;
     private int selected;
     private boolean dirty;
     private List<HollowsMap.Pin> sample;
     private String colorLabel;
-    private int previewX, previewY, labelX, colorY;
+    private int previewX, previewY, labelX, colorY, playerY;
     private float previewScale;
 
     public HollowsMapSettings(Screen parent) {
@@ -31,7 +33,7 @@ public final class HollowsMapSettings extends Screen {
         var cfg = NucleusMod.CONFIG;
         int w = Math.min(390, width - 12), x = (width - w) / 2;
         int half = (w - 4) / 2;
-        int step = Math.clamp((height - 43) / 8, 17, 23);
+        int step = Math.clamp((height - 81) / 7, 14, 22);
         int h = Math.min(20, step - 2);
         int top = 20;
         option(x, top, half, h, "Region names", cfg.mapRegions, () -> cfg.mapRegions = !cfg.mapRegions);
@@ -39,9 +41,22 @@ public final class HollowsMapSettings extends Screen {
         option(x, top + step, half, h, "Nucleus marker", cfg.mapNucleus, () -> cfg.mapNucleus = !cfg.mapNucleus);
         option(x + half + 4, top + step, half, h, "Waypoint pins", cfg.mapWaypoints, () -> cfg.mapWaypoints = !cfg.mapWaypoints);
 
+        int row = top + 2 * step;
+        playerY = row + (h - 9) / 2;
+        int start = x + 54, span = w - 54;
+        for (int i = 0; i < MARKERS.length; i++) {
+            var marker = MARKERS[i];
+            int left = start + i * span / MARKERS.length;
+            int right = start + (i + 1) * span / MARKERS.length;
+            button(left, row, right - left - 2, h, marker.name(), () -> {
+                cfg.mapPlayerMarker = marker;
+                changed();
+            }).selected(marker == cfg.mapPlayerMarker);
+        }
+
         var place = PLACES[selected];
         long bit = 1L << place.ordinal();
-        int y = top + 2 * step + 3;
+        int y = top + 3 * step + 3;
         previewScale = Math.min(1f, Math.min((w * 0.37f) / HollowsMap.SIZE, (height - y - 42) / (float)(HollowsMap.SIZE + HollowsMap.LEGEND_ROW)));
         int previewWidth = Math.round(HollowsMap.SIZE * previewScale);
         previewX = x + w - previewWidth;
@@ -131,7 +146,8 @@ public final class HollowsMapSettings extends Screen {
     @Override public void extractRenderState(GuiGraphicsExtractor g, int x, int y, float t) {
         super.extractRenderState(g, x, y, t);
         var place = PLACES[selected];
-        dev.purplepad.KcaTheme.uiCenter(g,font, "Hollows map / Landmarks", width / 2, 6, 0xFFFFCEE5);
+        KcaTheme.uiCenter(g, font, "Map layers", width / 2, 6, 0xFFFFCEE5);
+        KcaTheme.uiText(g, font, "Player", labelX, playerY, 0xFFFFE1EC, true);
         dev.purplepad.KcaTheme.uiText(g,font, colorLabel, labelX, colorY, 0xFFFFE1EC, true);
         dev.purplepad.KcaTheme.uiCenter(g,font, "Preview", previewX + Math.round(HollowsMap.SIZE * previewScale / 2), previewY - 11, 0xFFFFCEE5);
         HollowsMap.drawEditor(g, previewX, previewY, previewScale, sample, 1L << place.ordinal());

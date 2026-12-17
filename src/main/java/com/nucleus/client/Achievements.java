@@ -641,7 +641,7 @@ public final class Achievements {
 	/** Full unlock presentation: chat line, toast sound and screen alert. */
 	private static void celebrate(Entry e) {
 		Minecraft client = Minecraft.getInstance();
-		KcaChat.chat(client, Component.literal("§d[KCA] §fAchievement unlocked: §f")
+		KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§fAchievement unlocked: §f")
 			.append(hoverable(titleComponent(e), e.desc())));
 		// The jingle is saved for the big ones: Hard and above.
 		if (e.tier() >= HARD) {
@@ -924,7 +924,7 @@ public final class Achievements {
 				return;
 			}
 			present(() -> KcaChat.chat(Minecraft.getInstance(),
-				Component.literal("§d[KCA] §fAchievement unlocked: §f")
+				Component.literal(KcaChat.PREFIX + "§fAchievement unlocked: §f")
 					.append(hoverable(Component.literal(funName(id)), funDesc(id)))));
 		} else if (REPEATABLE.contains(id)) {
 			// Already unlocked: chat-only repeat with running total, no
@@ -939,7 +939,7 @@ public final class Achievements {
 				? hoverable(titleComponent(e, false), e.desc())
 				: Component.literal(funName(id));
 			present(() -> KcaChat.chat(client,
-				Component.literal("§d[KCA] §fAchievement repeated §7(x" + n + " total)§f: ").append(name)));
+				Component.literal(KcaChat.PREFIX + "§fAchievement repeated §7(x" + n + " total)§f: ").append(name)));
 		}
 	}
 
@@ -1216,7 +1216,7 @@ public final class Achievements {
 			adoptOfficialRunCount(client, official);
 		} else {
 			KcaChat.chat(client, Component.literal(
-				"§d[KCA] §7Run count already in sync: §e" + NucleusMod.SPEEDRUN.completedRuns));
+				KcaChat.PREFIX + "§7Run count already in sync: §e" + NucleusMod.SPEEDRUN.completedRuns));
 		}
 		return true;
 	}
@@ -1226,7 +1226,7 @@ public final class Achievements {
 		NucleusMod.SPEEDRUN.save();
 		recheck(true);
 		KcaChat.chat(client, Component.literal(
-			"§d[KCA] §7Run count synced with Hypixel achievements: §e" + official));
+			KcaChat.PREFIX + "§7Run count synced with Hypixel achievements: §e" + official));
 		NucleusMod.LOGGER.info("Run count synced from achievement menu: {}", official);
 	}
 

@@ -17,7 +17,7 @@ import com.nucleus.SpeedrunStore;
 public final class SpeedrunHud implements HudElement {
 	public static final SpeedrunHud INSTANCE = new SpeedrunHud();
 
-    private record TimerText(String line1,String line2,String best,String counter,
+    private record TimerText(String line1,String line2,String best,String lobby,String counter,
                              int color1,int color2,int width,int lines) {}
     private static TimerText timerText;
     private static long refreshAt;
@@ -63,22 +63,33 @@ public final class SpeedrunHud implements HudElement {
             displayedState=state;
             refreshAt=now+50_000_000L;
         }
+        int pad=(int)Math.ceil(3*s);
+        x=Math.clamp(x,pad,Math.max(pad,gfx.guiWidth()-pad-(int)Math.ceil(timerText.width*s)));
+        y=Math.clamp(y,pad,Math.max(pad,gfx.guiHeight()-pad-(int)Math.ceil(timerText.lines*10*s)));
         paint(gfx,x,y,s,timerText);
     }
 
     private static long sampleTick=-1;
     private static TimerText sample;
+    private static String sampleId;
     public static void preview(GuiGraphicsExtractor gfx,int cx,int cy,int width,int height,long elapsed){
         long tick=(elapsed/100)%600;
         var font=Minecraft.getInstance().font;
-        if(tick!=sampleTick || sample==null){
+        var store=NucleusMod.SPEEDRUN;
+        String id=store.crystalRoute().get(2).id;
+        boolean showLobby=NucleusMod.CONFIG.showLobbyBest;
+        if(tick!=sampleTick || sample==null || !id.equals(sampleId) || showLobby!=(sample.lobby!=null)){
             sampleTick=tick;
+            sampleId=id;
             String line="Run "+SpeedrunStore.fmt(84000+tick*100)+" (3/5)";
-            String split="-> Jade Crystal";
-            sample=new TimerText(line,split,null,null,0xffffffff,0xff55ff55,Math.max(font.width(line),font.width(split)),2);
+            String split="-> "+store.displayName(id);
+            String lobby=showLobby?"Lobby PB 2:37.6":null;
+            sample=new TimerText(line,split,"Best 2:25.3",lobby,null,0xffffffff,withFullAlpha(SpeedrunStore.colorOf(id)),
+                Math.max(font.width(line),Math.max(font.width(split),font.width("Lobby PB 2:37.6"))),showLobby?4:3);
         }
-        float scale=Math.min(timerScale(),Math.min(width/(float)(sample.width+6),height/25f));
-        paint(gfx,Math.round(cx-sample.width*scale/2),Math.round(cy-9.5f*scale),scale,sample);
+        int h=sample.lines*10-1;
+        float scale=Math.min(timerScale(),Math.min(width/(float)(sample.width+6),height/(float)(h+6)));
+        paint(gfx,Math.round(cx-sample.width*scale/2),Math.round(cy-h*scale/2),scale,sample);
     }
 
     private static void paint(GuiGraphicsExtractor gfx,int x,int y,float s,TimerText text){
@@ -99,7 +110,8 @@ public final class SpeedrunHud implements HudElement {
 			if (text.best != null) {
 				gfx.text(client.font, text.best, 0, yy, 0xFFFFD700, true);yy+=10;
 			}
-            if(text.counter!=null){gfx.text(client.font,text.counter,0,yy,0xFFE1CDCD,true);yy+=10;}
+            if(text.lobby!=null){gfx.text(client.font,text.lobby,0,yy,0xFF85E4DE,true);yy+=10;}
+            if(text.counter!=null){gfx.text(client.font,text.counter,0,yy,0xFFE1CDCD,true);}
 
 		} finally {
 			pose.popMatrix();
@@ -141,7 +153,14 @@ public final class SpeedrunHud implements HudElement {
 
         if(counter!=null){wmax=Math.max(wmax,client.font.width(counter));lines++;}
 
-        return new TimerText(line1,line2,best,counter,color1,color2,wmax,lines);
+        String lobby=lobbyLine();
+        if(lobby!=null){wmax=Math.max(wmax,client.font.width(lobby));lines++;}
+        return new TimerText(line1,line2,best,lobby,counter,color1,color2,wmax,lines);
+    }
+
+    static String lobbyLine(){
+        long time=NucleusMod.SPEEDRUN.lobbyRecords.time();
+        return NucleusMod.CONFIG.showLobbyBest && time>=0 ? "Lobby PB "+SpeedrunStore.fmt(time) : null;
     }
 
 	static void drawCrystals(GuiGraphicsExtractor gfx) {

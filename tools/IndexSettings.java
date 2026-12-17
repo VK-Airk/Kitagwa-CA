@@ -10,7 +10,7 @@ public class IndexSettings extends TreeScanner<Void,IndexSettings.Route> {
         Route tab(int n) { return new Route(page,n,-1); }
     }
     final Set<String> rows = new LinkedHashSet<>();
-    static final Set<String> controls = Set.of("toggle","select","selectEnum","action","full","slider",
+    static final Set<String> controls = Set.of("colorField","toggle","select","selectEnum","action","full","slider",
         "field","sound","row","hudStyle","control");
     static String literal(Tree t) {
         return t instanceof LiteralTree l && l.getValue() instanceof String s ? s : "";
@@ -43,9 +43,9 @@ public class IndexSettings extends TreeScanner<Void,IndexSettings.Route> {
     @Override public Void visitMethodInvocation(MethodInvocationTree call,Route r){
         String method=call.getMethodSelect().toString();
         var args=call.getArguments();
-        if(method.equals("tabs") && !r.page.equals("Speedruns")){
-            for(int i=0;i<args.size();i++)add(r.tab(i),literal(args.get(i)),"");
-        }else if(controls.contains(method) && !args.isEmpty()){
+        if(method.equals("tabs")){
+            for(int i=0;i<args.size() && (!r.page.equals("Speedruns") || i<3);i++)add(r.tab(i),literal(args.get(i)),"");
+        }else if((controls.contains(method) || method.equals("countField") || method.equals("textField")) && !args.isEmpty()){
             String desc=args.size()>1?literal(args.get(1)):"";
             if(method.equals("hudStyle"))desc+=" simple detailed fancy backdrop";
             add(r,literal(args.getFirst()),desc);

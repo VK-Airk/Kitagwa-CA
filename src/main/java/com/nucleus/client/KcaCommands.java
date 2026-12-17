@@ -32,14 +32,14 @@ public final class KcaCommands {
 			var unlock = ClientCommands.literal("unlock").executes(dev.purplepad.PurplePadClient.test(ctx -> {
 				NucleusTheme.unlockAllForSession();
 				KcaChat.feedback(ctx.getSource(), Component.literal(
-					"\u00a7d[KCA] \u00a77All themes unlocked until you close the game."));
+					KcaChat.PREFIX + "\u00a77All themes unlocked until you close the game."));
 				return 1;
 			}));
 			// Temporary (testing seasons): /kca test season <season|auto> until the game closes.
 			var seasonCmd = ClientCommands.literal("season");
 			seasonCmd.then(ClientCommands.literal("auto").executes(dev.purplepad.PurplePadClient.test(ctx -> {
 				NucleusSeason.preview(null);
-				KcaChat.feedback(ctx.getSource(), Component.literal("\u00a7d[KCA] \u00a77Seasons follow the date again."));
+				KcaChat.feedback(ctx.getSource(), Component.literal(KcaChat.PREFIX + "\u00a77Seasons follow the date again."));
 				return 1;
 			})));
 			for (NucleusSeason.Season se : NucleusSeason.Season.values()) {
@@ -47,7 +47,7 @@ public final class KcaCommands {
 				seasonCmd.then(ClientCommands.literal(se.name().toLowerCase(java.util.Locale.ROOT)).executes(dev.purplepad.PurplePadClient.test(ctx -> {
 					NucleusSeason.preview(season);
 					KcaChat.feedback(ctx.getSource(), Component.literal(
-						"\u00a7d[KCA] \u00a77Previewing \u00a7f" + season.label + "\u00a77 until you close the game."));
+						KcaChat.PREFIX + "\u00a77Previewing \u00a7f" + season.label + "\u00a77 until you close the game."));
 					return 1;
 				})));
 			}
@@ -157,7 +157,9 @@ public final class KcaCommands {
         if (best < 0) return reply(ctx, personalBest());
         ctx.getSource().sendFeedback(Component.literal("Crystal Nucleus  ").withColor(0xFFB2D1)
             .append(Component.literal("PB  ").withColor(0xB0A6AD))
-            .append(Component.literal(com.nucleus.SpeedrunStore.fmt(best)).withColor(0xFFE19C)));
+            .append(Component.literal(com.nucleus.SpeedrunStore.fmt(best)).withColor(0xFFE19C))
+            .append(Component.literal(NucleusMod.SPEEDRUN.lobbyRecords.time()<0 ? "" :
+                "   Lobby PB  "+com.nucleus.SpeedrunStore.fmt(NucleusMod.SPEEDRUN.lobbyRecords.time())).withColor(0x85E4DE)));
         return 1;
     }
 
@@ -197,7 +199,7 @@ public final class KcaCommands {
 		} catch (Exception ignored) {
 		}
 		KcaChat.feedback(ctx.getSource(), Component.literal(
-			"§d[KCA] §7" + Achievements.SYNC_RUNS_HINT));
+			KcaChat.PREFIX + "§7" + Achievements.SYNC_RUNS_HINT));
 		return 1;
 	}
 
@@ -205,7 +207,7 @@ public final class KcaCommands {
 	private static int debug(CommandContext<FabricClientCommandSource> ctx) {
 		Minecraft client = Minecraft.getInstance();
 		java.util.List<String> out = new java.util.ArrayList<>();
-		out.add("§d[KCA] §6§lDebug");
+		out.add(KcaChat.PREFIX + "§6§lDebug");
 		out.add("§7SkyBlock: " + yesNo(SkyBlockDetector.isOnSkyBlock())
 			+ " §7| Hollows: " + yesNo(HollowsDetector.isInCrystalHollows()));
 		HollowsDetector.tabArea(client).ifPresentOrElse(
@@ -256,7 +258,7 @@ public final class KcaCommands {
 		NucleusMod.CONFIG.tabWarnEnabled = false;
 		NucleusMod.CONFIG.save();
 		KcaChat.feedback(ctx.getSource(),
-			Component.literal("§d[KCA] §7the annoying /tab message will no longer bother you :c"));
+			Component.literal(KcaChat.PREFIX + "§7the annoying /tab message will no longer bother you :c"));
 		return 1;
 	}
 
@@ -265,7 +267,7 @@ public final class KcaCommands {
 		NucleusMod.CONFIG.safeMode = next;
 		NucleusMod.CONFIG.save();
 		KcaChat.feedback(ctx.getSource(), Component.literal(
-			"§d[KCA] §7Safe mode: " + (next ? "§aON §7(only /warp nucleus|cn)" : "§cOFF")));
+			KcaChat.PREFIX + "§7Safe mode: " + (next ? "§aON §7(only /warp nucleus|cn)" : "§cOFF")));
 		return 1;
 	}
 

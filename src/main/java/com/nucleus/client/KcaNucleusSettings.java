@@ -494,10 +494,6 @@ public final class KcaNucleusSettings extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor gfx, int mouseX, int mouseY, float partialTick) {
-        if(currentTab==Tab.SPEEDRUNS){
-            dev.purplepad.KcaMenu.round(gfx,contentX1,43,contentX2-contentX1,height-89,7,0xff26262e);
-            return;
-        }
 		dev.purplepad.KcaTheme.backdrop(gfx,width,height,currentTab==Tab.ACHIEVEMENTS?dev.purplepad.KcaTheme.Branch.GENERAL:dev.purplepad.KcaTheme.Branch.NUCLEUS);
 		if(currentTab!=Tab.ACHIEVEMENTS)dev.purplepad.KcaTheme.panel(gfx,navLeft(),CONTENT_PANEL_TOP,navWidth(),this.height-46-CONTENT_PANEL_TOP);
         dev.purplepad.KcaTheme.panel(gfx,contentX1,CONTENT_PANEL_TOP,contentX2-contentX1,this.height-46-CONTENT_PANEL_TOP);
@@ -545,8 +541,6 @@ public final class KcaNucleusSettings extends Screen {
 			buildWaypointsTab(cx, contentY);
 		} else if (currentTab == Tab.SOUNDS) {
 			buildSoundsTab(cx, contentY);
-		} else if (currentTab == Tab.SPEEDRUNS) {
-			buildSpeedrunTab(cx, contentY);
 		} else if (currentTab == Tab.ACHIEVEMENTS) {
 			buildAchievementsTab(cx, contentY);
 		} else {
@@ -574,17 +568,12 @@ public final class KcaNucleusSettings extends Screen {
     public int gamblingTab(){return currentSection;}
     public boolean hasSearchTarget(){return pendingSetting!=null;}
     private void selectSection(Tab tab,int section){
-        if(tab==Tab.MISC){minecraft.gui.setScreen(new KcaNucleusSettings(sections(tab).getFirst(),this));return;}
+        if(tab==Tab.MISC || tab==Tab.SPEEDRUNS){minecraft.gui.setScreen(new KcaNucleusSettings(sections(tab).getFirst(),this));return;}
         if(currentTab==tab && currentSection==section)return;
         saveFields();scrollMemory.put(sectionKey(),moreScroll);
         currentTab=tab;currentSection=tab==Tab.WAYPOINTS && section==2 ? 0 : section;rebuildWidgets();
     }
     private void addSubtabs(){
-        if(currentTab==Tab.SPEEDRUNS){
-            RunHistoryScreen.tabs(this::addRenderableWidget,contentCx(),contentX2-contentX1-8,0,i->{
-                if(i>0){saveFields();minecraft.gui.setScreen(new RunHistoryScreen(this,i==1));}
-            });return;
-        }
         int w=Math.min(140,(contentX2-contentX1-10)/2),x=contentCx()-w-2;
         if(currentTab==Tab.WAYPOINTS){subtab("Jungle Temple",0,x,w);subtab("Custom waypoints",1,x+w+4,w);return;}
         int cell = Math.min(100, (contentX2-contentX1-16)/3);
@@ -645,7 +634,6 @@ public final class KcaNucleusSettings extends Screen {
 	}
 
 	private void buildAchievementsTab(int cx, int startY) {
-        dev.purplepad.KcaMenu.generalTabs(this::addRenderableWidget,cx,contentX2-contentX1,2,i->{if(i!=2)dev.purplepad.KcaMenu.generalTabFrom(parent,i);});
 		// Filter chips, section headers and cards are drawn in
 		// extractRenderState (scissored viewport) and hit-tested in
 		// mouseClicked off the same layout, so they can never drift apart.
@@ -655,179 +643,12 @@ public final class KcaNucleusSettings extends Screen {
 	/** -1 = All, -2 = Unlocked, -3 = Locked, else a tier index. */
 	private static int achFilter = -1;
     private static int achBranch;
-    private static final String[] ACH_BRANCHES={"All achievements","Dungeons","Nucleus","General"};
+    private static final String[] ACH_BRANCHES={"All branches","Dungeons","Nucleus","General"};
 
 	/** Split row: rename box (25 chars) + ON/OFF toggle + optional move arrows. */
-	private int addSplitRow(int cx, int y, String splitId, boolean movable) {
-		final String id = splitId;
-		EditBox nameBox = new NucleusUi.NEditBox(this.font, cx - 150, y, 168, 18,
-			Component.literal("Split name"));
-		nameBox.setMaxLength(25);
-		nameBox.setValue(NucleusMod.SPEEDRUN.displayName(id));
-		nameBox.setResponder(text -> NucleusMod.SPEEDRUN.setSplitName(id, text));
-		nameBox.setTextColor(com.nucleus.SpeedrunStore.colorOf(id) | 0xFF000000);
-		tip(nameBox, "Rename this split.");
-		addRenderableWidget(nameBox);
-        Button toggleButton=NucleusUi.NButton.create(toggleLabel(NucleusMod.SPEEDRUN.isEnabled(id)),btn->{
-            boolean next=!NucleusMod.SPEEDRUN.isEnabled(id);
-            NucleusMod.SPEEDRUN.setEnabled(id,next);btn.setMessage(toggleLabel(next));
-        }).pos(cx+22,y).size(52,20).build();
-        tip(toggleButton,id.equals("place")?"Off ends the timer at your last enabled checkpoint. With all splits off, five placements finish the timer.":"Include this checkpoint in new runs.");
-		addRenderableWidget(toggleButton);
-		if (movable) {
-			Button upButton = NucleusUi.NButton.create(Component.literal("▲"), btn -> {
-				NucleusMod.SPEEDRUN.moveUp(id);
-				rebuildWidgets();
-			}).pos(cx + 78, y).size(24, 20).build();
-			tip(upButton, "Move split up.");
-			addRenderableWidget(upButton);
-			Button downButton = NucleusUi.NButton.create(Component.literal("▼"), btn -> {
-				NucleusMod.SPEEDRUN.moveDown(id);
-				rebuildWidgets();
-			}).pos(cx + 106, y).size(24, 20).build();
-			tip(downButton, "Move split down.");
-			addRenderableWidget(downButton);
-		}
-		return y + 22;
-	}
-
 	private static Component toggleLabel(boolean on) {
 		return on ? Component.literal("ON").withColor(0x55FF55)
 			: Component.literal("OFF").withColor(0xFF5555);
-	}
-
-	private int runCountField(int cx,int y,String label,java.util.function.LongSupplier current,long minimum,java.util.function.LongConsumer apply){
-        var box=new NucleusUi.NEditBox(font,cx-150,y,142,18,Component.literal(label));
-        box.setMaxLength(20);
-        box.setValue(Long.toString(current.getAsLong()));
-        tip(box,"Enter a number to set the count, or +50 to add 50 to it.");
-        var button=NucleusUi.NButton.create(Component.literal(label),b->{
-            long value=com.nucleus.SpeedrunStore.editedRunCount(box.getValue(),current.getAsLong(),minimum);
-            if(value<0)return;
-            apply.accept(value);NucleusMod.SPEEDRUN.save();rebuildWidgets();
-        }).pos(cx-4,y).size(154,18).build();
-        box.setResponder(text->button.active=com.nucleus.SpeedrunStore.editedRunCount(text,current.getAsLong(),minimum)>=0);
-        addRenderableWidget(box);addRenderableWidget(button);return y+22;
-    }
-    private void downtimeTextField(int x, int y, String label, String value, String fallback,
-                                   java.util.function.Consumer<String> change) {
-        var caption = new net.minecraft.client.gui.components.MultiLineTextWidget(x,y,Component.literal(label),font);
-        addRenderableWidget(caption);
-        var box = new NucleusUi.NEditBox(font,x,y+12,146,18,Component.literal(label));
-        box.setMaxLength(64);
-        box.setValue(value);
-        box.setHint(Component.literal(fallback));
-        box.setResponder(text -> change.accept(text.isBlank() ? fallback : text.strip()));
-        tip(box,"Clear this field to restore “" + fallback + "”.");
-        addRenderableWidget(box);
-    }
-
-    private void buildSpeedrunTab(int cx, int startY) {
-		int y = startY;
-		int rowH = 22;
-
-		NucleusUi.NToggle timerBox = NucleusUi.NToggle.builder(Component.literal("Speedrun timer"), this.font)
-			.pos(cx - 150, y).selected(NucleusMod.CONFIG.speedrunEnabled)
-			.onValueChange((box, val) -> {
-				NucleusMod.CONFIG.speedrunEnabled = val;
-				if (!val) {
-					SpeedrunManager.onLeave();
-				}
-				NucleusMod.CONFIG.save();
-			}).build();
-		tip(timerBox, "Time Nucleus runs using your chosen checkpoints.");
-		addRenderableWidget(timerBox);
-		y += rowH;
-
-        var store=NucleusMod.SPEEDRUN;
-        y=option(cx,y,"Run goal HUD",NucleusMod.CONFIG.showRunGoal,v->NucleusMod.CONFIG.showRunGoal=v,"Show your lifetime Nucleus run total against a target in the Crystal Hollows.");
-        y=runCountField(cx,y,"Set run goal",()->store.runGoal,1,n->store.runGoal=n);
-        y=guideLine(cx,y,"/kca runs scan checks your active SkyBlock profile and updates the total on your HUD.",false);
-        y=runCountField(cx,y,"Set manual total",store::displayedRuns,0,n->store.manualRunTotal=n);
-        var sync=NucleusUi.NButton.create(Component.literal("Use tracked total ("+store.completedRuns+")"),b->{
-            store.manualRunTotal=-1;store.save();rebuildWidgets();
-        }).pos(cx-150,y).size(300,18).build();
-        sync.active=store.manualRunTotal>=0;addRenderableWidget(sync);y+=22;
-        y=guideLine(cx,y,store.manualRunTotal>=0?"Manual total is active. Each completed run adds one. Use tracked total to return to the synced count.":"Using your tracked total. Set manual total to start counting from a number of your choice.",false);
-        var distance=new IntSlider(cx-150,y,300,"Start distance",0,64,NucleusMod.CONFIG.speedrunStartOffset," blocks",v->NucleusMod.CONFIG.speedrunStartOffset=v);
-        tip(distance,"Extra blocks beyond the Nucleus start area before the timer starts. Zero uses the original boundary.");
-        addRenderableWidget(distance);y+=rowH;
-		NucleusUi.NToggle lobbySummaryBox = NucleusUi.NToggle.builder(Component.literal("Show summary after lobby leave"), this.font)
-			.pos(cx - 150, y).selected(NucleusMod.CONFIG.lobbySummary)
-			.onValueChange((box, val) -> {
-				NucleusMod.CONFIG.lobbySummary = val;
-				NucleusMod.CONFIG.save();
-			}).build();
-		tip(lobbySummaryBox, "Prints average, fastest and runs/hour\nwhen leaving a lobby with 2+ runs.\nCheck anytime with /kca nucleus lobbyStats.");
-		addRenderableWidget(lobbySummaryBox);
-		y += rowH;
-
-		// --- Safe mode ---
-
-		NucleusUi.NToggle safeBox = NucleusUi.NToggle.builder(Component.literal("Safe mode"), this.font)
-			.pos(cx - 150, y).selected(NucleusMod.CONFIG.safeMode)
-			.onValueChange((box, val) -> {
-				NucleusMod.CONFIG.safeMode = val;
-				NucleusMod.CONFIG.save();
-			}).build();
-		tip(safeBox, "Blocks every /warp except /warp nucleus|cn.\nToggle with /kca nucleus safe.");
-		addRenderableWidget(safeBox);
-		y += rowH;
-
-		NucleusUi.NToggle autoSafeBox = NucleusUi.NToggle.builder(Component.literal("Auto safe mode"), this.font)
-			.pos(cx - 150, y).selected(NucleusMod.CONFIG.autoSafeMode)
-			.onValueChange((box, val) -> {
-				NucleusMod.CONFIG.autoSafeMode = val;
-				NucleusMod.CONFIG.save();
-			}).build();
-		tip(autoSafeBox, "Turns safe mode on automatically after N\nfinished runs in the same lobby.");
-		addRenderableWidget(autoSafeBox);
-		y += rowH;
-
-		IntSlider safeRunsSlider = new IntSlider(cx - 150, y, 300, "Runs in lobby",
-			1, 20, NucleusMod.CONFIG.autoSafeModeRuns, v -> NucleusMod.CONFIG.autoSafeModeRuns = v);
-		tip(safeRunsSlider, "Finished runs in one lobby before safe\nmode switches itself on.");
-		addRenderableWidget(safeRunsSlider);
-		y += rowH;
-
-        var pauseRun = NucleusUi.NButton.create(Component.literal(SpeedrunManager.manuallyPaused() ? "Resume run" : "Downtime"), btn -> {
-            KcaChat.chat(Minecraft.getInstance(),Component.literal(SpeedrunManager.toggleDowntime()));
-            rebuildWidgets();
-        }).pos(cx-150,y).size(300,18).build();
-        pauseRun.active = SpeedrunManager.state() == SpeedrunManager.State.RUNNING;
-        tip(pauseRun,"Pause the run clock, checkpoints and downtime warning. Click again to resume.");
-        addRenderableWidget(pauseRun);
-        y+=rowH;
-        y=option(cx,y,"Downtime alert",NucleusMod.CONFIG.downtimeAlert,v->NucleusMod.CONFIG.downtimeAlert=v,
-            "Warn once when the run is 10 seconds over the average of your last 50 completed timed runs.");
-        var cfg = NucleusMod.CONFIG;
-        downtimeTextField(cx-150,y,"Warning headline",cfg.downtimeHeadline,com.nucleus.NucleusConfig.DEFAULT_DOWNTIME_HEADLINE,
-            text -> cfg.downtimeHeadline=text);
-        downtimeTextField(cx+4,y,"Small subtitle",cfg.downtimeSubtitle,com.nucleus.NucleusConfig.DEFAULT_DOWNTIME_SUBTITLE,
-            text -> cfg.downtimeSubtitle=text);
-        y+=36;
-        y=option(cx,y,"Run counter",NucleusMod.CONFIG.showRunCounter,v->NucleusMod.CONFIG.showRunCounter=v,"Show completed runs this lobby and your saved total in the timer HUD.");
-        y=guideLine(cx,y,"Open your Crystal Hollows inventory to start, pause or stop at the tracker, skip a split, or edit your total. Use /kca pause or /kca resume mid-run. Stop discards the unfinished attempt. Use /kca hud to move the timer and crystals separately. Set checkpoints for your next run below. To skip a stuck checkpoint mid-run, use Skip split, /kca nucleus skip, or bind Skip Nucleus split in Minecraft Controls.",false);
-		for (String id : new java.util.ArrayList<>(NucleusMod.SPEEDRUN.order)) {
-			y = addSplitRow(cx, y, id, true);
-		}
-
-		// Placement stays last when enabled.
-		y = addSplitRow(cx, y, "place", false);
-
-		Button skipButton = NucleusUi.NButton.create(Component.literal("Skip split"), btn -> SpeedrunManager.skipSplit())
-			.pos(cx - 150, y).size(145, 20).build();
-		tip(skipButton, "Skip the current split.");
-		addRenderableWidget(skipButton);
-		Button resetRunButton = NucleusUi.NButton.create(Component.literal("Reset run"), btn -> {
-			SpeedrunManager.resetRun();
-			rebuildWidgets();
-		}).pos(cx + 5, y).size(145, 20).build();
-		tip(resetRunButton, "Cancel the current run.");
-		addRenderableWidget(resetRunButton);
-		y += rowH;
-
-		finishScrollable(Tab.SPEEDRUNS, cx, y);
 	}
 
 	private void buildWaypointsTab(int cx, int startY) {
@@ -876,7 +697,7 @@ public final class KcaNucleusSettings extends Screen {
 			addRenderableWidget(setNowButton);
 			Button clearButton = NucleusUi.NButton.create(Component.literal("Clear"), btn -> {
 				NucleusWaypoints.clear();
-				KcaChat.chat(Minecraft.getInstance(), Component.literal("§d[KCA] §fWaypoints cleared."));
+				KcaChat.chat(Minecraft.getInstance(), Component.literal(KcaChat.PREFIX + "§fWaypoints cleared."));
 			}).pos(cx + 80, y).size(70, 20).build();
 			tip(clearButton, "Remove all temple waypoints.");
 			addRenderableWidget(clearButton);
@@ -1029,7 +850,7 @@ public final class KcaNucleusSettings extends Screen {
 		Button removeAllButton = NucleusUi.NButton.create(Component.literal("Remove all waypoints"), btn -> {
 			NucleusWaypoints.clearCustom();
 			NucleusMod.CONFIG.save();
-			KcaChat.chat(Minecraft.getInstance(), Component.literal("§d[KCA] §fCustom waypoints cleared."));
+			KcaChat.chat(Minecraft.getInstance(), Component.literal(KcaChat.PREFIX + "§fCustom waypoints cleared."));
 		}).pos(cx + 5, y).size(145, 20).build();
 		tip(removeAllButton, "Remove all custom waypoints.");
 		addRenderableWidget(removeAllButton);
@@ -1050,13 +871,13 @@ public final class KcaNucleusSettings extends Screen {
 			String data = NucleusWaypoints.exportCustom();
 			if (data.isEmpty()) {
 				KcaChat.chat(Minecraft.getInstance(),
-					Component.literal("§d[KCA] §7No custom waypoints to export."));
+					Component.literal(KcaChat.PREFIX + "§7No custom waypoints to export."));
 				return;
 			}
 			try {
 				Minecraft.getInstance().keyboardHandler.setClipboard(data);
 				KcaChat.chat(Minecraft.getInstance(), Component.literal(
-					"§d[KCA] §fExported §e" + NucleusWaypoints.customCount()
+					KcaChat.PREFIX + "§fExported §e" + NucleusWaypoints.customCount()
 						+ " §fcustom waypoints to clipboard."));
 			} catch (Exception ignored) {
 			}
@@ -1072,10 +893,10 @@ public final class KcaNucleusSettings extends Screen {
 			int n = NucleusWaypoints.importCustom(data);
 			if (n <= 0) {
 				KcaChat.chat(Minecraft.getInstance(),
-					Component.literal("§d[KCA] §7Clipboard has no waypoint data."));
+					Component.literal(KcaChat.PREFIX + "§7Clipboard has no waypoint data."));
 			} else {
 				KcaChat.chat(Minecraft.getInstance(), Component.literal(
-					"§d[KCA] §fImported §e" + n + " §fcustom waypoints."));
+					KcaChat.PREFIX + "§fImported §e" + n + " §fcustom waypoints."));
 			}
 		}).pos(cx + 5, y).size(145, 20).build();
 		tip(importButton, "Imports waypoints from your clipboard.");
@@ -1085,15 +906,12 @@ public final class KcaNucleusSettings extends Screen {
 		finishScrollable(Tab.WAYPOINTS, cx, y);
 	}
 
-	private int partyMessageField(int cx, int y, String label, String value, java.util.function.Consumer<String> change) {
-        var field = new NucleusUi.NEditBox(font, cx - 150, y, 300, 18, Component.literal(label));
-        field.setMaxLength(220);
-        field.setValue(value == null ? "" : value);
-        field.setHint(Component.literal(label));
-        field.setResponder(change);
-        tip(field, "Edit the party message. Use {coords} or {player}. For a rare drop, {drop} is the item name.");
-        addRenderableWidget(field);
-        return y + 22;
+    private int partyMessageField(int cx,int y,String label,boolean rare) {
+        addRenderableWidget(NucleusUi.NButton.create(Component.literal("Edit "+label),b->{
+            saveFields();
+            minecraft.gui.setScreen(dev.purplepad.SecretMessageScreen.party(this,rare));
+        }).pos(cx-150,y).size(300,18).build());
+        return y+22;
     }
 
     private void buildFeaturesTab(int cx, int startY) {
@@ -1180,7 +998,7 @@ public final class KcaNucleusSettings extends Screen {
 
 		Button mobClearButton = NucleusUi.NButton.create(Component.literal("Clear markers"), btn -> {
 			MobMarkers.clear();
-			KcaChat.chat(Minecraft.getInstance(), Component.literal("§d[KCA] §7Mob markers cleared."));
+			KcaChat.chat(Minecraft.getInstance(), Component.literal(KcaChat.PREFIX + "§7Mob markers cleared."));
 		}).pos(cx - 150, y).size(300, 20).build();
 		tip(mobClearButton, "Forget every recorded mob spot.");
 		addRenderableWidget(mobClearButton);
@@ -1212,11 +1030,11 @@ public final class KcaNucleusSettings extends Screen {
             "Open your inventory in the Hollows to edit your Divan tool sets or scan your backpacks.");
         var cfg = NucleusMod.CONFIG;
         y = option(cx, y, "Party message at Bal", cfg.balPartyAlert, v -> cfg.balPartyAlert = v,
-            "Send to party chat when you enter Khazad-dûm. Use {coords} for your location.");
-        y = partyMessageField(cx, y, "Bal arrival message", cfg.balPartyText, v -> cfg.balPartyText = v);
+            "Send to party chat when you enter Khazad-dûm.");
+        y = partyMessageField(cx, y, "Bal arrival message", false);
         y = option(cx, y, "Party message for rare drops", cfg.rarePartyAlert, v -> cfg.rarePartyAlert = v,
-            "Announce your RARE DROP messages, Bal pets and rare Nucleus bundle drops. Use {drop} for the item.");
-        y = partyMessageField(cx, y, "Rare drop message", cfg.rarePartyText, v -> cfg.rarePartyText = v);
+            "Announce your RARE DROP messages, Bal pets and rare Nucleus bundle drops.");
+        y = partyMessageField(cx, y, "Rare drop message", true);
 
 		NucleusUi.NToggle petAlertBox = NucleusUi.NToggle.builder(Component.literal("Wrong pet alert"), this.font)
 			.pos(cx - 150, y).selected(NucleusMod.CONFIG.petAlertEnabled)
@@ -1385,23 +1203,29 @@ public final class KcaNucleusSettings extends Screen {
         }).pos(cx-150,y).size(300,18).build();
         tip(layout,"Choose text, a vertical list with names, or a row of icons that light up as you collect each crystal.");
         addRenderableWidget(layout);
-        y = guideLine(cx,y+25,"Display order",true);
-        for (int i=0; i<cfg.crystalOrder.size(); i++) {
-            String name = cfg.crystalOrder.get(i).label;
-            var gem=cfg.crystalOrder.get(i);
+        y = option(cx,y+25,"Follow speedrun order",cfg.followSpeedrunOrder,v -> {
+            cfg.followSpeedrunOrder=v;
+            rebuildWidgets();
+        },"Use the crystal order in Speedruns → Splits.");
+        var order=cfg.checklistOrder();
+        y = guideLine(cx,y,"Display order",true);
+        for (int i=0; i<order.size(); i++) {
+            String name = order.get(i).label;
+            var gem=order.get(i);
             var caption=new net.minecraft.client.gui.components.Button(cx-148,y,140,18,Component.literal(name),b->{},l->l.get()){
                 @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
                     CrystalTracker.menuIcon(g,gem,getX(),getY()+1,16);
                     dev.purplepad.MenuType.draw(g,name,getX()+21,getY()+4,10,0xffeadce7);
                 }
             };caption.active=false;addRenderableWidget(caption);
+            if(cfg.followSpeedrunOrder){y+=22;continue;}
             for (int step : new int[]{-1,1}) {
                 int from=i, to=i+step;
                 var button=NucleusUi.NButton.create(Component.literal(step<0?"Earlier":"Later"), b -> {
                     cfg.moveCrystal(from,to);
                     rebuildWidgets();
                 }).pos(cx+(step<0?0:78),y).size(72,18).build();
-                button.active=to>=0 && to<cfg.crystalOrder.size();
+                button.active=to>=0 && to<order.size();
                 tip(button,"Move " + name + (step<0?" earlier":" later") + " on the crystal HUD.");
                 addRenderableWidget(button);
             }
@@ -1513,7 +1337,7 @@ public final class KcaNucleusSettings extends Screen {
 				NucleusMod.CONFIG.customSoundEnabled = true;
 				NucleusMod.CONFIG.save();
 				KcaChat.chat(Minecraft.getInstance(), Component.literal(
-					"§d[KCA] §7Custom sound set. Press Preview to hear it."));
+					KcaChat.PREFIX + "§7Custom sound set. Press Preview to hear it."));
 			}
 		}).pos(cx + 5, y).size(145, 20).build();
 		tip(browseButton, "Pick an audio file from your computer.");
@@ -1788,11 +1612,8 @@ public final class KcaNucleusSettings extends Screen {
 			super.extractRenderState(gfx, mouseX, mouseY, partialTick);
 			return null;
 		});
-        if(currentTab==Tab.SPEEDRUNS) RunHistoryScreen.heading(gfx,font,contentX1,"Speedruns");
-        else {
-            dev.purplepad.KcaTheme.heading(gfx,font,TITLE_TEXT,width/2,6,2);
-            dev.purplepad.KcaTheme.uiCenter(gfx,font,breadcrumb(),width/2,30,0xFF000000|tabAccent(currentTab));
-        }
+        dev.purplepad.KcaTheme.heading(gfx,font,TITLE_TEXT,width/2,6,2);
+        dev.purplepad.KcaTheme.uiCenter(gfx,font,breadcrumb(),width/2,30,0xFF000000|tabAccent(currentTab));
 		if (zoomed()) {
 			drawZoomedContent(gfx, mouseX, mouseY, partialTick);
 		} else if (currentTab == Tab.ACHIEVEMENTS) {
@@ -2170,7 +1991,7 @@ public final class KcaNucleusSettings extends Screen {
 		int cx = contentCx();
 		int avail = Math.max(160, contentX2 - contentX1 - 20);
 		int cols = avail >= 2 * 200 + ACH_GAP ? 2 : 1;
-		int cardW = Math.min(cols == 2 ? 250 : 380, (avail - (cols - 1) * ACH_GAP) / cols);
+		int cardW = Math.min(cols == 2 ? 320 : 390, (avail - (cols - 1) * ACH_GAP) / cols);
 		int gridW = cols * cardW + (cols - 1) * ACH_GAP;
 		int gridX1 = cx - gridW / 2;
 		int gridX2 = gridX1 + gridW;
@@ -2201,14 +2022,14 @@ public final class KcaNucleusSettings extends Screen {
 			}
 			labels.add(label);
 			colors.add(rgb);
-			fullW += this.font.width(label) + 6 + 2;
+			fullW += Math.ceil(dev.purplepad.MenuType.width(label,8.5f)) + 10;
 		}
 		int ax1 = cx - avail / 2;
 		int ax2 = ax1 + avail;
 		int x = ax1 + Math.max(0, (avail - fullW + 2) / 2);
-		int y = 96;
+		int y = 80;
 		for (int i = 0; i < filters.length; i++) {
-			int w = this.font.width(labels.get(i)) + 6;
+			int w = (int)Math.ceil(dev.purplepad.MenuType.width(labels.get(i),8.5f)) + 8;
 			if (x + w > ax2 && x > ax1) {
 				x = ax1;
 				y += 15;
@@ -2258,7 +2079,7 @@ public final class KcaNucleusSettings extends Screen {
 		}
 		int unlockedTotal=0;
         for(var entry:Achievements.ENTRIES)if(achDone(entry))unlockedTotal++;
-		return new AchLayout(chips, gridX1, gridX2, 89, viewTop, viewBottom, gridX1, gridX2, sections, cards, cy, unlockedTotal);
+		return new AchLayout(chips, gridX1, gridX2, 72, viewTop, viewBottom, gridX1, gridX2, sections, cards, cy, unlockedTotal);
 	}
 
 	private static long hintTodayUtc() {
@@ -2276,8 +2097,10 @@ public final class KcaNucleusSettings extends Screen {
 		int cx = contentCx();
 		int total = Achievements.ENTRIES.length;
 		int doneCount=l.unlockedTotal();
-        NucleusUi.header(gfx, this.font, "Achievements  "+doneCount+"/"+total+(achBranch==1?"":"   ·   "+(hintAvailable()?"Hint ready":"Hint in "+hintCountdown())), cx, 76,
-			(l.gridX2() - l.gridX1()) / 2, accent);
+        int left=l.gridX1();
+        dev.purplepad.MenuType.draw(gfx,"Achievements",left,52,18,0xfff5e9f1);
+        String progress=doneCount+" / "+total+(achBranch==1?"":"   ·   "+(hintAvailable()?"Hint ready":"Hint in "+hintCountdown()));
+        dev.purplepad.MenuType.draw(gfx,progress,l.gridX2()-dev.purplepad.MenuType.width(progress,9),56,9,0xffeda1c1);
 
 		// Overall progress bar.
 		int bx1 = l.barX1();
@@ -2292,12 +2115,9 @@ public final class KcaNucleusSettings extends Screen {
 		for (AchChip c : l.chips()) {
 			boolean sel = c.filter() == achFilter || c.filter()==-6 && achBranch!=0;
 			boolean hov = mouseX >= c.x1() && mouseX < c.x2() && mouseY >= c.y1() && mouseY < c.y2();
-			int bg = sel ? 0xE0000000 | NucleusUi.darken(c.rgb(), 0.35f) : hov ? 0xC0262636 : 0xA0161622;
-			gfx.fill(c.x1(), c.y1(), c.x2(), c.y2(), bg);
-			int edge = sel ? 0xFF000000 | c.rgb() : hov ? 0x80FFFFFF : 0x30FFFFFF;
-			gfx.fill(c.x1(), c.y2() - 1, c.x2(), c.y2(), edge);
-			int tc = sel ? 0xFFFFFFFF : NucleusUi.mix(0xFF000000 | NucleusUi.darken(c.rgb(), 0.75f), 0xFFFFFFFF, hov ? 0.4f : 0f);
-			gfx.text(this.font, c.label(), c.x1() + 3, c.y1() + 2, tc, true);
+            int tone=sel?0xffeda1c1:hov?0xfff9edf8:0xffcbbaca;
+            dev.purplepad.MenuType.center(gfx,c.label(),(c.x1()+c.x2())/2,c.y1()+2,8.5f,tone);
+            if(sel)gfx.fill(c.x1()+2,c.y2()-1,c.x2()-2,c.y2(),tone);
 		}
 
 		for (AchChip c : l.chips()) {
@@ -2375,43 +2195,12 @@ public final class KcaNucleusSettings extends Screen {
 		} finally {
 			pose.popMatrix();
 		}
-		String title = ACH_CATS[s.cat()].toUpperCase(java.util.Locale.ROOT);
-		int tx = x1 + 16;
-		gfx.text(this.font, title, tx, y + 4, 0xFF000000 | NucleusUi.lighten(accent, 0.35f), true);
-		String count = s.done() + "/" + s.total();
-		int cx = tx + this.font.width(title) + 5;
-		boolean all = s.done() == s.total();
-		gfx.text(this.font, count, cx, y + 4, all ? 0xFF62E06A : 0xFF8A8AA0, true);
-		int lx = cx + this.font.width(count) + 6;
+        String title=ACH_CATS[s.cat()]+"   "+s.done()+" / "+s.total();
+        int tx=x1+16;
+        dev.purplepad.MenuType.draw(gfx,title,tx,y+3,9.5f,0xffeda1c1);
+        int lx=tx+Math.round(dev.purplepad.MenuType.width(title,9.5f))+8;
 		if (lx < x2) {
 			gfx.fill(lx, y + 8, x2, y + 9, 0x50000000 | accent);
-		}
-	}
-
-	/**
-	 * Achievement name in its tier gradient, one glyph at a time with a
-	 * plain ARGB colour each (a multi-part styled Component could come out
-	 * with an odd letter here and there).
-	 */
-	private void drawGradientName(GuiGraphicsExtractor gfx, Achievements.Entry e, boolean done, int x, int y) {
-		String text = e.name();
-		int[] cols = Achievements.nameColors(e, done);
-		boolean edges = done && Achievements.hasGlitchEdges(e);
-		int edgeCol = 0xFF000000 | (Achievements.TIER_COLORS[e.tier()] & 0xFFFFFF);
-		Component glitch = Component.literal("#").withStyle(net.minecraft.ChatFormatting.OBFUSCATED);
-		int px = x;
-		if (edges) {
-			gfx.text(this.font, glitch, px, y, edgeCol, true);
-			px += this.font.width("# ");
-		}
-		for (int i = 0; i < text.length(); i++) {
-			String ch = String.valueOf(text.charAt(i));
-			gfx.text(this.font, ch, px, y, 0xFF000000 | cols[i], true);
-			px += this.font.width(ch);
-		}
-		if (edges) {
-			px += this.font.width(" ");
-			gfx.text(this.font, glitch, px, y, edgeCol, true);
 		}
 	}
 
@@ -2422,98 +2211,40 @@ public final class KcaNucleusSettings extends Screen {
 		int tier = e.tier();
 		int tierRgb = tier == Achievements.IMPOSSIBLE ? 0xB070FF : Achievements.TIER_COLORS[tier] & 0xFFFFFF;
 
-		// Card body: tier-tinted glass when unlocked, flat dark when locked.
-		if (done) {
-			gfx.fillGradient(x1, y1, x2, y2, 0xD0000000 | NucleusUi.darken(tierRgb, 0.22f), 0xD0101018);
-		} else {
-			gfx.fill(x1, y1, x2, y2, 0xC0101018);
-		}
-		int edge = hover ? (done ? 0xFF000000 | tierRgb : 0x90FFFFFF) : (done ? 0x90000000 | tierRgb : 0x28FFFFFF);
-		gfx.fill(x1, y1, x2, y1 + 1, edge);
-		gfx.fill(x1, y2 - 1, x2, y2, done ? 0x50000000 | tierRgb : 0x18FFFFFF);
-		gfx.fill(x1, y1, x1 + 1, y2, edge);
-		gfx.fill(x2 - 1, y1, x2, y2, edge);
-		gfx.fill(x1 + 1, y1 + 1, x1 + 3, y2 - 1, 0xFF000000 | (done ? tierRgb : NucleusUi.darken(tierRgb, 0.35f)));
-
-		// Icon: the section's item once unlocked, a padlock until then.
-		int ix = x1 + 7;
-		int iy = y1 + (y2 - y1 - 16) / 2;
-		if (done) {
-			drawAchievementIcon(gfx,achCategory(e),e,ix,iy);
-		} else {
-			drawPadlock(gfx, ix, iy, hover ? 0xFF9A9AAE : 0xFF6A6A7C);
-		}
-
-		int tx = x1 + 28;
-		int right = x2 - 6;
-
-		// Tier tag, top right.
-		String tag = Achievements.TIER_NAMES[tier].toUpperCase(java.util.Locale.ROOT);
-		int tagW = this.font.width(tag);
-		var pose = gfx.pose();
-		pose.pushMatrix();
-		try {
-			pose.translate(right - tagW * 0.75f, y1 + 4);
-			pose.scale(0.75f, 0.75f);
-			gfx.text(this.font, tag, 0, 0, 0xFF000000 | (done ? tierRgb : NucleusUi.darken(tierRgb, 0.55f)), false);
-		} finally {
-			pose.popMatrix();
-		}
-		int nameMax = right - (int) (tagW * 0.75f) - 6 - tx;
-
-		// Name: tier gradient when unlocked, dim when locked; plain text if it won't fit.
-		Component name = done ? Achievements.titleComponent(e, false) : Achievements.lockedTitleComponent(e);
-		if(hidden){dev.purplepad.KcaTheme.uiText(gfx,font,"???",tx,y1+4,0xFFADA3B7,true);}
-        else if (this.font.width(name) <= nameMax) {
-			drawGradientName(gfx, e, done, tx, y1 + 4);
-		} else {
-			int nc = done ? 0xFF000000 | NucleusUi.lighten(tierRgb, 0.2f) : 0xFF8A8A9A;
-			gfx.text(this.font, NucleusUi.ellipsize(this.font, e.name(), nameMax), tx, y1 + 4, nc, true);
-		}
+        int tone=done?0xff000000|tierRgb:hover?0xfff5e9f1:0xffc7b5c6;
+        if(hover)dev.purplepad.KcaMenu.round(gfx,x1,y1,x2-x1,y2-y1,3,0x78513a50);
+        gfx.fill(x1,y1,x2,y1+1,0x88553e50);
+        int mid=y1+(y2-y1)/2;
+        if(done)drawAchievementIcon(gfx,achCategory(e),e,x1+5,mid-8);
+        else dev.purplepad.DiamondControl.marker(gfx,x1+13,mid,7,tone,hover?.4f:0,false);
+        int tx=x1+27,right=x2-6;
+        String tag=Achievements.TIER_NAMES[tier];
+        float tagX=right-dev.purplepad.MenuType.width(tag,7.5f);
+        dev.purplepad.MenuType.draw(gfx,tag,tagX,y1+5,7.5f,tone);
+        dev.purplepad.MenuType.draw(gfx,hidden?dev.purplepad.MenuType.fit("Hidden achievement",tagX-tx-5,9.5f):dev.purplepad.MenuType.fit(e.name(),tagX-tx-5,9.5f),tx,y1+3,9.5f,tone);
 
 		// Second line: progress, description, or the daily hint button.
 		float prog = achProgress(e);
 		if (!done && !hidden && prog >= 0f) {
 			String p = Achievements.progressText(e);
-			gfx.text(this.font, NucleusUi.ellipsize(this.font, p, right - tx), tx, y1 + 15, 0xFFB0B0C0, true);
+			dev.purplepad.MenuType.draw(gfx,dev.purplepad.MenuType.fit(p,right-tx,8),tx,y1+15,8,0xffcbbaca);
 			gfx.fill(tx, y1 + 24, right, y1 + 26, 0xFF22222E);
 			gfx.fill(tx, y1 + 24, tx + Math.round((right - tx) * prog), y1 + 26, 0xFF000000 | tierRgb);
 		} else if (hidden) {
-			gfx.text(this.font, "???", tx, y1 + 16, 0xFF55556A, true);
 			int[] r = achHintRect(x2, y1);
 			boolean avail = hintAvailable();
 			boolean hov = avail && mouseX >= r[0] && mouseX < r[2] && mouseY >= r[1] && mouseY < r[3];
 			String label = avail ? "Reveal hint" : "Hint in " + hintCountdown();
-			int lw = this.font.width(label);
-			int bx1 = r[2] - lw - 8;
-			gfx.fill(bx1, r[1], r[2], r[3], avail ? (hov ? 0xFF4A4420 : 0xFF2E2A16) : 0xFF1A1A22);
-			gfx.fill(bx1, r[3] - 1, r[2], r[3], avail ? 0xFFFFD34A : 0x30FFFFFF);
-			gfx.text(this.font, label, bx1 + 4, r[1] + 2, avail ? 0xFFFFE27A : 0xFF6A6A7C, false);
-		} else {
-			int dc = done ? 0xFFB8B8C8 : 0xFF8A8A9A;
-			int descMax = right - tx - (done ? 12 : 0);
-			gfx.text(this.font, NucleusUi.ellipsize(this.font, e.desc(), descMax), tx, y1 + 16, dc, false);
-		}
-		if (done) {
-			String check = "✔";
-			gfx.text(this.font, check, right - this.font.width(check), y1 + 16, 0xFF62E06A, true);
-		}
-	}
+            dev.purplepad.MenuType.draw(gfx,label,r[0]+3,r[1]+2,8,avail?(hov?0xffffffff:0xffeda1c1):0xffac95aa);
+        } else {
+            dev.purplepad.MenuType.draw(gfx,dev.purplepad.MenuType.fit(e.desc(),right-tx,8),tx,y1+16,8,0xffcbbaca);
+        }
+    }
 
-	/** Hint button rect {x1, y1, x2, y2} for a card whose right edge is x2 (button grows left to fit). */
-	private int[] achHintRect(int cardX2, int cardY1) {
-		String label = hintAvailable() ? "Reveal hint" : "Hint in " + hintCountdown();
-		int x2 = cardX2 - 6;
-		return new int[] { x2 - this.font.width(label) - 8, cardY1 + 14, x2, cardY1 + 25 };
-	}
-
-	private static void drawPadlock(GuiGraphicsExtractor gfx, int x, int y, int color) {
-		gfx.fill(x + 5, y + 2, x + 11, y + 3, color);
-		gfx.fill(x + 4, y + 3, x + 5, y + 8, color);
-		gfx.fill(x + 11, y + 3, x + 12, y + 8, color);
-		gfx.fill(x + 3, y + 8, x + 13, y + 15, color);
-		gfx.fill(x + 7, y + 10, x + 9, y + 13, 0xFF101018);
-	}
+    private int[] achHintRect(int cardX2,int cardY1) {
+        int end=cardX2-6;
+        return new int[]{end-92,cardY1+14,end,cardY1+26};
+    }
 
 	private java.util.List<Component> achTooltip(Achievements.Entry e) {
 		java.util.List<Component> out = new java.util.ArrayList<>();

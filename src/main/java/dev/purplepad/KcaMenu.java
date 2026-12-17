@@ -58,7 +58,7 @@ public class KcaMenu extends Screen {
     int windowX=-1,windowY=-1,windowW,windowH;
     private int gesture,grabX,grabY;
     int selectedBranch;
-    private static final String[] BRANCH_NAMES={"Nucleus","General","Dungeons","Chat commands","Kuudra"};
+    private static final String[] BRANCH_NAMES={"Nucleus","General","Dungeons","Chat commands","Crimson"};
     public static void round(GuiGraphicsExtractor g,int x,int y,int w,int h,int radius,int color){
         KcaTheme.rounded(g,x,y,w,h,radius,color);
     }
@@ -196,6 +196,11 @@ public class KcaMenu extends Screen {
         if(KcaEdition.CHAT)return shortcuts?PartyScreen.shortcutsPage(parent):new PartyScreen(parent);
         return parent;
     }
+    static int openCrimson(){
+        var mc=Minecraft.getInstance();
+        mc.schedule(()->mc.gui.setScreen(new SettingsPage(new KcaMenu(Page.ROOT),4,"Crimson swipes")));
+        return 1;
+    }
     static int openKuudra(){
         if(!KcaEdition.KUUDRA)return 0;
         var mc=Minecraft.getInstance();mc.schedule(()->mc.gui.setScreen(kuudraScreen(new KcaMenu(Page.ROOT))));return 1;
@@ -243,7 +248,7 @@ public class KcaMenu extends Screen {
             }
             if(KcaEdition.DUNGEONS)targets.add(new Target("Dungeons / Purple Pad Timer","storm py simple move resize shadow timer color",()->dungeon(false)));
             if(KcaEdition.DUNGEONS)targets.add(new Target("Dungeons / Secrets and rooms","counter report hud chat print scale move colors teammates",()->dungeon(true)));
-            if(KcaEdition.GENERAL)targets.add(new Target("General / Timer and stopwatch","timer stopwatch countdown clocks HUD Ubik cube cooldown pause resume",()->show(new ClockSettings(this))));
+            if(KcaEdition.GENERAL)targets.add(new Target("General / Timer and stopwatch","timer stopwatch countdown clocks HUD Ubik cube cooldown pause resume",()->show(new SettingsPage(this,1,"Timer and stopwatch"))));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Gameplay","settings master enable quiet chat test commands colors themes accent gameplay hud menu effects animation backgrounds chest value overlay storage profit classic skyblock resource pack priority",()->show(new KcaMenu(Page.GLOBAL,this))));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Damage numbers","damage splash compact precision significant figures critical color symbols",()->show(new DamageSettingsScreen(this))));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Item rarity backgrounds","skyblocker item rarity backgrounds opacity shape palette inventory hotbar custom item color",()->generalTabFrom(this,3)));
@@ -267,7 +272,9 @@ public class KcaMenu extends Screen {
             if(KcaEdition.CHAT)targets.add(new Target("Command shortcuts","command arguments key bindings aliases",()->show(chatScreen(this,true))));
             if(KcaEdition.CHAT)targets.add(new Target("Party commands","chat commands party chat prefixes routing help coords chims allinvite shortcuts aliases tester testing",()->show(chatScreen(this,false))));
             if(KcaEdition.NUCLEUS)targets.add(new Target("Nucleus spreadsheet","google sheet",()->KcaNucleusSettings.openSheet(this)));
-            if(KcaEdition.KUUDRA)targets.add(new Target("Kuudra artwork","kuudra kitagawa marin artist credits",()->show(kuudraScreen(this))));
+            if(KcaEdition.DUNGEONS)targets.add(new Target("Dungeons / Dungeon misc","Ragnarock Ragnarok axe strength buff sword",()->show(new SettingsPage(this,2,"Dungeon misc"))));
+            if(KcaEdition.KUUDRA)targets.add(new Target("Crimson swipes","Kuudra armor swipe radius range circle",()->show(new SettingsPage(this,4,"Crimson swipes"))));
+            if(KcaEdition.KUUDRA)targets.add(new Target("Crimson artwork","kuudra kitagawa marin artist credits",()->show(kuudraScreen(this))));
             if(KcaEdition.NUCLEUS)for(boolean best:List.of(true,false))targets.add(new Target(best?"Personal best":"Run history","Nucleus speedruns PB fastest time records splits",()->{
                 var timer=nucleus(KcaNucleusSettings.sections(KcaNucleusSettings.Tab.SPEEDRUNS).getFirst(),this);
                 show(new com.nucleus.client.RunHistoryScreen(timer,best));
@@ -380,7 +387,7 @@ public class KcaMenu extends Screen {
                 });
             }
         }
-        if(page==Page.GLOBAL && !rarity && !appearance && !NucleusMod.CONFIG.sidebarHome)button("Timer and stopwatch",x,y+110,w,KcaTheme.PETAL,()->show(new ClockSettings(this)));
+        if(page==Page.GLOBAL && !rarity && !appearance && !NucleusMod.CONFIG.sidebarHome)button("Timer and stopwatch",x,y+110,w,KcaTheme.PETAL,()->show(new SettingsPage(this,1,"Timer and stopwatch")));
         if(KcaEdition.HAS_HUD)button("GUI settings",cx-102,footerY(),100,KcaTheme.PETAL,()->show(new GuiSettingsScreen(this,secrets?GuiSettingsScreen.Element.COUNTER:(KcaEdition.DUNGEONS?GuiSettingsScreen.Element.TIMER:GuiSettingsScreen.Element.NUCLEUS))));
         button("Back",cx+2,footerY(),100,KcaTheme.MUTED,this::onClose);
     }
@@ -429,7 +436,7 @@ public class KcaMenu extends Screen {
             case 1 -> {
                 pages.add(new Target("Gameplay","Master switch, chat output and gameplay HUD",()->general(false)));
                 pages.add(new Target("Appearance","Menu background, font, colors and effects",()->general(true)));
-                pages.add(new Target("Timer and stopwatch","Countdown, stopwatch and Ubik cooldown HUD",()->show(new ClockSettings(this))));
+                pages.add(new Target("Timer and stopwatch","Countdown, stopwatch and Ubik cooldown HUD",()->show(new SettingsPage(this,1,"Timer and stopwatch"))));
                 pages.add(new Target("Damage numbers","Precision, symbols and splash effects",()->show(new DamageSettingsScreen(this))));
                 pages.add(new Target("Item rarity backgrounds","Slot colors, opacity and item overrides",()->generalTabFrom(this,3)));
                 pages.add(new Target("Achievements","Your progress and unlocked rewards",()->show(nucleus(KcaNucleusSettings.achievements(),this))));
@@ -439,12 +446,16 @@ public class KcaMenu extends Screen {
                 pages.add(new Target("Purple Pad Timer","Timer appearance and position",()->dungeon(false)));
                 pages.add(new Target("Secrets and rooms","Run reports and fewest-secrets messages",()->dungeon(true)));
                 pages.add(new Target("Dungeon records","Floor personal bests and fastest splits",()->{var next=new KcaMenu(Page.DUNGEONS,this);next.records=true;show(next);}));
+                pages.add(new Target("Dungeon misc","Ragnarock strength and countdown",()->show(new SettingsPage(this,2,"Dungeon misc"))));
             }
             case 3 -> {
                 pages.add(new Target("Party commands","Commands, aliases and replies",()->show(chatScreen(this,false))));
                 pages.add(new Target("Command shortcuts","Chat aliases and keyboard shortcuts",()->show(chatScreen(this,true))));
             }
-            case 4 -> pages.add(new Target("Kuudra artwork","View the branch portrait and artist credits",()->show(kuudraScreen(this))));
+            case 4 -> {
+                pages.add(new Target("Crimson swipes","Swipe range guide",()->show(new SettingsPage(this,4,"Crimson swipes"))));
+                pages.add(new Target("Crimson artwork","View the branch portrait and artist credits",()->show(kuudraScreen(this))));
+            }
         }
         return pages;
     }
@@ -476,7 +487,7 @@ public class KcaMenu extends Screen {
     private static final String[][] SECTION_ICONS={
         {"dwarven_metal_detector","wishing_compass","item/name_tag","item/clock_00","crystal","item/bell","high_class_archfiend_dice","melody_hair","style"},
         {"play","item/brush","rift_trophy_lazy_living","bell","rarity","trophy","item/glow_item_frame"},
-        {"pad","treasure_talisman","record"},{"commands","alias"},{"kuudramark"}
+        {"pad","treasure_talisman","record","ragnarock"},{"commands","alias"},{"flames","kuudramark"}
     };
     private Identifier branchIcon(int i){
         if(portraits[i]!=null)return portraits[i];
@@ -664,7 +675,7 @@ public class KcaMenu extends Screen {
     private void palette(String label,int value,int x,int y,int w,Consumer<Integer> set){
         int idx=0;while(idx<COLORS.length && COLORS[idx]!=value)idx++;
         int next=(idx+1)%COLORS.length;
-        button(label+" - "+(idx<COLORS.length?NAMES[idx]:"Custom"),x,y,w,value,()->{NucleusMod.CONFIG.paletteVersion=1;set.accept(COLORS[next]);save();});
+        button(label+" - "+(idx<COLORS.length?NAMES[idx]:"Custom"),x,y,w,value,()->{NucleusMod.CONFIG.paletteVersion=Math.max(1,NucleusMod.CONFIG.paletteVersion);set.accept(COLORS[next]);save();});
     }
     private void textColor(int x,int y,int w,int kind){
         var cfg=NucleusMod.CONFIG;char code=kind==0?cfg.secretColor:kind==1?cfg.roomColor:cfg.lowestColor;
@@ -707,7 +718,7 @@ public class KcaMenu extends Screen {
             if(query.isBlank()){
                 if(detail()){
                     var page=(BrowseDetail)this;
-                    if(!page.sheet() && !page.dialog() && !page.history())MenuType.draw(g,page.titleText(),12,5,13,0xffeadde8);
+                    if(!page.sheet() && !page.dialog() && !page.history() && !page.achievements())MenuType.draw(g,page.titleText(),12,5,13,0xffeadde8);
                     g.fill(0,windowH-33,windowW,windowH,0xff27202b);
                     g.fill(0,windowH-33,windowW,windowH-32,0xff574455);
                     int baseline=windowH-17;

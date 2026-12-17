@@ -148,6 +148,7 @@ final class RunInventoryControls {
         var state=SpeedrunManager.state();
         int lines=1+(running()?1:0)+(cfg.showRunCounter?1:0);
         if(state!=SpeedrunManager.State.IDLE && store.bestTotalMs>=0)lines++;
+        if(state!=SpeedrunManager.State.IDLE && cfg.showLobbyBest && store.lobbyRecords.time()>=0)lines++;
         int textHeight=Math.round(lines*10*(state==SpeedrunManager.State.IDLE?1f:SpeedrunHud.timerScale()))+4;
         left=Math.clamp(store.speedTimerX,3,Math.max(3,inventory.width-WIDTH-3));
         top=Math.clamp(store.speedTimerY,3,Math.max(3,inventory.height-textHeight-(running()?3:2)*ROW-4));

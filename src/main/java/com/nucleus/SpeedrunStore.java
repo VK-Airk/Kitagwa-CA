@@ -73,20 +73,32 @@ public class SpeedrunStore {
 		return t.length() > 25 ? t.substring(0, 25) : t;
 	}
 
-	public void setSplitName(String id, String name) {
+	public void editSplitName(String id, String name) {
 		if (name == null || name.isBlank()) {
 			splitNames.remove(id);
 		} else {
 			String t = name.trim();
 			splitNames.put(id, t.length() > 25 ? t.substring(0, 25) : t);
 		}
-		save();
 	}
 
 	public List<String> order = new ArrayList<>(DEFAULT_ORDER);
+    private transient List<NucleusConfig.Gem> crystalRoute;
+    /** Every crystal is required even when its checkpoint isn't timed. */
+    public List<NucleusConfig.Gem> crystalRoute() {
+        if (crystalRoute == null) {
+            var gems = new java.util.LinkedHashSet<NucleusConfig.Gem>();
+            var all = NucleusConfig.Gem.values();
+            for (String id : order) for (var gem : all) if (gem.id.equals(id)) gems.add(gem);
+            java.util.Collections.addAll(gems, all);
+            crystalRoute = List.copyOf(gems);
+        }
+        return crystalRoute;
+    }
 	public Map<String, Boolean> enabled = new HashMap<>();
 	public Map<String, String> splitNames = new HashMap<>();
 	public long bestTotalMs = -1;
+    public LobbyRecords lobbyRecords = new LobbyRecords();
 	public Map<String, Long> bestSplits = new HashMap<>();
 	/** Best per-split segment durations (split took X on its own). */
 	public Map<String, Long> bestSegments = new HashMap<>();
@@ -226,6 +238,7 @@ public class SpeedrunStore {
 					clean.add(pos, id);
 				}
 				order = clean;
+                crystalRoute = null;
 			}
 			if (loaded.enabled != null) {
 				enabled = new HashMap<>(loaded.enabled);
@@ -234,6 +247,7 @@ public class SpeedrunStore {
 				splitNames = new HashMap<>(loaded.splitNames);
 			}
 			bestTotalMs = loaded.bestTotalMs;
+            if (loaded.lobbyRecords != null) lobbyRecords = loaded.lobbyRecords;
 			if (loaded.bestSplits != null) {
 				bestSplits = new HashMap<>(loaded.bestSplits);
 			}
@@ -388,7 +402,9 @@ public class SpeedrunStore {
 	}
 
 	/** Resets settings to defaults; run records and achievements are kept. */
-	public void resetSettings() {		order = new ArrayList<>(DEFAULT_ORDER);
+	public void resetSettings() {
+        order = new ArrayList<>(DEFAULT_ORDER);
+        crystalRoute = null;
 		enabled = new HashMap<>();
 		splitNames = new HashMap<>();
 		speedTimerX = 4;
@@ -432,6 +448,7 @@ public class SpeedrunStore {
 		if (i > 0) {
 			order.set(i, order.get(i - 1));
 			order.set(i - 1, id);
+            crystalRoute = null;
 			save();
 		}
 	}
@@ -441,6 +458,7 @@ public class SpeedrunStore {
 		if (i >= 0 && i < order.size() - 1) {
 			order.set(i, order.get(i + 1));
 			order.set(i + 1, id);
+            crystalRoute = null;
 			save();
 		}
 	}

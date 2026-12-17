@@ -200,7 +200,7 @@ public final class ObjectiveSounds {
 		}
 		if (loc == null) {
 			KcaChat.chat(client, Component.literal(
-				"§d[KCA] §cUnknown sound: §f" + rawId));
+				KcaChat.PREFIX + "§cUnknown sound: §f" + rawId));
 			return;
 		}
 		// Bypass on: straight to the OS mixer, ignoring every MC slider.
@@ -217,7 +217,7 @@ public final class ObjectiveSounds {
 		SoundEvent event = resolve(rawId);
 		if (event == null) {
 			KcaChat.chat(client, Component.literal(
-				"§d[KCA] §cUnknown sound: §f" + rawId));
+				KcaChat.PREFIX + "§cUnknown sound: §f" + rawId));
 			return;
 		}
 		try {

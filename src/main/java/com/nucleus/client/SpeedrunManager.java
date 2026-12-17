@@ -68,11 +68,11 @@ public final class SpeedrunManager {
     // Snapshot the active time so an existing AFK pause and a manual break never overlap.
     private static long pausedElapsedMs = -1;
 
-    static boolean manuallyPaused() {
+    public static boolean manuallyPaused() {
         return state == State.RUNNING && pausedElapsedMs >= 0;
     }
 
-    static String toggleDowntime() {
+    public static String toggleDowntime() {
         if (state != State.RUNNING) return "No active Nucleus run to pause.";
         if (manuallyPaused()) return resumeRun();
         pausedElapsedMs = elapsedMs();
@@ -143,7 +143,7 @@ public final class SpeedrunManager {
 				Long p = RunHistoryScreen.profit(lastFinished);
 				if (p != null) {
 					long[] st = RunHistoryScreen.profitStats(NucleusMod.SPEEDRUN.runHistory);
-					KcaChat.chat(Minecraft.getInstance(), Component.literal("§d[KCA] §7Run profit: "
+					KcaChat.chat(Minecraft.getInstance(), Component.literal(KcaChat.PREFIX + "§7Run profit: "
 						+ (p < 0 ? "§c" : "§a") + RunHistoryScreen.coins(p, true)
 						+ " §8| §7avg/run " + (st[0] < 0 ? "§c" : "§a") + RunHistoryScreen.coins(st[0], true)));
 				}
@@ -228,6 +228,7 @@ public final class SpeedrunManager {
 
 	public static void onLeave() {
 		printLobbySummaryIfNeeded();
+        NucleusMod.SPEEDRUN.lobbyRecords.leave();
 		runLoot.clear();
 		lastFinished = null;
 		state = State.IDLE;
@@ -252,7 +253,7 @@ public final class SpeedrunManager {
 		}
 		Minecraft client = Minecraft.getInstance();
 		KcaChat.chat(client, Component.literal(
-			"§d[KCA] §6§lLobby summary §7(§e" + lobbyTotals.size() + " §7runs)"));
+			KcaChat.PREFIX + "§6§lLobby summary §7(§e" + lobbyTotals.size() + " §7runs)"));
 		KcaChat.chat(client, Component.literal("§7" + lobbyStatsLine()));
 	}
 
@@ -267,6 +268,8 @@ public final class SpeedrunManager {
 		double perHour = avg > 0 ? 3_600_000.0 / avg : 0.0;
 		return "Avg: §e" + SpeedrunStore.fmt(avg)
 			+ " §7| Fastest: §e" + SpeedrunStore.fmt(min)
+            + (NucleusMod.SPEEDRUN.lobbyRecords.time()>=0 && NucleusMod.SPEEDRUN.lobbyRecords.time()<min ?
+               " §7| Lobby PB: §b"+SpeedrunStore.fmt(NucleusMod.SPEEDRUN.lobbyRecords.time()):"")
 			+ " §7| §e" + String.format("%.1f", perHour) + "§7/h"
 			+ " §7| Runs: §e" + lobbyTotals.size();
 	}
@@ -275,17 +278,18 @@ public final class SpeedrunManager {
 	public static void printLobbyStats(java.util.function.Consumer<Component> feedback) {
 		Minecraft client = Minecraft.getInstance();
 		if (lobbyTotals.isEmpty()) {
-			feedback.accept( Component.literal("§d[KCA] §7No runs this lobby yet."));
+            long best=NucleusMod.SPEEDRUN.lobbyRecords.time();
+			feedback.accept(Component.literal(KcaChat.PREFIX + (best<0?"§7No runs this lobby yet.":"§bLobby PB: "+SpeedrunStore.fmt(best))));
 			return;
 		}
 		feedback.accept( Component.literal(
-			"§d[KCA] §6§lLobby stats §7(§e" + lobbyTotals.size() + " §7run"
+			KcaChat.PREFIX + "§6§lLobby stats §7(§e" + lobbyTotals.size() + " §7run"
 				+ (lobbyTotals.size() == 1 ? "" : "s") + ")"));
 		feedback.accept( Component.literal("§7" + lobbyStatsLine()));
 	}
 
 	public static void resetRun(){resetRun(true);}
-    static void resetRun(boolean notify) {
+    public static void resetRun(boolean notify) {
 		Minecraft client = Minecraft.getInstance();
 		runLoot.clear();
 		lastFinished = null;
@@ -299,13 +303,13 @@ public final class SpeedrunManager {
 		placedCrystals.clear();
 		AFK.reset();
 		wasInBox = client.player != null && inBox(client.player.blockPosition());
-		if(notify)KcaChat.chat(client, Component.literal("§d[KCA] §7Speedrun reset."));
+		if(notify)KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§7Speedrun reset."));
 	}
 
 	public static void printHistory(java.util.function.Consumer<Component> feedback) {
 		Minecraft client = Minecraft.getInstance();
 		int runs = NucleusMod.SPEEDRUN.runTotals.size();
-		feedback.accept( Component.literal("§d[KCA] §6§lRun history §7(§e" + runs + " §7runs)"));
+		feedback.accept( Component.literal(KcaChat.PREFIX + "§6§lRun history §7(§e" + runs + " §7runs)"));
 		Component bestLine = Component.literal(
 			"§7Best total: §e" + SpeedrunStore.fmt(NucleusMod.SPEEDRUN.bestTotalMs));
 		if (!NucleusMod.SPEEDRUN.bestRunSplits.isEmpty()) {
@@ -369,7 +373,7 @@ public final class SpeedrunManager {
 			return;
 		}
         String id=runOrder.remove(splitIdx);
-        if(notify)KcaChat.chat(client,Component.literal("§d[KCA] §7Skipped "+NucleusMod.SPEEDRUN.displayName(id)));
+        if(notify)KcaChat.chat(client,Component.literal(KcaChat.PREFIX + "§7Skipped "+NucleusMod.SPEEDRUN.displayName(id)));
         if(splitIdx>=runOrder.size())finishRun(client);
 	}
 
@@ -404,10 +408,10 @@ public final class SpeedrunManager {
 					if (afk.deducted) {
 						runStartMs += AFK.deductMs();
 						KcaChat.chat(client, Component.literal(
-							"§d[KCA] §eAFK 60s+ during run: §c-60s §eand timer paused until you move."));
+							KcaChat.PREFIX + "§eAFK 60s+ during run: §c-60s §eand timer paused until you move."));
 						NucleusMod.LOGGER.info("Speedrun AFK: -60s and paused");
 					} else if (afk.resumed) {
-						KcaChat.chat(client, Component.literal("§d[KCA] §aWelcome back — timer resumed."));
+						KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§aWelcome back — timer resumed."));
 					}
 				}
                 if (downtimeThreshold >= 0 && NucleusMod.CONFIG.downtimeAlert && !AFK.isPaused() && elapsedMs() >= downtimeThreshold) {
@@ -468,7 +472,7 @@ public final class SpeedrunManager {
 				!norm.contains("[npc]") && norm.contains(head + " crystal");
 			case "place" -> {
 				if (norm.contains("you placed the") && norm.contains("crystal")) {
-					KcaChat.chat(client, Component.literal("§d[KCA] §7Crystals placed: §e"
+					KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§7Crystals placed: §e"
 						+ Math.min(placeCount, 5) + "§7/§e5"));
 				}
 				yield false;
@@ -509,7 +513,7 @@ public final class SpeedrunManager {
 		state = State.RUNNING;
 		NucleusMod.LOGGER.info("Speedrun started ({} splits)", runOrder.size());
 		KcaChat.chat(client, Component.literal(
-			"§d[KCA] §fSpeedrun started! §7(" + runOrder.size() + " splits)"));
+			KcaChat.PREFIX + "§fSpeedrun started! §7(" + runOrder.size() + " splits)"));
 	}
 
 	private static void completeHead(Minecraft client, boolean skipped) {
@@ -520,7 +524,7 @@ public final class SpeedrunManager {
 		splitIdx++;
 		NucleusMod.LOGGER.info("Speedrun split {}: {} at {}", skipped ? "skipped" : "complete", id, SpeedrunStore.fmt(elapsed));
 		KcaChat.chat(client, Component.literal(
-			"§d[KCA] §7Split §f" + NucleusMod.SPEEDRUN.displayName(id)
+			KcaChat.PREFIX + "§7Split §f" + NucleusMod.SPEEDRUN.displayName(id)
 				+ " §7– " + SpeedrunStore.fmt(elapsed)
 				+ " §8(" + splitIdx + "/" + runOrder.size() + ")"));
 		// The run ends with the final split (5th crystal placed) — no box
@@ -569,14 +573,17 @@ public final class SpeedrunManager {
 		record.lootValue = DropPrices.bundleValue(record.loot);
 		record.runCost = DropPrices.runCost();
 		runLoot.clear();
-		boolean newBest = NucleusMod.SPEEDRUN.submitRun(total, new ArrayList<>(runOrder), new ArrayList<>(splitTimes), new ArrayList<>(segmentTimes), record);
+        var lobby = NucleusMod.SPEEDRUN.lobbyRecords;
+        boolean newLobbyBest = lobby.finish(total, record.ids, record.splits, LobbyDay.worldTicks(), record.finishedAt);
+        boolean newBest = NucleusMod.SPEEDRUN.submitRun(total, record.ids, record.splits, record.segments, record);
 		lastFinished = record;
 		lastFinishedAt = System.currentTimeMillis();
 		Achievements.onRunFinished(total);
 		NucleusMod.LOGGER.info("Speedrun finished: {} (best {})", SpeedrunStore.fmt(total), SpeedrunStore.fmt(NucleusMod.SPEEDRUN.bestTotalMs));
 		KcaChat.chat(client, Component.literal(
-			"§d[KCA] §fRun finished: §e" + SpeedrunStore.fmt(total)
-				+ (newBest ? " §6§lNEW BEST!" : " §7(Best: " + SpeedrunStore.fmt(NucleusMod.SPEEDRUN.bestTotalMs) + ")")));
+			KcaChat.PREFIX + "§fRun finished: §e" + SpeedrunStore.fmt(total)
+                + (newBest ? " §6§lNEW BEST!" : " §7(Best: " + SpeedrunStore.fmt(NucleusMod.SPEEDRUN.bestTotalMs) + ")")
+                + (newLobbyBest && !newBest ? " §b§lLOBBY PB!" : "")));
 		lobbyRuns++;
 		lobbyTotals.add(total);
 		if (NucleusMod.CONFIG.autoSafeMode && !NucleusMod.CONFIG.safeMode) {
@@ -584,7 +591,7 @@ public final class SpeedrunManager {
 			if (lobbyRuns >= need) {
 				NucleusMod.CONFIG.safeMode = true;
 				NucleusMod.CONFIG.save();
-				KcaChat.chat(client, Component.literal("§d[KCA] §eAuto safe mode: §aON §7("
+				KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§eAuto safe mode: §aON §7("
 					+ lobbyRuns + " run" + (lobbyRuns == 1 ? "" : "s") + " this lobby)"));
 			}
 		}

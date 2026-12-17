@@ -109,6 +109,7 @@ public final class HollowsDetector {
 		inMines = anyLine(lines, "mines of divan");
 		inNucleus = anyLine(lines, "crystal nucleus");
 		inKhazad = anyLine(lines, "khazad");
+        if (inHollows) BadLobbyAlert.observeSidebar(lines);
         HollowsMap.update(client,lines);
 	}
 
@@ -195,7 +196,7 @@ public final class HollowsDetector {
 			.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(
 				Component.literal("§7Hide this warning forever"))));
 		KcaChat.chat(client, Component.literal(
-			"§d[KCA] §7Tab Area widget not found — run §e/tab §7and enable the Info widget.")
+			KcaChat.PREFIX + "§7Tab Area widget not found — run §e/tab §7and enable the Info widget.")
 			.append(dismiss));
 	}
 

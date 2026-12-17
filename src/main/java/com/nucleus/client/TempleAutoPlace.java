@@ -55,6 +55,6 @@ public final class TempleAutoPlace {
 		NucleusWaypoints.setFromOrigin(feet);
 		NucleusLobbyWatcher.onCapture();
 		NucleusMod.LOGGER.info("Temple waypoints auto-placed from {}", feet);
-		KcaChat.chat(client, Component.literal("§d[KCA] §fTemple waypoints placed automatically."));
+		KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§fTemple waypoints placed automatically."));
 	}
 }

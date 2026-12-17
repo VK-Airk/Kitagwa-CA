@@ -45,6 +45,33 @@ public final class BadLobbyAlert {
 	private static boolean checked = true;
 	private static long alertAt = 0L;
 	private static String reason = "";
+    private static final Pattern SIDEBAR = Pattern.compile("\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\s+((?:mini|mega|m)\\d+[a-z]*)\\b");
+    private static boolean identified;
+
+    static void worldChanged() {
+        identified = false;
+        alertAt = 0;
+        // A warp line normally arrives just before the new world loads.
+        if (System.currentTimeMillis() - sentAt > 30_000) checked = true;
+    }
+
+    static void observeSidebar(java.util.List<String> lines) {
+        if (identified || !checked || LobbyDay.worldTicks() < 0) return;
+        for (String line : lines) {
+            if (line.indexOf('/') < 0) continue;
+            Matcher match = SIDEBAR.matcher(line);
+            if (match.find()) {
+                identify(match.group(1), System.currentTimeMillis());
+                return;
+            }
+        }
+    }
+
+    private static void identify(String name, long now) {
+        String id = name.startsWith("mini") ? "m" + name.substring(4) : name;
+        NucleusMod.SPEEDRUN.lobbyRecords.identify(id, LobbyDay.worldTicks(), now);
+        identified = true;
+    }
 
 	public static void onGameMessage(String raw) {
 		if (raw == null) {
@@ -68,6 +95,7 @@ public final class BadLobbyAlert {
 			return;
 		}
 		long now = System.currentTimeMillis();
+        if (now - sentAt > 30_000) { checked = true; return; }
 		if (now - sentAt < SETTLE_MS) {
 			return;
 		}
@@ -75,11 +103,9 @@ public final class BadLobbyAlert {
 		if (day < 0) {
 			return;
 		}
-		checked = true;
-		if (!HollowsDetector.isInCrystalHollows()) {
-			// Only Hollows lobbies matter (and get remembered).
-			return;
-		}
+        if (!HollowsDetector.isInCrystalHollows()) return;
+        checked = true;
+        identify(server, now);
 		Map<String, String> visits = NucleusMod.SPEEDRUN.lobbyVisits;
 		boolean revisit = false;
 		String prev = visits.get(server);
@@ -111,7 +137,7 @@ public final class BadLobbyAlert {
 		reason = revisit && old ? "Already visited, and day " + day
 			: revisit ? "You've already been in this lobby" : "Lobby is day " + day + " (over 2 weeks old)";
 		alertAt = now;
-		KcaChat.chat(client, Component.literal("§d[KCA] §cBad lobby: §f" + reason
+		KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§cBad lobby: §f" + reason
 			+ " §8(" + server + ")"));
 		try {
 			if (client.player != null) {

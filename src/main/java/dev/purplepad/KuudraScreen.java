@@ -9,7 +9,7 @@ final class KuudraScreen extends Screen {
     private FanArt image;
     static final int ACCENT=0xFFF47799;
     private final Screen parent;
-    KuudraScreen(Screen parent){super(Component.literal("Kuudra"));this.parent=parent;}
+    KuudraScreen(Screen parent){super(Component.literal("Crimson artwork"));this.parent=parent;}
     @Override protected void init(){
         int size=Math.max(1,Math.min(width-24,height-80));
         image=FanArt.branch(true);

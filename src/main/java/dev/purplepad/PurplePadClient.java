@@ -43,8 +43,9 @@ public final class PurplePadClient implements ClientModInitializer {
     }
 
     @Override public void onInitializeClient() {
+        if(KcaEdition.KUUDRA || KcaEdition.DUNGEONS)CombatDisplay.register();
         if(KcaEdition.KUUDRA)ClientCommandRegistrationCallback.EVENT.register((dispatcher,context)->
-            dispatcher.register(literal("kca").then(literal("kuudra").executes(c->KcaMenu.openKuudra()))));
+            dispatcher.register(literal("kca").then(literal("crimson").executes(c->KcaMenu.openCrimson())).then(literal("kuudra").executes(c->KcaMenu.openKuudra()))));
         if(KcaEdition.GENERAL){KcaClocks.register();ChestValue.register();}
         if(KcaEdition.DUNGEONS)RunStats.init();
         if(KcaEdition.CHAT){PartyChat.init();Shortcuts.load();}
@@ -75,10 +76,10 @@ public final class PurplePadClient implements ClientModInitializer {
             root.then(literal("help").executes(c->reply(c.getSource(),
                 "/kca search <setting> | /kca reload"
                 +(KcaEdition.GENERAL?" | /kca settings":"")
-                +(KcaEdition.DUNGEONS?" | /kca dungeons [pbs|best <floor>] | /purplepad help":"")
+                +(KcaEdition.DUNGEONS?" | /kca dungeons [pbs|best <floor>] | /kca ragtest | /kca ragdebug | /purplepad help":"")
                 +(KcaEdition.NUCLEUS?" | /kca nucleus [pb|times|runs|skip|count|stop|lobbyStats|safe|syncRuns] | /kca waypoint":"")
                 +(KcaEdition.CHAT?" | /kca chat | /kca shortcuts":"")
-                +(KcaEdition.KUUDRA?" | /kca kuudra":"")
+                +(KcaEdition.KUUDRA?" | /kca crimson | /kca kuudra":"")
                 +(KcaEdition.HAS_HUD?" | /kca hud":""))));
             var previews=literal("test");
             if(KcaEdition.NUCLEUS)previews.then(literal("gamble").executes(test(c->{
@@ -87,6 +88,9 @@ public final class PurplePadClient implements ClientModInitializer {
                     com.nucleus.client.JackpotAnimation.startPreview(cfg.jackpotPreview);
                     return 1;
                 })));
+            if(KcaEdition.DUNGEONS)root
+                .then(literal("ragtest").executes(c->reply(c.getSource(),CombatDisplay.test())))
+                .then(literal("ragdebug").executes(c->reply(c.getSource(),CombatDisplay.debug())));
             if(KcaEdition.DUNGEONS)previews.then(literal("lowest").executes(test(c->RunStats.previewReport(true))))
                 .then(literal("report").executes(test(c->RunStats.previewReport(false))))
                 .then(literal("timer").executes(test(PurplePadClient::previewTimer)))
@@ -117,6 +121,7 @@ public final class PurplePadClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { reset();LocalDungeonSplits.reset(); });
         // Only the optional preview uses client ticks. Actual timing uses server ping packets.
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            CombatDisplay.clientTick();
             if (previewTicks > 0) previewTicks--;
             if (openSettings) {
                 openSettings = false;
@@ -143,7 +148,7 @@ public final class PurplePadClient implements ClientModInitializer {
                     .then(literal("off").executes(c -> { config.setStyle(HudStyle.FANCY); return save(c.getSource()); })))
                 .then(literal("preview").executes(test(PurplePadClient::previewTimer)))
                 .then(literal("on").executes(c -> { config.enabled = true; return save(c.getSource()); }))
-                .then(literal("off").executes(c -> { config.enabled = false; reset(); return save(c.getSource()); }))
+                .then(literal("off").executes(c -> { config.enabled = false; TIMER.reset(); previewTicks=0; return save(c.getSource()); }))
                 .then(literal("position")
                     .then(argument("x", IntegerArgumentType.integer(-1, 10000))
                     .then(argument("y", IntegerArgumentType.integer(0, 10000)).executes(c -> {
@@ -167,6 +172,8 @@ public final class PurplePadClient implements ClientModInitializer {
     public static void onMessage(String message) {
         if(!enabled())return;
         if (message.indexOf('\u00a7') >= 0) message = FORMATTING.matcher(message).replaceAll("");
+        if(message.contains("Wither King: I no longer wish to fight")) CombatDisplay.reset();
+        else CombatDisplay.message(message);
         LocalDungeonSplits.onChat(message);
         RunStats.message(message);
         if (!config.enabled) return;
@@ -176,10 +183,11 @@ public final class PurplePadClient implements ClientModInitializer {
     }
 
     public static void onPing(int id) {
+        CombatDisplay.tick();
         if (enabled() && config.enabled) TIMER.onPing(id);
     }
 
-    public static void reset() { TIMER.reset(); previewTicks = 0; }
+    public static void reset() { CombatDisplay.reset(); TIMER.reset(); previewTicks = 0; }
 
     public static boolean enabled(){return com.nucleus.NucleusMod.CONFIG.kcaEnabled;}
     public static boolean hudEnabled() { return hudVisible(false); }
@@ -196,7 +204,7 @@ public final class PurplePadClient implements ClientModInitializer {
     static void applySettings(TimerConfig next) throws java.io.IOException {
         next.save(configPath);
         config = next.copy();
-        if (!config.enabled) reset();
+        if (!config.enabled) { TIMER.reset(); previewTicks=0; }
     }
 
     private static int help(FabricClientCommandSource source) {
