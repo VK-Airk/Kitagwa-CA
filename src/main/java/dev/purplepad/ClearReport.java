@@ -59,6 +59,6 @@ record ClearReport(String name, String role, long rooms, long secrets) {
         }
         if(names.isEmpty())return "Fewest "+metric+" (non-Mage): no data.";
         names.sort(String.CASE_INSENSITIVE_ORDER);
-        return (template.isBlank()?DEFAULT_LOWEST:template).replace("{metric}",metric).replace("{names}",String.join(", ",names)).replace("{count}",Long.toString(min))+(partial?" [partial]":"");
+        return MessageDraft.colors(template.isBlank()?DEFAULT_LOWEST:template).replace("{metric}",metric).replace("{names}",String.join(", ",names)).replace("{count}",Long.toString(min))+(partial?" [partial]":"");
     }
 }

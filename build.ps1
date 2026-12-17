@@ -137,7 +137,7 @@ if ($custom) {
         Chat = @('TypedShortcut','ShortcutKeys','SkyblockerShortcuts','SkysoftInventoryShortcuts','PartyPong','SboPartyReply','NoammPartyReply','OdinPartyReply')
     }
     $keepMixins = @($selected | ForEach-Object { $branchMixins[$_] } | Where-Object { $_ })
-    if (@($selected | Where-Object { $_ -ne 'Kuudra' }).Count) { $keepMixins += 'SharedChat' }
+    $keepMixins += 'SharedChat'
     foreach ($name in $mixins.client) {
         if ($keepMixins -notcontains $name) {
             Remove-Item -LiteralPath (Join-Path $classesDir "dev/purplepad/mixin/$name.class")

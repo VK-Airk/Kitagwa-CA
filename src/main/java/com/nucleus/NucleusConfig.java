@@ -73,6 +73,21 @@ public class NucleusConfig {
     public boolean ubikReminder=true, ubikHud=true, clockHud=true;
     public int ubikX=-1, ubikY=34;
     public float ubikScale=1f;
+    public enum RagStyle {
+        TIMER("Minecraft timer",0,10), SWORD("Hollow sword",28,28), BAR("Strength bar",74,21), SIMPLE("Simple bar",52,7);
+        private final String label;
+        public final int width,height;
+        RagStyle(String label,int w,int h){this.label=label;width=w;height=h;}
+        @Override public String toString(){return label;}
+    }
+    public RagStyle ragStyle=RagStyle.TIMER;
+    private Boolean ragSword; // Old saves used a two-way switch.
+    public boolean ragHud, ragChat, swipeGuide, swipeArmorOnly=true, swipeTierRange;
+    public String ragMessage = "";
+    public float ragX=.5f, ragY=.64f, ragScale=1.5f;
+    public boolean swipeAtTen;
+    public int ragBladeColor=0x8bcadd;
+    public int swipeColor=0xff6356, ragTimerColor=0x55ff55, ragSwordColor=0xff5555;
     public int ubikLeft(int width,int labelWidth){
         int right=Math.max(0,width-Math.round(labelWidth*ubikScale)-5);
         return ubikX<0?right:Math.clamp(ubikX,0,right);
@@ -136,6 +151,8 @@ public class NucleusConfig {
         PinColor(int rgb) { this.rgb = rgb; }
     }
     public java.util.Map<String,PinColor> mapPinColors = new java.util.HashMap<>();
+    public enum PlayerMarker { Cross, Arrow, Chevron, Triangle }
+    public PlayerMarker mapPlayerMarker = PlayerMarker.Cross;
     public int mapMarkerPercent = 100;
     public int hollowsMapX=8, hollowsMapY=8;
     public float hollowsMapScale=1;
@@ -174,6 +191,11 @@ public class NucleusConfig {
         }
     }
     public CrystalLayout crystalLayout = CrystalLayout.COMPACT;
+    public boolean followSpeedrunOrder = true;
+    public boolean showLobbyBest = true;
+    public java.util.List<Gem> checklistOrder() {
+        return followSpeedrunOrder ? NucleusMod.SPEEDRUN.crystalRoute() : crystalOrder;
+    }
     public java.util.List<Gem> crystalOrder = java.util.List.of(Gem.values());
 
     public void moveCrystal(int from, int to) {
@@ -431,6 +453,7 @@ public class NucleusConfig {
         rewardPitch=Math.clamp(rewardPitch,-180,180);rewardYaw=Math.clamp(rewardYaw,-180,180);rewardRoll=Math.clamp(rewardRoll,-180,180);
         if (downtimeHeadline == null || downtimeHeadline.isBlank()) downtimeHeadline = DEFAULT_DOWNTIME_HEADLINE;
         if (downtimeSubtitle == null || downtimeSubtitle.isBlank()) downtimeSubtitle = DEFAULT_DOWNTIME_SUBTITLE;
+        if (mapPlayerMarker == null) mapPlayerMarker = PlayerMarker.Cross;
         mapMarkerPercent = Math.clamp(mapMarkerPercent, 50, 200);
         if (mapPinColors == null) mapPinColors = new java.util.HashMap<>();
         mapPinColors.values().removeIf(java.util.Objects::isNull);
@@ -445,6 +468,19 @@ public class NucleusConfig {
             gambleGame=Game.Wheel;
         }
         if(excludedGames.containsAll(java.util.List.of(PLAYABLE)))excludedGames.remove(Game.Wheel);
+        if (Boolean.TRUE.equals(ragSword)) ragStyle=RagStyle.SWORD;
+        ragSword=null;
+        if (ragStyle==null) ragStyle=RagStyle.TIMER;
+        if (ragMessage == null) ragMessage = "";
+        if (balPartyText == null) balPartyText = "";
+        if (rarePartyText == null) rarePartyText = "";
+        ragScale=scale(ragScale);
+        ragX=Float.isFinite(ragX)?Math.clamp(ragX,0f,1f):.5f;
+        ragY=Float.isFinite(ragY)?Math.clamp(ragY,0f,1f):.64f;
+        swipeColor&=0xffffff;
+        ragTimerColor&=0xffffff;
+        ragSwordColor&=0xffffff;
+        ragBladeColor&=0xffffff;
         ubikScale=Float.isFinite(ubikScale)?Math.clamp(ubikScale,.5f,3f):1f;
         clockScale=Float.isFinite(clockScale)?Math.clamp(clockScale,.5f,3f):1f;
         crystalGateMs=range(crystalGateMs,500,3500,1400);
@@ -489,7 +525,13 @@ public class NucleusConfig {
         if(paletteVersion<1){
             if(dungeonAccent==0xFFAAA3FF)dungeonAccent=d.dungeonAccent;
             if(nucleusAccent==0xFFFFC877)nucleusAccent=d.nucleusAccent;
-            paletteVersion=1;
+        }
+        if(paletteVersion<2){
+            if(ragSwordColor==0xff5050)ragSwordColor=d.ragSwordColor;
+        }
+        if(paletteVersion<3){
+            if(ragSwordColor!=d.ragSwordColor && ragBladeColor==d.ragBladeColor)ragBladeColor=ragSwordColor;
+            paletteVersion=3;
         }
 		if (!(waypointOutlineWidth > 0.1f && waypointOutlineWidth <= 10.0f)) {
 			waypointOutlineWidth = d.waypointOutlineWidth;

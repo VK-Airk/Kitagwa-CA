@@ -20,8 +20,11 @@ public final class LobbyDay {
 	private static long joinAtMs = 0L;
 	/** Lobby day from the world clock (-1 = unknown). */
 	private static long currentDay = -1L;
+    private static long worldTicks = -1;
+    static long worldTicks() { return worldTicks; }
 
 	public static void reset() {
+        worldTicks = -1;
 		ticksSincePoll = 0;
 		dayLine = "";
 		lobbyLine = "";
@@ -36,6 +39,16 @@ public final class LobbyDay {
 	}
 
 	public static void tick(Minecraft client) {
+        if (client.level != lastLevel) {
+            if (lastLevel != null) {
+                SpeedrunManager.onLeave();
+                CrystalTracker.reset();
+            }
+            BadLobbyAlert.worldChanged();
+            reset();
+            lastLevel = client.level;
+            joinAtMs = System.currentTimeMillis();
+        }
 		ticksSincePoll++;
 		if (ticksSincePoll < 20) {
 			return;
@@ -48,10 +61,6 @@ public final class LobbyDay {
 			return;
 		}
 		long now = System.currentTimeMillis();
-		if (client.level != lastLevel) {
-			lastLevel = client.level;
-			joinAtMs = now;
-		}
 		long worldTime;
 		try {
 			// 26.1 moved the day clock behind the registry clock system;
@@ -68,6 +77,7 @@ public final class LobbyDay {
 		if (worldTime < 0L) {
 			worldTime = 0L;
 		}
+        worldTicks = worldTime;
 		long day = worldTime / 24000L;
 		currentDay = day;
 		int pct = (int) ((worldTime % 24000L) * 100L / 24000L);

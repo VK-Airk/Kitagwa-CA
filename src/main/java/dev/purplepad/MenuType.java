@@ -23,7 +23,7 @@ public final class MenuType {
     private static final int[] systemAdvance=new int[ADVANCE.length+SYSTEM_EXTRA.length()];
     static final String[] FACES={"Studio sans","Helvetica style","Book serif","KCA classic","Minecraft"};
     private static String uploadedFace;
-    static String face(){
+    public static String face(){
         var cfg=com.nucleus.NucleusMod.CONFIG;
         return cfg.menuTypeface!=null?cfg.menuTypeface:cfg.helveticaMenuFont?FACES[1]:FACES[2];
     }

@@ -5,6 +5,7 @@ import static com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -43,13 +44,20 @@ public class RunHistoryScreen extends Screen {
     private static final net.minecraft.resources.Identifier TROPHY=net.minecraft.resources.Identifier.fromNamespaceAndPath("kca","textures/pb_trophy.png");
     private static final net.minecraft.resources.Identifier HEADING=net.minecraft.resources.Identifier.fromNamespaceAndPath("kca","textures/gui/headings/speedruns.png");
     private boolean personalBest;
+    private boolean thisLobby;
+    private com.nucleus.LobbyRecords.Best lobbyBest;
     private List<java.util.Map.Entry<String,Long>> pbSplits=List.of();
     private long[] stats;
     private long averageMs;
-    static void tabs(java.util.function.Consumer<net.minecraft.client.gui.components.Button> add,int cx,int available,int selected,java.util.function.IntConsumer change){
-        String[] labels={"Timer","Personal best","Run history"};
-        int w=Math.min(120,(available-8)/3),x=cx-(3*w+8)/2;
-        for(int i=0;i<labels.length;i++){int page=i;add.accept(dev.purplepad.KcaMenu.sectionTab(labels[i],x+i*(w+4),49,w,18,NucleusMod.CONFIG.nucleusAccent,i==selected,()->change.accept(page)));}
+    public static final String[] TABS={"Timer","Goals & alerts","Splits","Personal best","Run history"};
+    public String locationTitle(){return "Speedruns / "+TABS[personalBest?3:4];}
+    public static void tabs(java.util.function.Consumer<net.minecraft.client.gui.components.Button> add,int x,int selected,java.util.function.IntConsumer change){
+        String[] labels=TABS;
+        for(int i=0;i<labels.length;i++){
+            int page=i,w=(int)Math.ceil(dev.purplepad.MenuType.width(labels[i],10))+15;
+            add.accept(dev.purplepad.KcaMenu.sectionTab(labels[i],x,38,w,20,0xffeda1c1,i==selected,()->change.accept(page)));
+            x+=w+2;
+        }
     }
     private static final int ROW_H = 24;
 	private static final int LIST_SIZE = 25;
@@ -155,7 +163,14 @@ public class RunHistoryScreen extends Screen {
 		List<SpeedrunStore.RunRecord> all = NucleusMod.SPEEDRUN.runHistory;
 		stats=profitStats(all);
         averageMs=NucleusMod.SPEEDRUN.trimmedAverageMs();
-        pbSplits=NucleusMod.SPEEDRUN.bestRunSplits.entrySet().stream().filter(e->e.getValue()!=null && e.getValue()>=0).sorted(java.util.Map.Entry.comparingByValue()).toList();
+        if(personalBest){
+            lobbyBest=NucleusMod.SPEEDRUN.lobbyRecords.current();
+            Map<String,Long> splits=thisLobby ? (lobbyBest==null ? Map.of() : lobbyBest.splits()) : NucleusMod.SPEEDRUN.bestRunSplits;
+            pbSplits=splits.entrySet().stream().filter(e->e.getValue()!=null && e.getValue()>=0).sorted(java.util.Map.Entry.comparingByValue()).toList();
+            int left=panelX1()+9,w=(panelX2()-left-13)/2;
+            recordTab("All time",NucleusMod.SPEEDRUN.bestTotalMs,false,left,w);
+            recordTab("This lobby",NucleusMod.SPEEDRUN.lobbyRecords.time(),true,left+w+4,w);
+        }
 		view = new ArrayList<>();
 		if (mode == Mode.RECENT) {
 			for (int i = all.size() - 1; i >= 0 && view.size() < LIST_SIZE; i--) {
@@ -177,9 +192,12 @@ public class RunHistoryScreen extends Screen {
 			selected = -1;
 		}
 		int cx = this.width / 2;
-        tabs(this::addRenderableWidget,cx,panelX2()-panelX1()-8,personalBest?1:2,page->{
-            if(page==0){minecraft.gui.setScreen(parent);return;}
-            personalBest=page==1;selected=-1;scroll=0;rebuildWidgets();
+        tabs(this::addRenderableWidget,panelX1()+7,personalBest?3:4,page->{
+            if(page<3){
+                if(parent instanceof dev.purplepad.BrowseDetail detail)detail.showRunTab(page);
+                minecraft.gui.setScreen(parent);return;
+            }
+            personalBest=page==3;selected=-1;scroll=0;rebuildWidgets();
         });
         if (!personalBest && selected < 0) {
             Mode[] modes = Mode.values();
@@ -264,8 +282,9 @@ public class RunHistoryScreen extends Screen {
 		super.extractRenderState(gfx, mouseX, mouseY, partialTick);
 		int cx = this.width / 2;
         if(selected>=0 && !personalBest)dev.purplepad.MenuType.draw(gfx,"Run details",panelX1()+7,13,19,0xfff5e9f1);
+        else if(!dev.purplepad.MenuType.face().equals("Book serif"))dev.purplepad.MenuType.draw(gfx,"Speedruns",panelX1()+7,13,19,0xfff5e9f1);
         else gfx.blit(HEADING,panelX1()+7,13,panelX1()+223,39,0,1,0,1);
-        if(personalBest || selected<0) drawRecordBanner(gfx);
+        if(!personalBest && selected<0) drawRecordBanner(gfx);
         if(personalBest){drawPersonalBest(gfx);return;}
 		if (selected >= 0 && selected < view.size()) {
 			drawDetail(gfx, view.get(selected), cx);
@@ -346,10 +365,24 @@ public class RunHistoryScreen extends Screen {
         String time=pb<0?"No finished run":SpeedrunStore.fmt(pb);
         dev.purplepad.KcaTheme.uiText(g,font,time,right-7-Math.round(dev.purplepad.MenuType.width(time,9)),82,0xFFFFE5EF,true);
     }
+    private void recordTab(String label,long time,boolean lobby,int x,int w){
+        String caption=label+"   "+(time<0?"—":SpeedrunStore.fmt(time));
+        addRenderableWidget(dev.purplepad.KcaMenu.sectionTab(caption,x,71,w,22,lobby?0xFF85E4DE:ROSE,lobby==thisLobby,()->{
+            thisLobby=lobby;scroll=0;rebuildWidgets();
+        }));
+    }
+    @Override public void tick(){
+        super.tick();
+        if(personalBest && lobbyBest!=NucleusMod.SPEEDRUN.lobbyRecords.current())rebuildWidgets();
+    }
     private void drawPersonalBest(GuiGraphicsExtractor g){
         int x=panelX1()+10,right=panelX2()-10;
         dev.purplepad.KcaTheme.uiText(g,font,"PB splits",x,105,ROSE,true);
-        if(pbSplits.isEmpty()){dev.purplepad.KcaTheme.uiCenter(g,font,NucleusMod.SPEEDRUN.bestTotalMs<0?"Finish a run to set your personal best.":"No split times saved for this record.",width/2,viewTop()+6,0xFFCCB8C3);return;}
+        if(pbSplits.isEmpty()){
+            String hint=thisLobby && lobbyBest==null ? "Finish a run in this lobby to set a PB."
+                : NucleusMod.SPEEDRUN.bestTotalMs<0?"Finish a run to set your personal best.":"No split times saved for this record.";
+            dev.purplepad.KcaTheme.uiCenter(g,font,hint,width/2,viewTop()+6,0xFFCCB8C3);return;
+        }
         int y=viewTop()-(int)scroll;
         g.enableScissor(x,viewTop(),right,viewBottom());
         try{for(var split:pbSplits){

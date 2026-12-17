@@ -14,11 +14,17 @@ import java.util.regex.Pattern;
  * stops updating.
  */
 public final class TerrorStacks {
-	private static final Pattern STACK = Pattern.compile("(\\d{1,2})\\s*[ᝐ⁑Ѫ҉⚶]");
+	private static final Pattern STACK = Pattern.compile("(?<![0-9])([0-9]{1,2})[\\s\\u00a0]*([ᝐ⁑Ѫ҉⚶])");
 	private static final Pattern AFTER_HEALTH = Pattern.compile("❤  (\\d{1,2})(?![\\d,])");
 	private static final long EXPIRE_MS = 6000L;
 
 	private static int count;
+	// A missing action bar must not leave a ready ring on screen.
+	private static long fullUntil;
+
+	public static boolean fullDominus() {
+		return fullUntil != 0 && System.nanoTime() < fullUntil;
+	}
 	private static long lastUpdateMs;
 
 	private TerrorStacks() {
@@ -31,9 +37,13 @@ public final class TerrorStacks {
 		String clean = HollowsDetector.stripFormatting(raw);
 		Integer found = null;
 		Matcher m = STACK.matcher(clean);
-		if (m.find()) {
-			found = parse(m.group(1));
+		boolean full = false;
+		while (m.find()) {
+			if (found == null) found = parse(m.group(1));
+			if (m.group(2).equals("ᝐ")) full = m.group(1).equals("10");
 		}
+		if (full) fullUntil = System.nanoTime() + 2_000_000_000L;
+		else if (found != null || clean.contains("❤") || clean.indexOf('\ue010') >= 0) fullUntil = 0;
 		if (found == null) {
 			Matcher p = AFTER_HEALTH.matcher(clean);
 			if (p.find()) {
@@ -86,6 +96,7 @@ public final class TerrorStacks {
 	}
 
 	public static void reset() {
+		fullUntil = 0;
 		count = 0;
 		lastUpdateMs = 0L;
 	}

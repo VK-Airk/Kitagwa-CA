@@ -129,7 +129,7 @@ public final class NucleusKeybinds {
 		NucleusLobbyWatcher.onCapture();
 		NucleusMod.LOGGER.info("Temple waypoints set from {}", origin);
 		feedback.accept(Component.literal(
-			"§d[KCA] §fWaypoints set from §e" + origin.getX() + ", " + origin.getY() + ", " + origin.getZ()));
+			KcaChat.PREFIX + "§fWaypoints set from §e" + origin.getX() + ", " + origin.getY() + ", " + origin.getZ()));
 		for (var wp : NucleusWaypoints.snapshot()) {
 			feedback.accept(Component.literal(
 				"§7- §f" + wp.label() + " §7at §e"
@@ -145,7 +145,7 @@ public final class NucleusKeybinds {
 		NucleusLobbyWatcher.onCapture();
 		NucleusMod.LOGGER.info("Custom waypoint set at {}", feetBelow);
 		KcaChat.chat(client, Component.literal(
-			"§d[KCA] §fCustom waypoint set at §e"
+			KcaChat.PREFIX + "§fCustom waypoint set at §e"
 				+ feetBelow.getX() + ", " + feetBelow.getY() + ", " + feetBelow.getZ()
 				+ " §7(" + NucleusWaypoints.customCount() + "/100)"));
 		return true;
@@ -155,12 +155,12 @@ public final class NucleusKeybinds {
 		var removed = NucleusWaypoints.removeLastCustom();
 		if (removed == null) {
 			KcaChat.chat(client,
-				Component.literal("§d[KCA] §7No custom waypoints to remove."));
+				Component.literal(KcaChat.PREFIX + "§7No custom waypoints to remove."));
 			return;
 		}
 		NucleusMod.LOGGER.info("Custom waypoint removed at {}", removed.pos());
 		KcaChat.chat(client, Component.literal(
-			"§d[KCA] §fRemoved " + removed.label() + " at §e"
+			KcaChat.PREFIX + "§fRemoved " + removed.label() + " at §e"
 				+ removed.pos().getX() + ", " + removed.pos().getY() + ", " + removed.pos().getZ()));
 	}
 

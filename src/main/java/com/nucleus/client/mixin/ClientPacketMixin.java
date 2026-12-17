@@ -19,7 +19,6 @@ import com.nucleus.client.CrystalTracker;
 import com.nucleus.client.DivanDetectorSolver;
 import com.nucleus.client.NpcTradeWatch;
 import com.nucleus.client.SafeMode;
-import com.nucleus.client.TerrorStacks;
 
 /**
  * Two pre-filter hooks. Chat is seen here BEFORE other mods can hide it, so
@@ -52,7 +51,6 @@ public class ClientPacketMixin {
 			if (packet.overlay()) {
                 String text = packet.content().getString();
 				DivanDetectorSolver.onActionBar(text);
-				TerrorStacks.onActionBar(text);
 				return;
 			}
 		} catch (Exception ignored) {
@@ -65,7 +63,6 @@ public class ClientPacketMixin {
 		try {
 			String text = packet.text().getString();
 			DivanDetectorSolver.onActionBar(text);
-			TerrorStacks.onActionBar(text);
 		} catch (Exception ignored) {
 		}
 	}

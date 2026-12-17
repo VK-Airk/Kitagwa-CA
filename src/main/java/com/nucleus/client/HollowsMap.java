@@ -13,8 +13,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 final class HollowsMap {
+    private static final Identifier PLAYER_MARKERS = Identifier.fromNamespaceAndPath("kca", "textures/nav/player_markers.png");
     static final int SIZE = 124;
     static final int LEGEND_ROW = 12;
     private static final int MIN = 202, MAX = 823;
@@ -250,8 +253,7 @@ final class HollowsMap {
                 else drawWaypoints(g);
             }
             int px=preview?mid-12:pixel(mc.player.getX()),pz=preview?mid-15:pixel(mc.player.getZ());
-            g.fill(px-3,pz-1,px+4,pz+2,0xFF20202A);g.fill(px-1,pz-3,px+2,pz+4,0xFF20202A);
-            g.fill(px-2,pz,px+3,pz+1,0xFFFFFFFF);g.fill(px,pz-2,px+1,pz+3,0xFFFFFFFF);
+            drawPlayer(g, cfg.mapPlayerMarker, px, pz, preview ? -135f : mc.player.getYRot());
             int index=0;
             if(!cfg.mapLegend)return;
             for(Place place:PLACES)if((present&(1L<<place.ordinal()))!=0){
@@ -262,6 +264,22 @@ final class HollowsMap {
             }
         }finally{pose.popMatrix();}
     }
+    private static void drawPlayer(GuiGraphicsExtractor g, NucleusConfig.PlayerMarker marker, int px, int pz, float yaw) {
+        if (marker == NucleusConfig.PlayerMarker.Cross) {
+            g.fill(px-3,pz-1,px+4,pz+2,0xFF20202A);g.fill(px-1,pz-3,px+2,pz+4,0xFF20202A);
+            g.fill(px-2,pz,px+3,pz+1,0xFFFFFFFF);g.fill(px,pz-2,px+1,pz+3,0xFFFFFFFF);
+            return;
+        }
+        var pose = g.pose();
+        pose.pushMatrix();
+        pose.translate(Math.clamp(px, 5, SIZE-6) + .5f, Math.clamp(pz, 5, SIZE-6) + .5f);
+        // North is up on the map. Minecraft yaw starts at south and increases clockwise.
+        pose.rotate((float)Math.toRadians(yaw + 180f));
+        float u = (marker.ordinal()-1)*72f;
+        g.blit(RenderPipelines.GUI_TEXTURED, PLAYER_MARKERS, -6, -6, u, 0f, 12, 12, 72, 72, 216, 72, -1);
+        pose.popMatrix();
+    }
+
     private static void drawWaypoints(GuiGraphicsExtractor g) {
         var snapshot=NucleusWaypoints.renderSnapshot();
         if(snapshot!=projectedSnapshot){

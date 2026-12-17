@@ -24,8 +24,8 @@ public final class MenuPopup extends Screen {
         this.underlay=underlay;
         this.dialog=dialog;
         boolean model=dialog instanceof com.nucleus.client.RewardRotationScreen;
-        panelWidth=model?306:360;
-        panelHeight=model?202:204;
+        panelWidth=model?306:SecretMessageScreen.W;
+        panelHeight=model?202:SecretMessageScreen.H;
     }
     @Override protected void init(){
         if(underlay.width!=width || underlay.height!=height)underlay.init(width,height);

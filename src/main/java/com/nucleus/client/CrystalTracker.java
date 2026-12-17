@@ -32,24 +32,33 @@ public final class CrystalTracker {
 	private static final Set<String> runCrystals=new HashSet<>();
     private static String checklist;
     private static java.util.List<Gem> lastOrder;
-    static void startChecklist(){runCrystals.clear();checklist=null;}
+    private static java.util.List<Gem> activeRoute;
+    static void startChecklist(){
+        runCrystals.clear();
+        checklist=null;
+        activeRoute=NucleusMod.SPEEDRUN.crystalRoute();
+    }
+    private static java.util.List<Gem> hudOrder(){
+        if(NucleusMod.CONFIG.followSpeedrunOrder && activeRoute!=null && SpeedrunManager.state()==SpeedrunManager.State.RUNNING)return activeRoute;
+        return NucleusMod.CONFIG.checklistOrder();
+    }
     static void noteForRun(String name){if(runCrystals.add(name))checklist=null;}
     static String checklist() {
-        var order = NucleusMod.CONFIG.crystalOrder;
+        var order = hudOrder();
         if (checklist == null || lastOrder != order) {
-            checklist=formatChecklist(runCrystals);
+            checklist=formatChecklist(runCrystals,order);
             lastOrder = order;
         }
         return checklist;
     }
 
-    private static String formatChecklist(Set<String> collected){
+    private static String formatChecklist(Set<String> collected,java.util.List<Gem> order){
         var cells=new java.util.StringJoiner(" ");
-        for(Gem gem:NucleusMod.CONFIG.crystalOrder)cells.add((collected.contains(gem.id)?"§a+":"§7-")+gem.label);
+        for(Gem gem:order)cells.add((collected.contains(gem.id)?"§a+":"§7-")+gem.label);
         return cells.toString();
     }
     private static final Set<String> SAMPLE=Set.of("amber","jade","topaz");
-    public static String sampleChecklist(){return formatChecklist(SAMPLE);}
+    public static String sampleChecklist(){return formatChecklist(SAMPLE,NucleusMod.CONFIG.checklistOrder());}
     public static void preview(GuiGraphicsExtractor g,String compact,int cx,int cy,int width,int height){
         var cfg=NucleusMod.CONFIG;
         var font=net.minecraft.client.Minecraft.getInstance().font;
@@ -58,7 +67,7 @@ public final class CrystalTracker {
         float scale=Math.min(cfg.crystalHudScale,Math.min(width/(float)(w+6),height/(float)(h+6)));
         int x=Math.round(cx-w*scale/2),y=Math.round(cy-h*scale/2);
         if(text)SpeedrunHud.drawHudLine(g,compact,x,y,scale,0xffffffff,w);
-        else drawIcons(g,x,y,scale,w,SAMPLE);
+        else drawIcons(g,x,y,scale,w,SAMPLE,cfg.checklistOrder());
     }
 
     private static final java.util.EnumMap<Gem,VaultCrystal> icons = new java.util.EnumMap<>(Gem.class);
@@ -73,7 +82,7 @@ public final class CrystalTracker {
     static int iconWidth(Font font) {
         if (NucleusMod.CONFIG.crystalLayout == CrystalLayout.HORIZONTAL) return TILE * icons.size() - 2;
         int width = 0;
-        for (Gem gem : NucleusMod.CONFIG.crystalOrder) width = Math.max(width, font.width(gem.label));
+        for (Gem gem : NucleusMod.CONFIG.checklistOrder()) width = Math.max(width, font.width(gem.label));
         return width + 25;
     }
     static int iconHeight() {
@@ -83,9 +92,9 @@ public final class CrystalTracker {
         drawIcons(g,x,y,scale,iconWidth(net.minecraft.client.Minecraft.getInstance().font));
     }
     static void drawIcons(GuiGraphicsExtractor g, int x, int y, float scale, int width) {
-        drawIcons(g,x,y,scale,width,runCrystals);
+        drawIcons(g,x,y,scale,width,runCrystals,hudOrder());
     }
-    private static void drawIcons(GuiGraphicsExtractor g,int x,int y,float scale,int width,Set<String> collectedIds){
+    private static void drawIcons(GuiGraphicsExtractor g,int x,int y,float scale,int width,Set<String> collectedIds,java.util.List<Gem> order){
         var font = net.minecraft.client.Minecraft.getInstance().font;
         boolean horizontal = NucleusMod.CONFIG.crystalLayout == CrystalLayout.HORIZONTAL;
         var pose = g.pose();
@@ -95,7 +104,7 @@ public final class CrystalTracker {
             pose.scale(scale,scale);
             HudTint.backdrop(g,-3,-3,width+3,iconHeight()+3);
             int i = 0;
-            for (Gem gem : NucleusMod.CONFIG.crystalOrder) {
+            for (Gem gem : order) {
                 var icon = icons.get(gem);
                 boolean collected = collectedIds.contains(gem.id);
                 int left = horizontal ? TILE * i : 0;

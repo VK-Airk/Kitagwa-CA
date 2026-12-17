@@ -8,6 +8,9 @@ import com.nucleus.NucleusMod;
 
 /** Single choke point for all mod chat output (quiet toggle). */
 public final class KcaChat {
+	/** Local labels only. Party messages keep their plain-text protocol tag. */
+	public static final String PREFIX = "§d§lKCA §7» §f";
+
 	private KcaChat() {
 	}
 

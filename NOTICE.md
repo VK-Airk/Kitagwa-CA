@@ -1,5 +1,7 @@
 # Attribution and license
 
+The personal combat preview uses unchanged Hypixel server pack files from the local client. The damage glyph is the first cell in gui/skills.png. The two navigation icons are item/events/april_fools/ragnarock.png and item/uncategorized/flames.png. All rights remain with the original creators.
+
 Mado (Madobrick) created the original Nucleus wheel animation and final drop reveal. The original jackpot textures are bundled unchanged. The personal build includes the Hypixel item sprites and animation metadata used by the original drop models, sourced from the installed server pack, for display when the pack is unavailable.
 
 The personal KCA build includes unchanged item sprites from the user's installed Hypixel+ 0.25.0c pack by ic22487. The Crystal vault uses its five crystal sprites. The briefcase, vaults and final reveal use the pack's loot sprites, including its Divan's Alloy ingot. Minecraft supplies the block textures. The KCA pink Trial vault uses palette variants of Minecraft’s vault_front_off, vault_front_on and vault_front_ejecting textures. These assets retain their respective authors' rights.

@@ -141,7 +141,13 @@ public class MoveHudScreen extends Screen {
             new HudSwitch("Timer", () -> NucleusMod.CONFIG.balTimerEnabled, value -> NucleusMod.CONFIG.balTimerEnabled=value),
             new HudSwitch("Detector", () -> NucleusMod.CONFIG.balDetectorEnabled, value -> NucleusMod.CONFIG.balDetectorEnabled=value)));
 		var speedLines=new java.util.ArrayList<>(java.util.List.of(speedrunLines()));
-        var speedColors=java.util.Arrays.copyOf(speedrunColors(),speedLines.size()+2);
+        var speedColors=java.util.Arrays.copyOf(speedrunColors(),speedLines.size()+3);
+        if(NucleusMod.SPEEDRUN.bestTotalMs>=0){
+            speedColors[speedLines.size()]=0xFFFFD700;
+            speedLines.add("Best "+SpeedrunStore.fmt(NucleusMod.SPEEDRUN.bestTotalMs));
+        }
+        String lobbyPB=SpeedrunHud.lobbyLine();
+        if(lobbyPB!=null){speedColors[speedLines.size()]=0xFF85E4DE;speedLines.add(lobbyPB);}
         if(NucleusMod.CONFIG.showRunCounter){speedColors[speedLines.size()]=0xFFE1CDCD;speedLines.add(SpeedrunManager.counter());}
 
         entries.add(new Entry("Speedrun timer", speedLines.toArray(String[]::new), speedColors, HudText.ones(speedLines.size()),
@@ -152,7 +158,7 @@ public class MoveHudScreen extends Screen {
 				NucleusMod.SPEEDRUN.speedTimerY = e.y;
 				NucleusMod.SPEEDRUN.speedTimerScale = e.scale;
 			},
-            new HudSwitch("Timer", () -> NucleusMod.CONFIG.speedrunEnabled, value -> { NucleusMod.CONFIG.speedrunEnabled=value; if(!value) SpeedrunManager.onLeave(); })));
+            new HudSwitch("Timer", () -> NucleusMod.CONFIG.speedrunEnabled, value -> { NucleusMod.CONFIG.speedrunEnabled=value; if(!value) SpeedrunManager.resetRun(false); })));
 		var cfg=NucleusMod.CONFIG;
         entries.add(new Entry("Nucleus run goal",new String[]{NucleusMod.SPEEDRUN.goalLabel()},new int[]{0xFFFFD6AE},HudText.ones(1),
             cfg.runGoalX,cfg.runGoalY,clampScale(cfg.runGoalScale),e->{cfg.runGoalX=e.x;cfg.runGoalY=e.y;cfg.runGoalScale=e.scale;},
@@ -235,9 +241,9 @@ public class MoveHudScreen extends Screen {
                 new HudSwitch("Show Ubik",()->cfg.ubikHud,v->cfg.ubikHud=v),
                 new HudSwitch("Ready alert",()->cfg.ubikReminder,v->cfg.ubikReminder=v)));
         }
-        if(dev.purplepad.KcaEdition.DUNGEONS)for(boolean timer:new boolean[]{true,false}){
-            var hud=new dev.purplepad.DungeonHudPreview(timer,font,width,height);
-            var e=new Entry(timer?"Purple Pad Timer":"Secrets and rooms",new String[0],new int[0],new float[0],hud.x,hud.y,hud.scale,v->hud.save(v.x,v.y,v.scale),
+        if(dev.purplepad.KcaEdition.DUNGEONS)for(int i=0;i<3;i++){
+            var hud=i==2?new dev.purplepad.DungeonHudPreview(font,width,height):new dev.purplepad.DungeonHudPreview(i==0,font,width,height);
+            var e=new Entry(i==2?"Ragnarock":i==0?"Purple Pad Timer":"Secrets and rooms",new String[0],new int[0],new float[0],hud.x,hud.y,hud.scale,v->hud.save(v.x,v.y,v.scale),
                 new HudSwitch("Display",hud::enabled,hud::setEnabled));
             e.dungeon=hud;entries.add(e);
         }

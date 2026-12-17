@@ -1,5 +1,7 @@
 package dev.purplepad;
 
+import com.nucleus.client.KcaChat;
+
 import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
@@ -25,7 +27,7 @@ public final class RunStats {
     static final String DEFAULT_KICK="{name} ranked lowest for {runs} runs (65% secrets, 35% rooms).";
     static String kickTemplate=DEFAULT_KICK;
     static String kickText(String template,String name){
-        return (template.isBlank()?DEFAULT_KICK:template).replace("{name}",name).replace("{runs}","4");
+        return MessageDraft.colors(template.isBlank()?DEFAULT_KICK:template).replace("{name}",name).replace("{runs}","4");
     }
     static boolean suggestKick,suggestMage;
     private static long mortAt,bloodMs=-1;
@@ -44,7 +46,7 @@ public final class RunStats {
         if(!PartyChat.playerName(name)||name.equalsIgnoreCase(mc.getUser().getName()))return;
         var action=Component.literal("[Kick "+name+"]").withStyle(style->style.withUnderlined(true)
             .withClickEvent(new net.minecraft.network.chat.ClickEvent.RunCommand("/party kick "+name)));
-        mc.gui.hud.getChat().addClientSystemMessage(Component.literal("§d[KCA] §"+com.nucleus.NucleusMod.CONFIG.lowestColor+reason+" ").append(action));
+        mc.gui.hud.getChat().addClientSystemMessage(Component.literal(KcaChat.PREFIX + "§"+com.nucleus.NucleusMod.CONFIG.lowestColor+reason+" ").append(action));
     }
     static List<String> sampleLowest(String template){
         return ClearReport.lowest(sampleTeam(),template);
@@ -181,7 +183,7 @@ public final class RunStats {
         detailedBackdrop=Boolean.parseBoolean(props.getProperty("detailedBackdrop","false"));
         kcaBackdrop=Boolean.parseBoolean(props.getProperty("kcaBackdrop",props.getProperty("madoBackdrop","false")));
         String template=props.getProperty("messageTemplate","");
-        messageTemplate=template.substring(0,Math.min(SecretMessage.MAX_LENGTH,template.length()));
+        messageTemplate=template.substring(0,Math.min(MessageDraft.STORED_LIMIT,template.length()));
         positionX=position(props,"x");positionY=position(props,"y");
         try{scale=Float.parseFloat(props.getProperty("scale","1"));}catch(NumberFormatException e){scale=1;}
         scale=Float.isFinite(scale)?Math.clamp(scale,0.5f,3f):1f;
@@ -411,7 +413,7 @@ public final class RunStats {
         }
     }
     private static void local(Minecraft mc,String line){
-        mc.gui.hud.getChat().addClientSystemMessage(Component.literal("§d[KCA] §r"+line));
+        mc.gui.hud.getChat().addClientSystemMessage(Component.literal(KcaChat.PREFIX + "§r"+line));
     }
     private static class Http {static final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();}
     private static boolean preRunWindow(Minecraft mc){

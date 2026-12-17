@@ -40,9 +40,9 @@ final class BranchCanvas {
         {new Shoot(0,-1,65,79,0,-9),new Shoot(1,-1,-10,87,.16f,9),new Shoot(2,-1,-101,52,.31f,-9),
          new Shoot(3,0,132,120,.40f,9),new Shoot(4,1,2,153,.56f,8),
          new Shoot(5,0,77,169,.66f,12),new Shoot(6,1,-100,141,.81f,-9)},
-        {new Shoot(0,-1,57,-52,0,-16),new Shoot(1,-1,85,23,.23f,19),new Shoot(2,1,155,-16,.64f,-12)},
+        {new Shoot(0,-1,57,-52,0,-16),new Shoot(1,-1,85,23,.23f,19),new Shoot(2,1,155,-16,.64f,-12),new Shoot(3,0,143,-80,.43f,-9)},
         {new Shoot(0,-1,62,-38,0,-15),new Shoot(1,-1,107,22,.26f,18)},
-        {new Shoot(0,-1,83,-21,0,14)}
+        {new Shoot(0,-1,66,37,0,14),new Shoot(1,-1,103,-29,.26f,-15)}
     };
     private static final float TRAVEL=.44f;
     private float startX,startY,baseX,baseY;
@@ -68,7 +68,7 @@ final class BranchCanvas {
         if(w==width && h==height && !roots.isEmpty())return;
         w=width;h=height;roots.clear();
         float r=Math.clamp(h*.080f,14,23);int[] xx={26,50,75,25,74}, yy={31,78,62,62,31};
-        String[] names={"Nucleus","General","Dungeons","Chat","Kuudra"};
+        String[] names={"Nucleus","General","Dungeons","Chat","Crimson"};
         for(int i=0;i<5;i++)if(KcaEdition.includesNode(i))roots.add(new Node(i,0,names[i],host.mapIcon(i),w*xx[i]/100f,h*yy[i]/100f,r,null));
         if(KcaEdition.GENERAL)roots.add(new Node(5,0,"Timer",DiamondControl.texture("rift_trophy_lazy_living"),w*.34f,h*.82f,r*.71f,()->host.mapOpen(1,"Timer and stopwatch")));
         if(KcaEdition.NUCLEUS)roots.add(new Node(6,0,"Music",DiamondControl.texture("harp"),w*.66f,h*.82f,r*.71f,()->host.mapOpen(0,"Sounds")));

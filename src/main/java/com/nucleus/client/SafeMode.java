@@ -55,7 +55,7 @@ public final class SafeMode {
 				lastBlockedAt = now;
 			}
 			KcaChat.chat(Minecraft.getInstance(), Component.literal(
-				"§d[KCA] §cBlocked by SAFE MODE: §f" + shown));
+				KcaChat.PREFIX + "§cBlocked by SAFE MODE: §f" + shown));
 		} catch (Exception ignored) {
 		}
 	}

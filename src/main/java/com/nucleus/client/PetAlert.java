@@ -210,7 +210,7 @@ public final class PetAlert {
 			if (!warnedWidget) {
 				warnedWidget = true;
 				KcaChat.chat(client, net.minecraft.network.chat.Component.literal(
-					"§d[KCA] §ePet alert is on but no Pet tab widget found — run §f/tab §eand enable the Pet widget."));
+					KcaChat.PREFIX + "§ePet alert is on but no Pet tab widget found — run §f/tab §eand enable the Pet widget."));
 			}
 			return;
 		}
@@ -220,7 +220,7 @@ public final class PetAlert {
 				lastAlertChatAt = now;
 				String pet = currentPet();
 				KcaChat.chat(client, net.minecraft.network.chat.Component.literal(
-					"§d[KCA] §cWrong pet equipped (§f" + (pet == null ? "none" : pet)
+					KcaChat.PREFIX + "§cWrong pet equipped (§f" + (pet == null ? "none" : pet)
 						+ "§c)! Equip your §aMole §cpet for powder."));
 			}
 		}

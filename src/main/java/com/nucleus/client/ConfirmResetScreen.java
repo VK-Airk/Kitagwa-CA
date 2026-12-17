@@ -62,8 +62,8 @@ public class ConfirmResetScreen extends Screen {
 			Minecraft client = Minecraft.getInstance();
 			client.gui.setScreen(parent);
 			KcaChat.chat(client, Component.literal(mode == Mode.ACHIEVEMENTS
-				? "§b[KCA] §7All achievements reset."
-				: "§b[KCA] §7All settings reset to defaults."));
+				? KcaChat.PREFIX + "§7All achievements reset."
+				: KcaChat.PREFIX + "§7All settings reset to defaults."));
 		}).pos(cx - 155, y).size(150, 20).build());
 		addRenderableWidget(NucleusUi.NButton.create(Component.literal("No, keep mine"), btn -> {
 			Minecraft.getInstance().gui.setScreen(parent);

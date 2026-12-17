@@ -28,12 +28,12 @@ public class NucleusClient implements ClientModInitializer {
 
     @Override
 	public void onInitializeClient() {
-        if(KcaEdition.NUCLEUS || KcaEdition.DUNGEONS || KcaEdition.CHAT || KcaEdition.GENERAL){
+        if(KcaEdition.NUCLEUS || KcaEdition.DUNGEONS || KcaEdition.CHAT || KcaEdition.GENERAL || KcaEdition.KUUDRA){
             ClientReceiveMessageEvents.GAME.register((message,overlay)->{
                 if(!overlay)dispatchGameMessage(message.getString());
             });
             ClientTickEvents.END_CLIENT_TICK.register(this::onTick);
-            ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->SkyBlockDetector.reset());
+            ClientPlayConnectionEvents.DISCONNECT.register((handler,client)->{SkyBlockDetector.reset();TerrorStacks.reset();});
         }
         if(KcaEdition.GENERAL)Achievements.migrateOldAchievements();
         if(!KcaEdition.NUCLEUS)return;
@@ -54,7 +54,7 @@ public class NucleusClient implements ClientModInitializer {
 				NucleusMod.CONFIG.safeMode = false;
 				NucleusMod.CONFIG.save();
 				KcaChat.chat(client, net.minecraft.network.chat.Component.literal(
-					"§d[KCA] §7Safe mode §cOFF §7(left lobby)."));
+					KcaChat.PREFIX + "§7Safe mode §cOFF §7(left lobby)."));
 			}
 		});
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -221,10 +221,10 @@ public class NucleusClient implements ClientModInitializer {
             return;
         }
         if(!wasOnSkyBlock){wasOnSkyBlock=true;DropPrices.refreshIfStale();}
+		LobbyDay.tick(client);
 		HollowsDetector.tick(client);
         HollowsMap.sendNext(client);
         NucleusPartyAlerts.tick(client);
-		LobbyDay.tick(client);
 		BadLobbyAlert.tick(client);
 		NucleusKeybinds.tick(client);
 		NucleusLobbyWatcher.tick(client);

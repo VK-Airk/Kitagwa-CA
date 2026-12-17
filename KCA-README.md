@@ -1,5 +1,17 @@
 # Kitagawa Codex Addons
 
+## KCA 1.21.6
+
+**Dungeons → Dungeon misc** has two independent Ragnarock options. Strength in chat reports the estimated bonus locally after a completed cast. The gold Cast label shows an attempt. KCA waits for the CASTING indicator or a matching completion sound before starting 200 server ticks of strength. A local clock takes over if tick packets stop. Choose **Minecraft timer**, **Hollow sword**, **Strength bar** or **Simple bar** under **Countdown style**. The two-tone blade drains from the tip down to the guard. **Sword color** defaults to `#8BCADD` and also shades the guard, grip and empty blade. Each segment of the Strength bar represents two seconds. Simple bar is a single strip without an icon. The two bars share **Fill color** and keep their frame visible as the buff runs out. Use **Edit HUD** to move or resize the countdown. Both options start off. Open **Rag message → Edit text**. Click **Strength** or **Time** to insert a live value. Select words and click a color, **Bold** or **Plain**, or choose a color before typing. The preview uses a sample bonus of 988. Click **Save** to apply your draft. **Default** restores the original wording and colors. Turn on **Strength in chat** to receive the message. Local notices use the prefix **KCA »**. Try `/kca ragtest` to preview the HUD for ten seconds and check the last cast status. For a 30-second local check, hold the axe, run `/kca ragdebug`, then right-click once. The check reports axe recognition, server confirmation or cancellation, and whether the HUD drawing code ran. Pick a swatch for the circle, gauge fill or timer numbers. You can also enter an exact hex color.
+
+**Crimson → Crimson swipes** or `/kca crimson` opens the range guide. The red circle estimates melee reach at ten Dominus stacks. It cannot predict the random swipe direction. The base radius is fixed at three blocks. Turn off Include armor reach for a three-block circle. Only at 10 stacks waits for the full Dominus indicator in your action bar. Two Hot or better pieces add one block, two Basic pieces add half a block, and mixed sets with only one upgraded piece use the lower estimate. The guide starts off. `/kca kuudra` still opens the original artwork.
+
+**Nucleus → Speedruns** groups timer controls, goals and alerts, split editing, personal bests and run history. Split changes apply to the next run.
+
+**Crystal checklist → Follow speedrun order** is on by default. Use the arrows in **Speedruns → Splits** to change the route. The checklist shows the five crystals in that order, even if you skip timing a pickup. Turn sync off to return to your saved manual order.
+
+**Speedruns → Personal best** compares your all-time record with **This lobby**. Select either time to see its splits. KCA checks the server ID and world clock when you rejoin. If it cannot identify the lobby, the record lasts for that visit. **Timer → Lobby PB** controls the extra HUD line. Use `/kca speedrun pb` to check both times privately.
+
 ## SkyBlock packs and chest prices
 
 Open **/kca → General → Gameplay**. **SkyBlock pack priority** starts on. On the next resource reload it puts the accepted Hypixel SkyBlock pack below your local packs, keeping their order. This does not download, delete or force-enable any pack.
@@ -30,13 +42,15 @@ Open **General → Appearance** for the menu font, diamond switches, highlight c
 
 ### Hollows landmarks, stash, and testers
 
+- Open **Nucleus → HUD & alerts → Map layers → Edit layers** and pick a **Player** marker. **Cross** marks your position by default. **Arrow**, **Chevron** and **Triangle** turn with you on the north-up map. The preview faces northeast.
+
 - Use `/kca map set mines_of_divan 633 82 412` to set a landmark for this lobby. Press Tab after `/kca map set ` to see all supported names. A manual pin takes priority over chat and Skyblocker discoveries.
 - Use `/kca map share` to send all known Hollows landmarks to party chat with their original X, Y, and Z. Party members can read the message with any client. KCA clients also pick up the named coordinates.
 - `/kca stash` shows the latest item and material counts reported by SkyBlock. Enable or disable its HUD under Nucleus → HUD & alerts. With your inventory open, click **[Edit stash]** below its count. Drag the text to move it, scroll over it to resize, and use the two controls to choose which counts and areas to display. Click **[Done]** to finish. A question mark means the current count is unknown.
 - Under Nucleus → HUD & alerts, enable Low tools alert and Mole check on tool reminder to see your pet status when restocking. Enable SkyBlock’s Pet tab widget to identify your active pet before a summon or swap.
 - To award a pink **BETA** badge, edit `src/main/resources/assets/kca/beta-testers.txt` before building. Enter one Minecraft Java username or hyphenated UUID per line. Save the file, run `.\build.ps1` in the project folder, and distribute the updated JAR to viewers. General → Appearance → Beta badges controls visibility on each viewer’s client.
 
-KCA is a client-side Fabric mod for Minecraft 26.3. Open its skill tree with `/kca` or the configure button in Mod Menu. Select Nucleus, General, Dungeons, Chat (fourth branch) or Kuudra. Type a setting in the search bar, or search from chat with `/kca secrets color`. Select a result to open its page. General has home-screen shortcuts for Achievements, Timer and Move all HUD. Select the CN Gambling leaf on the Nucleus branch to open its animation settings directly.
+KCA is a client-side Fabric mod for Minecraft 26.3. Open its skill tree with `/kca` or the configure button in Mod Menu. Select Nucleus, General, Dungeons, Chat (fourth branch) or Crimson. Type a setting in the search bar, or search from chat with `/kca secrets color`. Select a result to open its page. General has home-screen shortcuts for Achievements, Timer and Move all HUD. Select the CN Gambling leaf on the Nucleus branch to open its animation settings directly.
 
 ## KCA 1.17.14
 
@@ -108,14 +122,14 @@ Browse uses category navigation and a responsive grid of settings cards. Branche
 ## Party reports and Nucleus settings in 1.11.0
 
 - `!ping` measures one round trip to the connected Minecraft server. `!pb` or `!cnpb` shares the Nucleus PB. IQ's Kuudra record is available through `!kpb` or `!kuudrapb`. `!lowest` shares the last completed dungeon's lowest non-Mage counts.
-- Open **Dungeons → Secrets and rooms → Secrets message → Fewest** to customize the summary and enable either kick prompt. Among known non-Mages, KCA compares 65% of each player's share of secrets and 35% of their share of rooms. An incomplete result or tied lowest score breaks the streak. A separate prompt tracks four consecutive blood-door times over 25 seconds with the same sole Mage. Mort's map line starts the clock. The door announcement gives the team's time. Clicking the local prompt sends a party kick. With General's test commands enabled, `/kca test lowest` shows a local sample.
+- Open **Dungeons → Secrets and rooms → Secrets message → Fewest** to customize the summary. Use **Kick prompt** to edit the wording and enable either prompt. Among known non-Mages, KCA compares 65% of each player's share of secrets and 35% of their share of rooms. An incomplete result or tied lowest score breaks the streak. A separate prompt tracks four consecutive blood-door times over 25 seconds with the same sole Mage. Mort's map line starts the clock. The door announcement gives the team's time. Clicking the local prompt sends a party kick. With General's test commands enabled, `/kca test lowest` shows a local sample.
 - `/kca nucleus pb`, `times`, `runs`, `count`, `lobbyStats`, `safe`, `syncRuns`, `skip` and `stop` are local commands. Explicit requests still show feedback with Quiet chat on.
 - Under **Nucleus → Speedruns**, select checkpoints for the next run. With Place off the final enabled checkpoint finishes it. With all checkpoints off, placing five crystals finishes it. Use the Skip split button, `/kca nucleus skip`, or bind **Skip Nucleus split** in Controls when an objective sticks. The timer keeps elapsed time and removes the skipped checkpoint from that run. Run counter and Crystal checklist can be toggled separately.
 - **CN Gambling → Drops** controls frequency and the game per drop. **Animate every bundle** chooses one featured reward per completed bundle, including a generic bundle reveal when there is no featured item. Choose **Random vault** for Crystal or Trial, or **Random game** for all games. Auto ending follows the actual selection. **Style** has separate Wheel and Vaults tabs. Timing continues to control speed.
 
 ## Install
 
-1. Close Minecraft and put `KCA-1.20.3-mc26.3.jar` in your active 26.3 Fabric mods folder.
+1. Close Minecraft and put `KCA-1.21.6-mc26.3.jar` in your active 26.3 Fabric mods folder.
 2. Replace your previous KCA JAR. Move any standalone Purple Pad Timer or Mado Nucleus Utilities JAR out of the active folder. KCA uses the existing Nucleus, dungeon and timer settings. Other Noamm features still require Noamm. If you keep Noamm and see two dungeon reports, switch off one chat printer.
 3. Use Java 25+, Fabric Loader 0.19.5+, and Fabric API 0.167.0+ for 26.3. Mod Menu is optional.
 
@@ -169,15 +183,15 @@ Open Nucleus from the Divan's Alloy branch or with `/kca nucleus`. The Nucleus s
 
 **Start distance** under **Speedruns** adds 0–64 blocks beyond the original Nucleus start area. Enter the start area first, then leave by more than this distance to trigger the timer. Zero retains the original timing.
 
-## Kuudra
+## Crimson
 
-Select the Kuudra branch or use `/kca kuudra` to open the supplied Kitagawa illustration. Click the illustration to see its creator credit.
+Select the artwork in the Crimson branch or use `/kca kuudra` to open the supplied Kitagawa illustration. Click the illustration to see its creator credit.
 
 ## Dungeons
 
 - **Purple Pad Timer** retains the F7/M7 Storm countdown, Simple Mode, preview, and drag-to-move and resize editor. Use `/purplepad help` for commands.
-- Open **Dungeons → Secrets and rooms**. **Hide Blade split recap** silences Blade Addons’ final splits chat summary. It starts off. **Display** shows the party during a run. **GUI settings → Simple** shows only your secret and room counts on one line. Select **Move / resize**, drag the preview, and use the scroll wheel or the + and âˆ’ buttons to resize. Save or press Enter to apply. Choose **Secrets color** and **Rooms color** independently. Escape cancels. The preview works outside dungeons. **Chat print** cycles through LOCAL, PARTY and OFF. LOCAL prints one [KCA] row per tracked player even when Quiet chat is on. PARTY shares the rows at a limited rate. Leaving the run shows pending rows locally. **Lowest** cycles through OFF, LOCAL and PARTY. It reports the fewest total credited rooms (solo plus shared) and fewest run secrets separately, excludes every Mage and lists ties. Missing classes or values make the result partial. When Noamm supplies its end-of-run rows, KCA uses those counts and shows one copy while Chat print is on. The toggles work independently, and both start enabled.
-- **Secrets message** changes the wording on the counter and in the final chat report. For example, enter `{name} found {secrets} secrets in {rooms} rooms`. The editable default is `{name} | Secrets: {secrets} | Rooms: {rooms} | Deaths: {deaths}`. You can also use `{solo}`, `{shared}` and `{deaths}`. Check the preview, then select **Save**. **Default** followed by **Save** restores the original wording.
+- Open **Dungeons → Secrets and rooms**. **Hide Blade split recap** silences Blade Addons’ final splits chat summary. It starts off. **Display** shows the party during a run. **GUI settings → Simple** shows only your secret and room counts on one line. Select **Move / resize**, drag the preview, and use the scroll wheel or the + and âˆ’ buttons to resize. Save or press Enter to apply. Choose **Secrets color** and **Rooms color** independently. Escape cancels. The preview works outside dungeons. **Chat print** cycles through LOCAL, PARTY and OFF. LOCAL prints one KCA » row per tracked player even when Quiet chat is on. PARTY shares the rows at a limited rate. Leaving the run shows pending rows locally. **Lowest** cycles through OFF, LOCAL and PARTY. It reports the fewest total credited rooms (solo plus shared) and fewest run secrets separately, excludes every Mage and lists ties. Missing classes or values make the result partial. When Noamm supplies its end-of-run rows, KCA uses those counts and shows one copy while Chat print is on. The toggles work independently, and both start enabled.
+- **Secrets message** changes the wording on the counter and in the final chat report. Click the insert buttons to add names, secret counts, room totals and deaths. Select words to color them or apply bold. Colors appear locally. Party chat uses plain text. Check the preview, then select **Save**. **Default** followed by **Save** restores the original wording.
 - **General → Achievements** includes three single-run dungeon milestones for your own totals. Find 10 secrets, clear 5 rooms solo, or share 3 room clears in one completed run.
 - A line like `Archer: 3-5 Rooms | 9 Secrets` means three rooms cleared alone and two more with another player present. Rooms are credited from the first observed map checkmark and player positions. Clears missed by your client can be absent from the report.
 - KCA reads `/secretcount` during the countdown, at the start, at boss entry and on the score screen. If the party disbands or warps before the final response, the recap can use the boss-entry reading. The live display refreshes about every 30 seconds during the clear. Rooms update approximately every quarter second. A question mark means that KCA lacks a matching pair of samples.
@@ -260,7 +274,7 @@ Tool Finder searches for the Jade anchor across multiple client ticks. Each slic
 
 Unzip the source and run `pwsh -File ./build.ps1` with a JDK 25 toolchain on PATH. The script uses the installed OneClient libraries and Mod Menu compile-time API. Use `-OneClientRoot`, `-MinecraftJar`, `-FabricApiJar` or `-ModMenuJar` to override paths. It compiles, runs timer, HUD geometry and dungeon report tests, and packages the JAR in the build directory.
 
-The dungeon tests cover solo and shared room credit, repeated checkmarks, previously cleared maps, and missing or reset secret counters. The menu, global search, master switch, test-command switch, counter scale persistence, and shared HUD editor were also checked in an isolated Minecraft 26.3 client. Live Hypixel parity and FPS gains have not been measured.
+The dungeon tests cover solo and shared room credit, repeated checkmarks, previously cleared maps, and missing or reset secret counters. The 1.21.6 builds also test lobby records, split timing, message templates and Ragnarock cast detection. Live Hypixel parity and FPS gains have not been measured.
 
 General offers Full, Subtle and Off for Menu FX. The General achievements include using global search, changing Menu FX, opening Credits and editing the HUD. In Nucleus, open HUD & alerts for the Alerts and NPC highlights subtabs.
 
