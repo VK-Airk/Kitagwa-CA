@@ -37,3 +37,9 @@ Open `/kca` and select the artwork to see the full image and artist credit. The 
 A standalone Fabric mod for Minecraft 26.2 that highlights Sven's merge target. Install the solver JAR with Fabric API, then type `/svensolver` in chat to open settings.
 
 [Download 0.8.1](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/main/airks-sven-solver/AirksSvenSolver-0.8.1-mc26.2.jar) · [Setup and source](airks-sven-solver/) · [Player and code guide (PDF)](airks-sven-solver/AirksSvenSolver-Guide.pdf)
+
+## SkyBlock Studio
+
+A standalone Fabric 26.2 mod for filming in your own Minecraft world. Press **K** or use **`/studio`** to place SkyBlock items, pose mannequins, edit holograms and take screenshots with nametags visible. Requires Fabric API and Java 25.
+
+[Download SkyBlock Studio 0.7.0 for Minecraft 26.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/main/skyblock-studio/SkyBlockStudio-0.7.0%2B26.2.jar) · [Setup and source](skyblock-studio/)
