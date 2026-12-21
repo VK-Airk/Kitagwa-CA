@@ -12,7 +12,7 @@ The 1.21 series adds lobby personal bests, route-synced crystal checklists, dire
 
 Close Minecraft, replace your previous KCA JAR in your Fabric profile’s mods folder, and restart. Use Fabric API for the same Minecraft version.
 
-The Nucleus reward reveal uses bundled artwork for rare drops and Minecraft’s own loot bundle texture. The original spin is available under **CN Gambling → Animation → Reward display → 3D model**.
+The Nucleus reward reveal uses bundled artwork for rare drops and Minecraft’s own loot bundle texture. The original spin is available as a 3D model in the CN reward animation settings.
 
 ## Kitagawa fan art
 
