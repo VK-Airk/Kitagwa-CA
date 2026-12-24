@@ -125,6 +125,8 @@ public final class ChestValue {
     private Row hovered;
     private HudStyle backdrop;
     private int lastWidth, lastRows;
+    private String lastFace;
+    private boolean lastPlain;
     private int netColor;
     private float scale;
     private boolean showNet;
@@ -294,19 +296,19 @@ public final class ChestValue {
         int n = Math.min(Math.min(rows.size(),cfg.chestRows),(availableHeight-base)/stride);
         if (n < 1) return;
         offset = Math.clamp(offset,0,rows.size()-n);
-        if (lastWidth != w || lastRows != n || lastOffset != offset) {
+        if (lastWidth != w || lastRows != n || lastOffset != offset || plain != lastPlain || !MenuType.face().equals(lastFace)) {
+            lastFace=MenuType.face();
+            lastPlain=plain;
             lastWidth = w;
             lastRows = n;
             lastOffset = offset;
-            var font = Minecraft.getInstance().font;
             for (int i = offset; i < offset+n; i++) {
                 Row row = rows.get(i);
-                int room = w-(plain?21:39)-font.width(row.amount);
-                row.visible = font.width(row.label)<=room ? row.label :
-                    font.plainSubstrByWidth(row.label,room-font.width("…"))+"…";
+                int room = w-(plain?21:39)-MenuType.inventoryWidth(row.amount);
+                row.visible = MenuType.fit(row.label,room,10);
             }
             String more = n < rows.size() ? (offset+1)+"–"+(offset+n)+"/"+rows.size()+" · " : "";
-            footer = font.plainSubstrByWidth(more+note,w-22);
+            footer = MenuType.fit(more+note,w-22,10);
         }
         int pw = Math.round(w*scale), ph = Math.round((base+n*stride)*scale);
         int dock = left >= pw+12 ? left-pw-6 : sw-left-width >= pw+12 ? left+width+6 : 6;
@@ -322,7 +324,6 @@ public final class ChestValue {
 
     private void draw(GuiGraphicsExtractor g, int mx, int my) {
         g.nextStratum();
-        var font = Minecraft.getInstance().font;
         var pose = g.pose();
         pose.pushMatrix();
         pose.translate(panel.x,panel.y);
@@ -336,7 +337,7 @@ public final class ChestValue {
             g.fill(x+7,y+21,x+w-7,y+22,0x885a4056);
         }
         int titleY=y+(plain?2:8);
-        g.text(font,"Chest value",x+7,titleY,KcaTheme.PETAL,plain);
+        MenuType.inventory(g,MenuType.fit("Chest value",w-20-MenuType.inventoryWidth(totalText),10),x+7,titleY,KcaTheme.PETAL,plain);
         right(g,totalText,x+w-7,titleY,0xffffd78c,plain);
         int yy = y+header;
         for (int i=0; i<lastRows; i++, yy+=stride) {
@@ -345,25 +346,24 @@ public final class ChestValue {
             if (hot) g.fill(x+3,yy-1,x+w-3,yy+stride-1,0x33000000|(accent&0xffffff));
             if (!plain) g.item(row.icon,x+6,yy);
             int textY=yy+(plain?1:4);
-            g.text(font,row.visible,x+(plain?7:26),textY,hot?accent:0xfff9edf3,plain);
+            MenuType.inventory(g,row.visible,x+(plain?7:26),textY,hot?accent:0xfff9edf3,plain);
             right(g,row.amount,x+w-7,textY,hot?accent:KcaTheme.PETAL,plain);
         }
         if (showNet) {
-            g.text(font,kind == Kind.REWARD ? "Open cost" : "Extra costs",x+7,yy,KcaTheme.MUTED,plain);
+            MenuType.inventory(g,kind == Kind.REWARD ? "Open cost" : "Extra costs",x+7,yy,KcaTheme.MUTED,plain);
             right(g,costText,x+w-7,yy,KcaTheme.MUTED,plain);
-            g.text(font,"Est. net",x+7,yy+12,netColor,plain);
+            MenuType.inventory(g,"Est. net",x+7,yy+12,netColor,plain);
             right(g,netText,x+w-7,yy+12,netColor,plain);
             yy+=24;
         }
-        g.text(font,footer,x+7,yy+2,KcaTheme.MUTED,plain);
+        MenuType.inventory(g,footer,x+7,yy+2,KcaTheme.MUTED,plain);
         int color = panel.grip(mx,my) || panel.resizing ? accent : KcaTheme.MUTED;
         for (int d=0;d<3;d++) g.fill(x+w-5-2*d,y+h-9+2*d,x+w-3-2*d,y+h-7+2*d,color);
         pose.popMatrix();
     }
 
     private static void right(GuiGraphicsExtractor g,String text,int x,int y,int color,boolean shadow) {
-        var font = Minecraft.getInstance().font;
-        g.text(font,text,x-font.width(text),y,color,shadow);
+        MenuType.inventory(g,text,x-MenuType.inventoryWidth(text),y,color,shadow);
     }
 
     private static double quote(String id) {

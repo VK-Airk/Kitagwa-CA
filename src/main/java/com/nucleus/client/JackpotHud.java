@@ -252,18 +252,18 @@ public final class JackpotHud {
         if (CrystalVaultHud.dyeEnding()) resultAge = Math.min(resultAge, CrystalVaultHud.dyeAge(rt) - CrystalVaultHud.DYE_FLIGHT);
         boolean resultReady = resultAge >= 0;
         int bannerTier = resultReady ? tier : Math.min(tier, JackpotAnimation.itemTitleTier - 1);
-        if (!resultReady && bannerTier >= 0 && !NucleusMod.CONFIG.gambleTitles.isEmpty()) {
+        if (!resultReady && bannerTier >= 0 && !NucleusMod.CONFIG.rewardTitles.isEmpty()) {
             // Players can assign the same title to multiple tiers.
             String finalKey = JackpotAnimation.type() == DropType.JADE_DYE ? "JADE DYE!" : WinRollup.TIER_NAMES[JackpotAnimation.itemTitleTier];
-            String finalText = NucleusMod.CONFIG.gambleTitle(finalKey);
+            String finalText = NucleusMod.CONFIG.rewardTitle(finalKey);
             while (bannerTier >= 0) {
-                String milestone = NucleusMod.CONFIG.gambleTitle(WinRollup.TIER_NAMES[bannerTier]);
+                String milestone = NucleusMod.CONFIG.rewardTitle(WinRollup.TIER_NAMES[bannerTier]);
                 if (!milestone.equalsIgnoreCase(finalText) && !milestone.equalsIgnoreCase(JackpotAnimation.dropName())) break;
                 bannerTier--;
             }
         }
 		if (NucleusMod.CONFIG.revealBanner && !(landed && JackpotAnimation.type()==DropType.JADE_DYE) && bannerTier >= 0 && a > 3) {
-			String name = NucleusMod.CONFIG.gambleTitle(WinRollup.TIER_NAMES[bannerTier]);
+			String name = NucleusMod.CONFIG.rewardTitle(WinRollup.TIER_NAMES[bannerTier]);
 			double bannerAge = resultReady ? resultAge : rt - WinRollup.breakTime(bannerTier);
 			float slam = (float) easeOutBackD(Math.min(1.0, bannerAge / 380.0));
 			float bs = (2.6f + 0.28f * bannerTier) * u * (0.35f + 0.65f * slam) + 0.12f * u * pulse(now, 240.0);
@@ -283,7 +283,7 @@ public final class JackpotHud {
 		// Under 1m coins it's a loss whatever the item: a grey MAX LOSE drops
 		// in on the lock (BIG WIN starts at 1m, so the two never overlap).
 		if (NucleusMod.CONFIG.revealBanner && tier < 0 && resultReady && a > 3 && JackpotAnimation.type()!=DropType.JADE_DYE) {
-			String lose = NucleusMod.CONFIG.gambleTitle("MAX LOSE");
+			String lose = NucleusMod.CONFIG.rewardTitle("MAX LOSE");
 			float drop = (float) easeOutBackD(Math.min(1.0, resultAge / 420.0));
 			float bs = 2.6f * u * (0.4f + 0.6f * drop);
 			bs = fitScale(font, lose, bs, w * 0.92f);
@@ -374,7 +374,7 @@ public final class JackpotHud {
 		// The banner.
 		}
         if(!NucleusMod.CONFIG.revealBanner)return;
-        String text = NucleusMod.CONFIG.gambleTitle("JADE DYE!");
+        String text = NucleusMod.CONFIG.rewardTitle("JADE DYE!");
 		float slam = (float) easeOutBackD(Math.min(1.0, sinceLand / 450.0));
 		float beat = pulse(now, 300.0);
 		float bs = fitScale(font, text, (3.2f + 0.25f * beat) * u * (0.4f + 0.6f * slam), w * 0.9f);
@@ -407,7 +407,7 @@ public final class JackpotHud {
 	}
 
 	/**
-	 * Slot-machine roll-up for the pre-wheel gambles: header, a huge
+	 * Slot-machine roll-up for the pre-wheel rolls: header, a huge
 	 * flickering number that locks with a pop, then the tier name in its
 	 * color. Same backdrop language as the intro card.
 	 */

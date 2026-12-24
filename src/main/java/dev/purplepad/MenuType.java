@@ -183,6 +183,13 @@ public final class MenuType {
             }
         }
     }
+    /** Inventory text is drawn directly over the world. Match the menu face and retain contrast. */
+    public static void inventory(GuiGraphicsExtractor g,String text,int x,int y,int color,boolean shadow){
+        if(shadow)draw(g,text,x+1,y,10,0xaa100914);
+        draw(g,text,x,y-1,10,color);
+    }
+    public static int inventoryWidth(String text){return (int)Math.ceil(width(text,10));}
+
     public static String fit(String value,float available,float size){
         if(width(value,size)<=available)return value;
         int end=value.length();

@@ -1,6 +1,7 @@
 package com.nucleus.client;
 
 import com.nucleus.NucleusMod;
+import dev.purplepad.CenteredIcon;
 import com.nucleus.NucleusConfig;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -8,52 +9,48 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 
-final class HollowsMap {
-    private static final Identifier PLAYER_MARKERS = Identifier.fromNamespaceAndPath("kca", "textures/nav/player_markers.png");
-    static final int SIZE = 124;
-    static final int LEGEND_ROW = 12;
+public final class HollowsMap {
+    private static final Identifier POINTER = Identifier.withDefaultNamespace("textures/map/decorations/player.png");
+    private static final Identifier GOLD_ARROW = Identifier.fromNamespaceAndPath("kca", "textures/map/gold_tipped_arrow.png");
+    private static final Identifier NUCLEUS = Identifier.fromNamespaceAndPath("kca", "textures/map/power_crystal.png");
+    public static final int SIZE = 124;
+    public static final int LEGEND_ROW = 12;
     private static final int MIN = 202, MAX = 823;
     private static final Pattern COORDS = Pattern.compile(
         "(?<![\\w.-])(?:x\\s*[:=]\\s*)?(\\d{3})\\s*[,; ]\\s*(?:y\\s*[:=]\\s*)?(\\d{1,3})\\s*[,; ]\\s*(?:z\\s*[:=]\\s*)?(\\d{3})(?![\\w.])",
         Pattern.CASE_INSENSITIVE);
     private static final Pattern SHARED_SEPARATOR=Pattern.compile(" \\| ");
-    enum Place {
-        JUNGLE_TEMPLE("T","Temple","jungle temple"), MINES_OF_DIVAN("D","Divan","mines of divan"),
-        GOBLIN_QUEENS_DEN("Q","Queen","goblin queen"), LOST_PRECURSOR_CITY("C","City","precursor city"),
-        KHAZAD_DUM("B","Bal","khazad"), FAIRY_GROTTO("F","Grotto","fairy grotto"),
-        DRAGONS_LAIR("L","Dragon","dragon's lair"), KING_YOLKAR("K","King","king yolkar"),
-        CORLEONE("H","Corleone","corleone"), ODAWA("O","Odawa","odawa"),
-        KEY_GUARDIAN("G","Guardian","key guardian"), XALX("X","Xalx","xalx");
-        final String symbol, label, match;
-        private ItemStack icon;
-        ItemStack icon() {
-            if(icon==null)icon=(switch(this){
-                case JUNGLE_TEMPLE -> Items.VINE;
-                case MINES_OF_DIVAN -> Items.DIAMOND_PICKAXE;
-                case GOBLIN_QUEENS_DEN -> Items.GOLDEN_HELMET;
-                case LOST_PRECURSOR_CITY -> Items.COMPARATOR;
-                case KHAZAD_DUM -> Items.MAGMA_CREAM;
-                case FAIRY_GROTTO -> Items.DYE.pick(net.minecraft.world.item.DyeColor.PINK);
-                case DRAGONS_LAIR -> Items.DRAGON_EGG;
-                case KING_YOLKAR -> Items.EGG;
-                case CORLEONE -> Items.IRON_SWORD;
-                case ODAWA -> Items.EMERALD;
-                case KEY_GUARDIAN -> Items.TRIAL_KEY;
-                case XALX -> Items.SPYGLASS;
-            }).getDefaultInstance();
-            return icon;
+    public enum Place {
+        JUNGLE_TEMPLE("T","Temple","jungle temple","map/jungle_key","map/amethyst_crystal"),
+        MINES_OF_DIVAN("D","Divan","mines of divan","nav/tool","nav/crystal"),
+        GOBLIN_QUEENS_DEN("Q","Queen","goblin queen","map/goblin_egg_yellow","map/amber_crystal"),
+        LOST_PRECURSOR_CITY("C","City","precursor city","nav/precursor_gear","map/sapphire_crystal"),
+        KHAZAD_DUM("B","Bal","khazad","map/magma_core","map/topaz_crystal"),
+        FAIRY_GROTTO("F","Grotto","fairy grotto","map/placeable_fairy_soul_rift","map/jasper_crystal"),
+        DRAGONS_LAIR("L","Dragon","dragon's lair","map/dragon_claw","map/primal_dragon_egg"),
+        KING_YOLKAR("K","King","king yolkar","map/goblin_king_scent_potion"),
+        CORLEONE("H","Corleone","corleone","map/corleonite"),
+        ODAWA("O","Odawa","odawa","map/jungle_heart","map/jungle_amulet"),
+        KEY_GUARDIAN("G","Guardian","key guardian","map/skeleton_key","map/jungle_key"),
+        XALX("X","Xalx","xalx","nav/pin");
+
+        public final String symbol, label, match;
+        final Identifier expedition, gemRoute;
+        Place(String symbol,String label,String match,String shared) {
+            this(symbol,label,match,shared,shared);
         }
-        Place(String symbol,String label,String match){this.symbol=symbol;this.label=label;this.match=match;}
+        Place(String symbol,String label,String match,String item,String gem) {
+            this.symbol=symbol;this.label=label;this.match=match;
+            expedition=Identifier.fromNamespaceAndPath("kca","textures/"+item+".png");
+            gemRoute=item.equals(gem)?expedition:Identifier.fromNamespaceAndPath("kca","textures/"+gem+".png");
+        }
     }
-    record Pin(Place place, int x, int y, int z, int mapX, int mapY) {
+    public record Pin(Place place, int x, int y, int z, int mapX, int mapY) {
         Pin(Place place,int x,int y,int z){this(place,x,y,z,pixel(x),pixel(z));}
     }
     private static final List<Pin> combined = new ArrayList<>();
@@ -180,7 +177,7 @@ final class HollowsMap {
     private static int legendHeight(long visible) {
         return NucleusMod.CONFIG.mapLegend ? SIZE+((Long.bitCount(visible)+1)/2)*LEGEND_ROW : SIZE;
     }
-    private static long mask(List<Pin> points){
+    public static long mask(List<Pin> points){
         long bits=0;
         for(Pin pin:points)bits|=1L<<pin.place.ordinal();
         return bits;
@@ -201,7 +198,7 @@ final class HollowsMap {
         draw(g, x, y, scale, preview, preview ? PREVIEW : pins, preview ? PREVIEW_MASK : knownPlaces);
     }
 
-    static void drawEditor(GuiGraphicsExtractor g, int x, int y, float scale, List<Pin> sample, long sampleMask) {
+    public static void drawEditor(GuiGraphicsExtractor g, int x, int y, float scale, List<Pin> sample, long sampleMask) {
         draw(g, x, y, scale, true, sample, sampleMask);
     }
 
@@ -228,8 +225,8 @@ final class HollowsMap {
                 g.centeredText(mc.font,"Remnants",mid+mid/2,SIZE-15,0xFFD0CDE6);
             }
             if(cfg.mapNucleus){
-                g.fill(mid-2,mid-2,mid+3,mid+3,0xFFFFACCF);
-                g.centeredText(mc.font,"Nucleus",mid,mid+4,0xFFFFD7E8);
+                CenteredIcon.draw(g,NUCLEUS,mid,mid,6);
+                g.centeredText(mc.font,"Nucleus",mid,mid+7,0xFFFFD7E8);
             }
             float factor = cfg.mapMarkerPercent / 100f;
             int inset = (int)Math.ceil(6 * factor);
@@ -258,7 +255,7 @@ final class HollowsMap {
             if(!cfg.mapLegend)return;
             for(Place place:PLACES)if((present&(1L<<place.ordinal()))!=0){
                 int left=3+mid*(index%2),top=SIZE+(index/2)*LEGEND_ROW;
-                drawMarker(g,place,left+5,top+5,cfg);
+                drawMarker(g,place,left+5,top+6,cfg);
                 g.text(mc.font,place.label,left+13,top+2,0xFFEAE4E7,true);
                 index++;
             }
@@ -272,12 +269,14 @@ final class HollowsMap {
         }
         var pose = g.pose();
         pose.pushMatrix();
-        pose.translate(Math.clamp(px, 5, SIZE-6) + .5f, Math.clamp(pz, 5, SIZE-6) + .5f);
-        // North is up on the map. Minecraft yaw starts at south and increases clockwise.
-        pose.rotate((float)Math.toRadians(yaw + 180f));
-        float u = (marker.ordinal()-1)*72f;
-        g.blit(RenderPipelines.GUI_TEXTURED, PLAYER_MARKERS, -6, -6, u, 0f, 12, 12, 72, 72, 216, 72, -1);
-        pose.popMatrix();
+        try {
+            // Minecraft yaw starts at south. The gold arrow sprite points northeast.
+            boolean gold = marker == NucleusConfig.PlayerMarker.GemRoute;
+            int inset = gold ? 10 : 7;
+            pose.translate((float)Math.clamp(px,inset,SIZE-inset), (float)Math.clamp(pz,inset,SIZE-inset));
+            pose.rotate((float)Math.toRadians(yaw + (gold ? 135f : 180f)));
+            CenteredIcon.draw(g,gold?GOLD_ARROW:POINTER,0,0,gold?10:8);
+        } finally { pose.popMatrix(); }
     }
 
     private static void drawWaypoints(GuiGraphicsExtractor g) {
@@ -298,32 +297,38 @@ final class HollowsMap {
         }
     }
     private static void drawMarker(GuiGraphicsExtractor g,Place place,int x,int y,NucleusConfig cfg){
+        drawIcon(g,place,x,y,cfg.mapIcons.getOrDefault(place.name(),NucleusConfig.MapIcon.Letter));
+    }
+    public static void drawIcon(GuiGraphicsExtractor g,Place place,int x,int y,NucleusConfig.MapIcon icon){
+        var cfg=NucleusMod.CONFIG;
         boolean highlight=(cfg.highlightedMapPins & (1L<<place.ordinal()))!=0;
-        var tint = cfg.mapPinColors.getOrDefault(place.name(), NucleusConfig.PinColor.Auto);
-        int color = tint == NucleusConfig.PinColor.Auto ? (highlight ? 0xFFFFA4D1 : 0xFFFFDA81) : 0xFF000000 | tint.rgb;
+        int color=0xff000000|cfg.mapColor(place.name(),highlight);
+        if (icon == NucleusConfig.MapIcon.Expedition || icon == NucleusConfig.MapIcon.GemRoute) {
+            if (highlight || cfg.mapPinRgb.containsKey(place.name()) || cfg.mapPinColors.getOrDefault(place.name(),NucleusConfig.PinColor.Auto)!=NucleusConfig.PinColor.Auto) {
+                g.fill(x-6,y-6,x+6,y+6,color);
+                g.fill(x-5,y-5,x+5,y+5,0xFF322431);
+            }
+            CenteredIcon.draw(g,icon == NucleusConfig.MapIcon.Expedition ? place.expedition : place.gemRoute,x,y,6);
+            return;
+        }
+        // Odd-sized pixel shapes share the same center as the even-sized textures.
+        g.pose().pushMatrix();
+        g.pose().translate(-.5f,-.5f);
         if(highlight)g.fill(x-5,y-5,x+6,y+6,color);
         g.fill(x-4,y-4,x+5,y+5,0xFF322431);
-        switch(cfg.mapIcons.getOrDefault(place.name(),NucleusConfig.MapIcon.Letter)){
+        switch(icon){
             case Letter -> {
                 var font = Minecraft.getInstance().font;
                 // The glyph advance includes a trailing pixel of spacing. Capitals occupy seven rows.
                 int inkWidth = Math.max(1, font.width(place.symbol) - 1);
+                if((inkWidth&1)==0)g.pose().translate(.5f,0);
                 g.text(font, place.symbol, x - inkWidth / 2, y - 3, color, false);
-            }
-            case Item -> {
-                if (tint != NucleusConfig.PinColor.Auto) g.fill(x-4,y-4,x+5,y+5,color);
-                var pose=g.pose();
-                pose.pushMatrix();
-                try {
-                    pose.translate(x-3.5f,y-3.5f);
-                    pose.scale(0.5f,0.5f);
-                    g.item(place.icon(),0,0);
-                } finally { pose.popMatrix(); }
             }
             case Square -> g.fill(x-2,y-2,x+3,y+3,color);
             case Cross -> {g.fill(x-3,y-1,x+4,y+2,color); g.fill(x-1,y-3,x+2,y+4,color);}
             case Diamond -> {for(int dy=-3;dy<=3;dy++){int r=3-Math.abs(dy);g.fill(x-r,y+dy,x+r+1,y+dy+1,color);}}
         }
+        g.pose().popMatrix();
     }
     private HollowsMap(){}
 }

@@ -93,6 +93,88 @@ public final class IntegrationRulesTest {
         }
     }
 
+    private static boolean responds(String input,String self){
+        var request=PartyChat.parse("Party > [MVP+] Rish_21: "+input,"Party >","!");
+        return request!=null && request.accepts(PartyCatalog.aliases.get(request.alias()),self);
+    }
+
+    private static void partyGuides(){
+        for(var item:PartyCatalog.aliases.entrySet()){
+            var request=PartyChat.parse("Party > [MVP+] Rish_21: !"+item.getKey()+" HeLp","Party >","!");
+            check(request.guide() && request.accepts(item.getValue(),"Airk"),"help for "+item.getKey());
+        }
+        check(responds("!pb","Airk") && responds("!pb","Rish_21"),"both clients can share their PB");
+        for(String alias:List.of("!pb","!cnpb")){
+            check(!responds(alias+" Rish_21","Airk") && responds(alias+" RISH_21","Rish_21"),"only addressed client responds");
+            check(!responds(alias+" squid Airk","Airk"),"unrelated creature command");
+        }
+        for(String bad:List.of("!kick","!pt","!invite","!tpb","!tpb f8","!ptme someone","!kpt other","!reinv Alex",
+                "!help pb","!warp now","!since","!promote bad!","!kick Alex help"))
+            check(!responds(bad,"Airk"),"no action or guide for "+bad);
+        for(String ok:List.of("!help 2","!kick Al","!ptme","!tpb M7","!promote","!reinv","!boop Alex","!dt need a break"))
+            check(responds(ok,"Airk"),"valid command "+ok);
+        System.out.println("PASS: two-client PB routing, explicit party guides and silent malformed requests");
+    }
+
+    private static void routesAndDyes() {
+        var learner = new com.nucleus.client.RouteLearner();
+        var ids = java.util.List.of("amethyst","jade","amber","sapphire","topaz");
+        check(learner.observe("jade crystal",10)==null,"unpaired pickup");
+        for (int i=0; i<ids.size(); i++) {
+            String header="   ✦ crystal found ("+(i+1)+"/5)";
+            learner.observe(header,10000*i);
+            check(learner.observe("party > rick: jade crystal",10000*i+1)==null,"party spoof");
+            check(learner.observe("you placed the jade crystal!",10000*i+2)==null,"placement");
+            check(learner.observe("   "+ids.get(i)+" crystal  ",10000*i+3).equals(ids.get(i)),"pickup");
+            learner.observe(header,10000*i+4);
+            check(learner.observe(ids.get(i)+" crystal",10000*i+5)==null,"echo");
+            if(i<4)check(learner.result()==null,"incomplete");
+        }
+        var route=learner.result();
+        check(route.equals(java.util.List.of("amethyst","tool","jade","yolkar","amber","sapphire","topaz")),"trade fallback");
+        var records=new com.nucleus.LobbyRecords();
+        records.route(route,1010,10000);
+        records.identify("m1",1010,10000);
+        records.leave();
+        records.identify("m2",1110,15000);
+        check(records.route()==null,"other server order");
+        records.leave();
+        records.identify("m1",1210,20000);
+        check(records.route().equals(route),"restored order");
+        records.leave();
+        records.identify("m1",3,25000);
+        check(records.route()==null,"reset lobby order");
+        learner.restart();
+        learner.observe("crystal found (1/5)",0);
+        check(learner.observe("amber crystal",2100)==null,"expired header");
+        learner.observe("crystal found (2/5)",3100);
+        check(learner.observe("jade crystal",3101)==null,"partial run");
+        check("yolkar".equals(learner.observe("[npc] yolkar: well done!",4000)),"egg split");
+        check("tool".equals(learner.observe("you have returned the scavenged hammer",4010)),"tool split");
+        check(learner.observe("you have returned the scavenged axe",4020)==null,"repeat tools");
+        String[] results = {
+            "Midnight|Cyclamen|Celadon",
+            "Copper|Emerald|Frostbitten",
+            "Aquamarine|Celeste|Matcha",
+            "Wild Strawberry|Pelt|Archfiend",
+            "Nadeshiko|Celeste|Bone",
+            "Pearlescent|Dung|Carmine",
+            "Celadon|Flame|Secret",
+            "Archfiend|Jade|Periwinkle",
+            "Dark Purple|Bone|Celadon",
+            "Fossil|Jade|Frostbitten",
+            "Mango|Dark Purple|Mythological",
+            "Jade|Fossil|Frostbitten"
+        };
+        for(int i=0;i<results.length;i++) {
+            var d=Vincent.predict(533+i);
+            check((d.first()+"|"+d.second()+"|"+d.triple()).equals(results[i]),"dyes year "+(533+i));
+        }
+        long boundary=java.time.Instant.parse("2026-11-29T17:55:00Z").toEpochMilli();
+        check(Vincent.year(boundary-1)==528 && Vincent.year(boundary)==529,"year boundary");
+        System.out.println("PASS: pickup pairing, trade placement, lobby isolation, Vincent years 533-544 and year rollover");
+    }
+
     private static void lobbyRecords() {
         var records = new com.nucleus.LobbyRecords();
         var ids = java.util.List.of("jade","place");
@@ -119,7 +201,9 @@ public final class IntegrationRulesTest {
         System.out.println("PASS: lobby records, splits, rejoin, reset and late identification");
     }
     public static void main(String[] args) throws java.io.IOException {
+        com.nucleus.client.BriefcaseBoardTest.run();
         lobbyRecords();
+        routesAndDyes();
         check(CombatRules.bonus("§7Strength: §c+1,234.5 §8(+20)") == 1851,"Ragnarock formatted bonus");
         check(CombatRules.bonus("Damage: +300")==0,"Ragnarock ignores unrelated stats");
         check(CombatRules.completion("entity.wolf.death",1.4920635f) && CombatRules.completion("entity.wolf_grumpy.death",1.5f),"completed cast");
@@ -185,6 +269,11 @@ public final class IntegrationRulesTest {
         check(index.stream().anyMatch(h->h.label().equals("Wrong pet") && h.tab()==1),"alerts search");
         check(index.stream().anyMatch(h->h.label().equals("Reward titles") && h.tab()==3 && h.effect()==3),"reward title search");
         check(index.stream().anyMatch(h->h.label().equals("SkyBlock pack priority") && h.keywords().contains("resource pack")),"pack search");
+        check(index.stream().anyMatch(h->h.page().equals("Waypoints") && h.tab()==1 && h.label().equals("Import waypoints")),"custom waypoint search");
+        check(index.stream().anyMatch(h->h.page().equals("Waypoints") && h.tab()==2 && h.label().equals("Outline width")),"waypoint display search");
+        check(index.stream().anyMatch(h->h.page().equals("Map layers") && h.tab()==1 && h.label().equals("Pin color")),"landmark hex search");
+        check(index.stream().anyMatch(h->h.page().equals("Secrets and rooms") && h.tab()==2 && h.label().equals("Rooms color")),"report palette search");
+        check(index.stream().anyMatch(h->h.page().equals("Gameplay") && h.tab()==0 && h.label().equals("Minecraft controls")),"bindings search");
         System.out.println("PASS: overlay dragging, scaling, inventory boundaries and settings index");
         String sb = "server/00000023/242681e6-5e10-3cc8-8a64-451bdbf97e0b";
         var packs = List.of("vanilla","fabric","file/A","file/B","server/other",sb);
@@ -208,6 +297,7 @@ public final class IntegrationRulesTest {
             command("§9Party > §b[MVP++] Name_1: !"+e.getKey().toUpperCase(Locale.ROOT),e.getKey());
             check(PartyCatalog.aliases.get(e.getValue().key())==e.getValue(), "alias grouping");
         }
+        if(KcaEdition.NUCLEUS && KcaEdition.DUNGEONS)partyGuides();
         command(".pc Name_1: !!all inv", "allinv");
         command("Party > Name_1: ?f 7","f7");
         command("Party > Name_1: !m 6","m6");

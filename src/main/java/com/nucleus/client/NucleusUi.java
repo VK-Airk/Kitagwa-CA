@@ -122,7 +122,7 @@ public final class NucleusUi {
 	}
 
 	/**
-	 * The theme dressing the gambling animation (Customization toggle): the
+	 * The theme dressing the reward animation (Customization toggle): the
 	 * drifting light bands, coloured side glows and the theme's particles
 	 * over the see-through backdrop, faded by {@code strength} 0..1.
 	 */
@@ -1338,6 +1338,13 @@ public final class NucleusUi {
 	public static class NEditBox extends EditBox {
 		public int accent = GOLD;
 
+        private String lastValue,lastFace,fitted;
+        private int lastWidth,idleColor=0xfff5e9f1;
+        @Override public void setTextColor(int color){
+            super.setTextColor(color);
+            idleColor=color|0xff000000;
+        }
+
 		public NEditBox(Font font, int x, int y, int width, int height, Component message) {
 			super(font, x, y, width, height, message);
 			setBordered(false);
@@ -1350,12 +1357,19 @@ public final class NucleusUi {
 			}
 			int x1 = getX(), y1 = getY(), x2 = x1 + getWidth(), y2 = y1 + getHeight();
 			boolean focus = isFocused();
-			gfx.fillGradient(x1, y1, x2, y2, 0xE0101018, 0xE0181826);
-			int border = focus ? 0xFF000000 | accent : (isHovered() ? 0x90FFFFFF : 0x50FFFFFF);
-			gfx.fill(x1, y1, x2, y1 + 1, border);
-			gfx.fill(x1, y2 - 1, x2, y2, border);
-			gfx.fill(x1, y1, x1 + 1, y2, border);
-			gfx.fill(x2 - 1, y1, x2, y2, border);
+            int border=focus?0xff000000|accent:isHovered()?0xffc9b5c4:0xff795e72;
+            dev.purplepad.KcaTheme.rounded(gfx,x1+1,y1+2,getWidth(),getHeight(),3,0x80100812);
+            dev.purplepad.KcaTheme.rounded(gfx,x1,y1,getWidth(),getHeight(),2,border);
+            dev.purplepad.KcaTheme.rounded(gfx,x1+1,y1+1,getWidth()-2,getHeight()-2,1,0xff201925);
+            // Keep Minecraft's cursor and selection rendering while the field is active.
+            if(!focus && !getValue().isEmpty() && getValue().indexOf('§')<0){
+                if(lastValue!=getValue() || lastWidth!=getWidth() || !dev.purplepad.MenuType.face().equals(lastFace)){
+                    lastValue=getValue();lastWidth=getWidth();lastFace=dev.purplepad.MenuType.face();
+                    fitted=dev.purplepad.MenuType.fit(lastValue,lastWidth-10,9.5f);
+                }
+                dev.purplepad.MenuType.draw(gfx,fitted,x1+5,y1+(getHeight()-10)/2f,9.5f,idleColor);
+                return;
+            }
 			var pose = gfx.pose();
 			gfx.enableScissor(x1 + 2, y1, x2 - 2, y2);
 			pose.pushMatrix();

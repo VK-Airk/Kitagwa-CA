@@ -23,7 +23,7 @@ public final class KcaNucleusSettings extends Screen {
 	public enum Tab {
 		FEATURES("Features"),
 		WAYPOINTS("Waypoints"),
-		MISC("CN Gambling"),
+		MISC("CN Rewards"),
 		SOUNDS("Sounds"),
 		SPEEDRUNS("Speedruns"),
 		ACHIEVEMENTS("Achievements");
@@ -266,13 +266,13 @@ public final class KcaNucleusSettings extends Screen {
 		new Section(Tab.WAYPOINTS, 1, "Custom waypoints", "Your own per-lobby waypoints.",
 			net.minecraft.world.item.Items.MAP),
 		new Section(Tab.WAYPOINTS, 2, "Waypoints", "Jungle Temple and custom waypoint settings.", net.minecraft.world.item.Items.COMPASS),
-		new Section(Tab.MISC, 0, "CN Gambling", "Wheel, vaults and briefcase slots, reward endings and previews.",
+		new Section(Tab.MISC, 0, "CN Rewards", "Wheel, vaults and briefcase slots, reward endings and previews.",
 			net.minecraft.world.item.Items.GOLD_INGOT),
         new Section(Tab.MISC, 1, "Drop chances", "Crystal Nucleus animation odds and per-drop game overrides.", net.minecraft.world.item.Items.BUNDLE),
         new Section(Tab.MISC, 2, "Timing", "Opening, quick-spin key and animation speeds.", net.minecraft.world.item.Items.CLOCK),
         new Section(Tab.MISC, 3, "Effects", "Wheel, vault, confetti and reward title settings.", net.minecraft.world.item.Items.TRIAL_KEY),
         new Section(Tab.MISC, 4, "Reward audio", "Animation volume and custom win or loss sounds.", net.minecraft.world.item.Items.JUKEBOX),
-		new Section(Tab.SOUNDS, 0, "Sounds", "Mixer, triggers and gambling sound packs.",
+		new Section(Tab.SOUNDS, 0, "Sounds", "Mixer, triggers and reward sound packs.",
 			net.minecraft.world.item.Items.JUKEBOX),
 		new Section(Tab.SPEEDRUNS, 0, "Speedruns", "Nucleus run timer, safe mode, splits and run history.",
 			net.minecraft.world.item.Items.CLOCK),
@@ -565,8 +565,8 @@ public final class KcaNucleusSettings extends Screen {
         if(currentTab==Tab.FEATURES && hasSubtabs())return sections(Tab.FEATURES).get(2);
         return currentSectionInfo();
     }
-    public int gamblingTab(){return currentSection;}
-    public boolean hasSearchTarget(){return pendingSetting!=null;}
+    public int rewardTab(){return currentSection;}
+    public String searchLabel(){return pendingSetting;}
     private void selectSection(Tab tab,int section){
         if(tab==Tab.MISC || tab==Tab.SPEEDRUNS){minecraft.gui.setScreen(new KcaNucleusSettings(sections(tab).getFirst(),this));return;}
         if(currentTab==tab && currentSection==section)return;
@@ -587,7 +587,7 @@ public final class KcaNucleusSettings extends Screen {
     }
     public String browseTitle(){return breadcrumb();}
     private String breadcrumb(){
-        if(currentTab==Tab.MISC)return "Nucleus / CN Gambling";
+        if(currentTab==Tab.MISC)return "Nucleus / CN Rewards";
         if(currentTab==Tab.WAYPOINTS)return "Nucleus / Waypoints / "+currentSectionInfo().displayTitle();
         if(currentTab==Tab.SPEEDRUNS)return "Nucleus / Speedruns / Timer";
         if(currentTab==Tab.FEATURES && currentSection==2)return "Nucleus / HUD & alerts / Alerts";
@@ -1012,7 +1012,7 @@ public final class KcaNucleusSettings extends Screen {
         y=option(cx,y,"Crystal Hollows map",NucleusMod.CONFIG.hollowsMap,v->NucleusMod.CONFIG.hollowsMap=v,
             "Show regions, your position and known landmarks. Learns from visits, named coordinates in chat and available Skyblocker pins. Move or resize it in the HUD editor.");
         var mapSettings=NucleusUi.NButton.create(Component.literal("Map layers and landmarks"), b ->
-            minecraft.gui.setScreen(new HollowsMapSettings(this))).pos(cx-150,y).size(300,20).build();
+            dev.purplepad.KcaMenu.openMapSettings(this)).pos(cx-150,y).size(300,20).build();
         addRenderableWidget(mapSettings);
         y+=22;
         y=option(cx,y,"Stash HUD",NucleusMod.CONFIG.showStash,v->NucleusMod.CONFIG.showStash=v,
@@ -1178,7 +1178,7 @@ public final class KcaNucleusSettings extends Screen {
 		addRenderableWidget(seasonBox);
 		y += rowH + 6;
 
-		NucleusUi.NToggle wheelFxBox = NucleusUi.NToggle.builder(Component.literal("Themed gambling visuals"), this.font)
+		NucleusUi.NToggle wheelFxBox = NucleusUi.NToggle.builder(Component.literal("Themed reward visuals"), this.font)
 			.pos(cx - 150, y).selected(NucleusMod.CONFIG.themedWheelFx)
 			.onValueChange((box, val) -> {
 				NucleusMod.CONFIG.themedWheelFx = val;

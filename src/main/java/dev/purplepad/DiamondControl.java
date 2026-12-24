@@ -73,7 +73,8 @@ public final class DiamondControl extends Button {
             boolean art=icon.getPath().startsWith("portraits/");
             int size=Math.max(3,Math.round(radius*(art?(caption==INSIDE && !label.isEmpty()?.59f:.85f):caption==INSIDE?.38f:.46f)));
             int iy=y-(caption==INSIDE && !label.isEmpty()?radius/5:0);
-            g.blit(icon,x-size,iy-size,x+size,iy+size,0,1,0,vEnd);
+            if(vEnd==1)CenteredIcon.draw(g,icon,x,iy,size);
+            else g.blit(icon,x-size,iy-size,x+size,iy+size,0,1,0,vEnd);
         }
         float size=rail?6.6f:caption==INSIDE?Math.min(Math.clamp(radius*.24f,6f,10f),radius*1.15f*8f/Math.max(1,MenuType.width(label,8))):8f;
         int color=(rail?selected:hot || selected)?accent:0xfff1e4ed;

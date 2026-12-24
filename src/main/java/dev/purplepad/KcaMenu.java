@@ -19,13 +19,12 @@ public class KcaMenu extends Screen {
     enum Page { ROOT, DUNGEONS, GLOBAL }
     private static final int[] COLORS={0xFFB7AACD,0xFFDCB7B0,0xFF86D8EC,0xFFFFC877,0xFF94E1BD,0xFFF499B8,0xFFF2EBDB};
     private static final String[] NAMES={"Lavender","Dusty peach","Aqua","Amber","Mint","Rose","Ivory"};
-    private static final String TEXT_CODES="bd6ae5cf";
-    private static final String[] TEXT_NAMES={"Aqua","Pink","Gold","Green","Yellow","Purple","Red","White"};
+    static final String TEXT_CODES="bd6ae5cf";
+    static final String[] TEXT_NAMES={"Aqua","Pink","Gold","Green","Yellow","Purple","Red","White"};
     private final Page page;
     private final Screen parent;
     private boolean secrets, records, appearance, rarity;
     private int recordFloor=7;
-    private RarityEditor rarityEditor;
     private EditBox search;
     String query="";
     private boolean focusSearch;
@@ -205,11 +204,14 @@ public class KcaMenu extends Screen {
         if(!KcaEdition.KUUDRA)return 0;
         var mc=Minecraft.getInstance();mc.schedule(()->mc.gui.setScreen(kuudraScreen(new KcaMenu(Page.ROOT))));return 1;
     }
+    public static void openMapSettings(Screen parent){
+        Minecraft.getInstance().gui.setScreen(new SettingsPage(parent,0,"Map layers"));
+    }
     static int openWaypointSettings(){
         var mc=Minecraft.getInstance();
         mc.schedule(()->mc.gui.setScreen(new KcaNucleusSettings(
             KcaNucleusSettings.sections(KcaNucleusSettings.Tab.WAYPOINTS).getFirst(),
-            new KcaMenu(Page.ROOT)).focusSetting("Waypoint mode")));
+            new KcaMenu(Page.ROOT)).focusSetting("Automatic placement")));
         return 1;
     }
     static int open(Page page,String query){
@@ -248,24 +250,13 @@ public class KcaMenu extends Screen {
             }
             if(KcaEdition.DUNGEONS)targets.add(new Target("Dungeons / Purple Pad Timer","storm py simple move resize shadow timer color",()->dungeon(false)));
             if(KcaEdition.DUNGEONS)targets.add(new Target("Dungeons / Secrets and rooms","counter report hud chat print scale move colors teammates",()->dungeon(true)));
+            if(KcaEdition.GENERAL)targets.add(new Target("General / Dyes","Vincent dye forecast rotation next year boosts 2x 3x",()->show(new SettingsPage(this,1,"Dyes"))));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Timer and stopwatch","timer stopwatch countdown clocks HUD Ubik cube cooldown pause resume",()->show(new SettingsPage(this,1,"Timer and stopwatch"))));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Gameplay","settings master enable quiet chat test commands colors themes accent gameplay hud menu effects animation backgrounds chest value overlay storage profit classic skyblock resource pack priority",()->show(new KcaMenu(Page.GLOBAL,this))));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Damage numbers","damage splash compact precision significant figures critical color symbols",()->show(new DamageSettingsScreen(this))));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Item rarity backgrounds","skyblocker item rarity backgrounds opacity shape palette inventory hotbar custom item color",()->generalTabFrom(this,3)));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Achievements","achievements progress dungeon rooms secrets storm nucleus records milestones",()->show(nucleus(KcaNucleusSettings.achievements(),new KcaMenu(Page.GLOBAL,this)))));
             if(KcaEdition.HAS_HUD)targets.add(new Target("GUI settings","simple kca purple pad fancy gui appearance hud style nucleus counter timer",()->show(new GuiSettingsScreen(this,KcaEdition.DUNGEONS?GuiSettingsScreen.Element.TIMER:GuiSettingsScreen.Element.NUCLEUS))));
-            if(KcaEdition.NUCLEUS)for(var section:KcaNucleusSettings.allSections()){
-                for(String label:SettingLabels.NUCLEUS.getOrDefault(section.title(),List.of()))
-                    targets.add(new Target(label,"Nucleus "+section.title(),()->show(new KcaNucleusSettings(section,this).focusSetting(label))));
-            }
-            if(KcaEdition.GENERAL)for(String label:List.of("KCA master switch","Quiet chat","Test commands","Game HUD"))
-                targets.add(new Target(label,"General settings",()->general(false)));
-            if(KcaEdition.GENERAL)for(String label:List.of("Menu background","Menu font","Menu effects","Dungeons accent","Nucleus accent","Beta badges"))
-                targets.add(new Target(label,"General appearance "+(label.equals("Menu font")?"Helvetica Arial typography typeface":label.equals("Menu background")?"backdrop theme flat":label.equals("Menu effects")?"Menu FX particles":""),()->general(true)));
-            if(KcaEdition.DUNGEONS)for(String label:List.of("Secrets color","Rooms color","Run report","Move / resize counter","Lowest non-Mage rooms and secrets","Hide Blade split recap"))
-                targets.add(new Target(label,"Dungeons secrets and rooms "+(label.equals("Run report")?"chat print":""),()->dungeon(true)));
-            if(KcaEdition.DUNGEONS)for(String label:List.of("Timer color","Text shadow","Move / resize timer"))
-                targets.add(new Target(label,"Dungeons Purple Pad Timer",()->dungeon(false)));
             if(KcaEdition.DUNGEONS)targets.add(new Target("Secrets message","dungeons chat report format template counter",()->show(new SecretMessageScreen(this))));
             if(KcaEdition.DUNGEONS)targets.add(new Target("Dungeon records","floor PBs personal bests records fastest splits",()->{var next=new KcaMenu(Page.DUNGEONS,this);next.records=true;show(next);}));
             if(KcaEdition.GENERAL)targets.add(new Target("General / Appearance","menu theme background font colors",()->general(true)));
@@ -306,7 +297,7 @@ public class KcaMenu extends Screen {
             x=left+8;w=full-16;y=72;
             addRenderableWidget(KcaTheme.tab("Records",left+12+tabW*2,49,tabW,records,accent(),()->{records=true;rebuildWidgets();}));
             if(records){
-                button("Scan account PBs",x,y,w,accent(),()->{
+                button("Show dungeon PBs",x,y,w,accent(),()->{
                     minecraft.gui.setScreen(null);
                     com.nucleus.client.DungeonRecords.scan(minecraft.gui.hud.getChat()::addClientSystemMessage);
                 });
@@ -345,14 +336,11 @@ public class KcaMenu extends Screen {
             var cfg=NucleusMod.CONFIG;
             generalTabs(this::addRenderableWidget,cx,full,rarity?3:appearance?1:0,i->{
                 if(i==2) show(nucleus(KcaNucleusSettings.achievements(),this));
-                else {appearance=i==1;rarity=i==3;rebuildWidgets();}
+                else if(i==3)generalTabFrom(this,3);
+                else {appearance=i==1;rarity=false;rebuildWidgets();}
             });
             x=left+8;y=72;w=full-16;
-            if(rarity){
-                if(rarityEditor==null)rarityEditor=new RarityEditor(this);
-                rarityEditor.controls(x,y,w);
-            }
-            else if(appearance){
+            if(appearance){
                 int half=(w-4)/2;
                 button(state("Menu background",cfg.menuBackground),x,y,half,KcaTheme.ROSE,()->{
                     cfg.menuBackground=!cfg.menuBackground;save();
@@ -391,14 +379,6 @@ public class KcaMenu extends Screen {
         if(KcaEdition.HAS_HUD)button("GUI settings",cx-102,footerY(),100,KcaTheme.PETAL,()->show(new GuiSettingsScreen(this,secrets?GuiSettingsScreen.Element.COUNTER:(KcaEdition.DUNGEONS?GuiSettingsScreen.Element.TIMER:GuiSettingsScreen.Element.NUCLEUS))));
         button("Back",cx+2,footerY(),100,KcaTheme.MUTED,this::onClose);
     }
-    <T extends net.minecraft.client.gui.components.AbstractWidget> T editorWidget(T widget){
-        return addRenderableWidget(widget);
-    }
-    void refreshEditor(){rebuildWidgets();}
-    @Override public void removed(){
-        if(rarityEditor!=null)rarityEditor.flush();
-        super.removed();
-    }
     private int footerY(){
         if(page==Page.GLOBAL && rarity)return Math.min(height-21,232);
         return Math.min(height-22,72+(page==Page.DUNGEONS&&secrets?6:page==Page.GLOBAL ? (appearance || NucleusMod.CONFIG.sidebarHome ? 5 : 6) : 4)*22+12);
@@ -411,8 +391,8 @@ public class KcaMenu extends Screen {
             case "HUD & alerts" -> "crystal hollows map poi regions landmarks minimap wrong pet mole low tools bad lobby notification terror stacks lobby day bal pet spawn detector";
             case "NPC highlights" -> "yolkar npc box outlines mob markers";
             case "Customization" -> "seasonal particles animation wheel theme sound pack";
-            case "CN Gambling" -> "reward animations misc gamble gambling jackpot vault spin rare drop wheel odds preview loot zoom finale settings";
-            case "Timing" -> "gambling quick roll quick spin hotkey speed opening game reveal";
+            case "CN Rewards" -> "reward animations misc slots jackpot vault spin rare drop wheel odds preview loot zoom finale settings";
+            case "Timing" -> "reward quick roll quick spin hotkey speed opening game reveal";
             case "Sounds" -> "yolkar crystal apparatus tool key bal place chest";
             case "Achievements" -> "progress unlock challenges";
             case "Waypoints" -> "jungle temple custom";
@@ -424,13 +404,13 @@ public class KcaMenu extends Screen {
         var pages=new ArrayList<Target>();
         switch(branch){
             case 0 -> {
-                var gambling=KcaNucleusSettings.sections(KcaNucleusSettings.Tab.MISC).getFirst();
+                var rewards=KcaNucleusSettings.sections(KcaNucleusSettings.Tab.MISC).getFirst();
                 for(var section:KcaNucleusSettings.allSections()){
                     if(section.tab()==KcaNucleusSettings.Tab.MISC || section.tab()==KcaNucleusSettings.Tab.WAYPOINTS && section.index()!=2)continue;
                     pages.add(new Target(section.displayTitle(),section.desc(),()->show(nucleus(section,this)),section.icon()));
                 }
-                pages.add(new Target(gambling.displayTitle(),gambling.desc(),()->show(nucleus(gambling,this)),gambling.icon()));
-                var order=List.of("Tool finder","Waypoints","NPC highlights","Speedruns","Crystal checklist","HUD & alerts","CN Gambling","Sounds","Themes and effects");
+                pages.add(new Target(rewards.displayTitle(),rewards.desc(),()->show(nucleus(rewards,this)),rewards.icon()));
+                var order=List.of("Tool finder","Waypoints","NPC highlights","Speedruns","Crystal checklist","HUD & alerts","CN Rewards","Sounds","Themes and effects");
                 pages.sort(Comparator.comparingInt(target->{int pos=order.indexOf(target.name);return pos<0?order.size():pos;}));
             }
             case 1 -> {
@@ -440,6 +420,7 @@ public class KcaMenu extends Screen {
                 pages.add(new Target("Damage numbers","Precision, symbols and splash effects",()->show(new DamageSettingsScreen(this))));
                 pages.add(new Target("Item rarity backgrounds","Slot colors, opacity and item overrides",()->generalTabFrom(this,3)));
                 pages.add(new Target("Achievements","Your progress and unlocked rewards",()->show(nucleus(KcaNucleusSettings.achievements(),this))));
+                pages.add(new Target("Dyes","Vincent’s 2× and 3× dye predictions",()->show(new SettingsPage(this,1,"Dyes"))));
                 if(KcaEdition.HAS_HUD)pages.add(new Target("HUD layout editor","Position and resize overlays",()->MoveHudScreen.open(this)));
             }
             case 2 -> {
@@ -486,7 +467,7 @@ public class KcaMenu extends Screen {
     private final Identifier[] portraits=new Identifier[5];
     private static final String[][] SECTION_ICONS={
         {"dwarven_metal_detector","wishing_compass","item/name_tag","item/clock_00","crystal","item/bell","high_class_archfiend_dice","melody_hair","style"},
-        {"play","item/brush","rift_trophy_lazy_living","bell","rarity","trophy","item/glow_item_frame"},
+        {"play","item/brush","rift_trophy_lazy_living","bell","rarity","trophy","blue_paintbrush","item/glow_item_frame"},
         {"pad","treasure_talisman","record","ragnarock"},{"commands","alias"},{"flames","kuudramark"}
     };
     private Identifier branchIcon(int i){
@@ -568,13 +549,17 @@ public class KcaMenu extends Screen {
         for(int i=0;i<5;i++)if(KcaEdition.includesNode(i)){
             for(var page:pages(i))branches.put(page.name,i);
         }
+        if(KcaEdition.NUCLEUS)branches.put("Map layers",0);
         var indexed=new HashSet<String>();
         for(var hit:SettingsSearch.INDEX){
             Integer branch=branches.get(hit.page());
             if(branch==null)continue;
             var t=new Target(hit.label(),hit.keywords(),()->{
                 searchHit=hit;
-                try{mapOpen(branch,hit.page());}finally{searchHit=null;}
+                try{
+                    if(hit.page().equals("Map layers"))openMapSettings(this);
+                    else mapOpen(branch,hit.page());
+                }finally{searchHit=null;}
             });
             index(t,hit.page());
             indexed.add(SettingsSearch.normalize(t.name));
@@ -654,10 +639,10 @@ public class KcaMenu extends Screen {
             }
         });
     }
-    private void award(String id){
+    void award(String id){
         if(minecraft.player!=null && NucleusMod.CONFIG.kcaEnabled) com.nucleus.client.Achievements.unlockFun(id);
     }
-    private void openCredits(){award("kca_ui_credits");show(new CreditsScreen(this,artwork()));}
+    void openCredits(){award("kca_ui_credits");show(new CreditsScreen(this,artwork()));}
     private void cycleMenuEffects(){
         var cfg=NucleusMod.CONFIG;
         if(!cfg.menuEffects){cfg.menuEffects=true;cfg.subtleMenuEffects=false;}
@@ -705,7 +690,7 @@ public class KcaMenu extends Screen {
             if(detail()){
                 var detail=(BrowseDetail)this;
                 String name=detail.titleText();int cut=name.indexOf(" / ");
-                String crumb=category()+(name.startsWith("NPC highlights")?"   /   Waypoints":"")+"   /   "+(cut<0?name:name.substring(0,cut));
+                String crumb=(selectedBranch==3?"Chat":category())+(name.startsWith("NPC highlights")?"   /   Waypoints":"")+"   /   "+(cut<0?name:name.substring(0,cut));
                 MenuType.draw(g,MenuType.fit(crumb,search.getX()-windowX-91,7.5f),windowX+66,windowY+5,7.5f,KcaTheme.MUTED);
             }
             g.fill(windowX,bodyY()-1,right,bodyY(),0xff544052);
@@ -749,7 +734,6 @@ public class KcaMenu extends Screen {
                 dev.purplepad.KcaTheme.uiCenter(g,font,RunStats.locationLabel(),cx,footerY()+21,KcaTheme.DUNGEON_BLUE);
             }else{
                 if(!embedded())TimerSettingsScreen.card(g,left,46,full,h+2,KcaTheme.EDGE,0xFF100D12);
-                if(rarity && rarityEditor!=null)rarityEditor.preview(g,left+8,full-16,footerY());
             }
         }
         super.extractRenderState(g,mx,my,tick);

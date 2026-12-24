@@ -74,7 +74,10 @@ public class NucleusConfig {
     public int ubikX=-1, ubikY=34;
     public float ubikScale=1f;
     public enum RagStyle {
-        TIMER("Minecraft timer",0,10), SWORD("Hollow sword",28,28), BAR("Strength bar",74,21), SIMPLE("Simple bar",52,7);
+        TIMER("Minecraft timer",0,10),
+        @com.google.gson.annotations.SerializedName(value="BAR",alternate={"SWORD"})
+        BAR("Strength bar",74,21),
+        SIMPLE("Simple bar",52,7);
         private final String label;
         public final int width,height;
         RagStyle(String label,int w,int h){this.label=label;width=w;height=h;}
@@ -86,7 +89,6 @@ public class NucleusConfig {
     public String ragMessage = "";
     public float ragX=.5f, ragY=.64f, ragScale=1.5f;
     public boolean swipeAtTen;
-    public int ragBladeColor=0x8bcadd;
     public int swipeColor=0xff6356, ragTimerColor=0x55ff55, ragSwordColor=0xff5555;
     public int ubikLeft(int width,int labelWidth){
         int right=Math.max(0,width-Math.round(labelWidth*ubikScale)-5);
@@ -141,7 +143,11 @@ public class NucleusConfig {
     public boolean hollowsMap;
     public boolean mapRegions=true, mapLegend=true, mapWaypoints=true, mapNucleus=true;
     public long hiddenMapPins, highlightedMapPins;
-    public enum MapIcon { Letter, Item, Diamond, Cross, Square }
+    public enum MapIcon {
+        Letter, @com.google.gson.annotations.SerializedName(value="Expedition", alternate={"Item"}) Expedition,
+        GemRoute, Diamond, Cross, Square;
+        @Override public String toString() { return this == GemRoute ? "Gem Route" : name(); }
+    }
     public java.util.Map<String,MapIcon> mapIcons=new java.util.HashMap<>();
     public enum PinColor {
         Auto(0), Rose(0xFF97BB), Coral(0xFF806E), Orange(0xFFAF66), Gold(0xFFDA81),
@@ -151,8 +157,19 @@ public class NucleusConfig {
         PinColor(int rgb) { this.rgb = rgb; }
     }
     public java.util.Map<String,PinColor> mapPinColors = new java.util.HashMap<>();
-    public enum PlayerMarker { Cross, Arrow, Chevron, Triangle }
-    public PlayerMarker mapPlayerMarker = PlayerMarker.Cross;
+    public java.util.Map<String,Integer> mapPinRgb = new java.util.HashMap<>();
+    public int mapColor(String place,boolean highlighted){
+        Integer custom=mapPinRgb.get(place);
+        if(custom!=null)return custom;
+        var preset=mapPinColors.getOrDefault(place,PinColor.Auto);
+        return preset==PinColor.Auto?(highlighted?0xFFA4D1:0xFFDA81):preset.rgb;
+    }
+    public enum PlayerMarker {
+        @com.google.gson.annotations.SerializedName(value="Expedition", alternate={"Arrow","Chevron","Triangle"}) Expedition,
+        GemRoute, Cross;
+        @Override public String toString() { return this == GemRoute ? "Gem Route" : name(); }
+    }
+    public PlayerMarker mapPlayerMarker = PlayerMarker.Expedition;
     public int mapMarkerPercent = 100;
     public int hollowsMapX=8, hollowsMapY=8;
     public float hollowsMapScale=1;
@@ -229,13 +246,16 @@ public class NucleusConfig {
             default -> rule;
         };
     }
-    public Game gambleGame;
-    public Ending gambleEnding = Ending.Auto;
+    @com.google.gson.annotations.SerializedName(value="rewardGame", alternate={"gambleGame"})
+    public Game rewardGame;
+    @com.google.gson.annotations.SerializedName(value="rewardEnding", alternate={"gambleEnding"})
+    public Ending rewardEnding = Ending.Auto;
     public int confettiPercent=100;
-    public java.util.Map<String,String> gambleTitles=new java.util.HashMap<>();
-    public Game selectedGame(){return gambleGame==null?(vaultAnimation?Game.Vault:Game.CrystalVault):gambleGame;}
-    public Ending selectedEnding(){return gambleEnding==null?Ending.Auto:gambleEnding;}
-    public String gambleTitle(String original){return gambleTitles.getOrDefault(original,defaultTitle(original));}
+    @com.google.gson.annotations.SerializedName(value="rewardTitles", alternate={"gambleTitles"})
+    public java.util.Map<String,String> rewardTitles=new java.util.HashMap<>();
+    public Game selectedGame(){return rewardGame==null?(vaultAnimation?Game.Vault:Game.CrystalVault):rewardGame;}
+    public Ending selectedEnding(){return rewardEnding==null?Ending.Auto:rewardEnding;}
+    public String rewardTitle(String original){return rewardTitles.getOrDefault(original,defaultTitle(original));}
     public static String defaultTitle(String original){return "LEGENDARY WIN".equals(original)?"RARE DROP!":original;}
     public boolean subtleMenuEffects = false;
     public dev.purplepad.HudStyle nucleusHudStyle = dev.purplepad.HudStyle.KCA;
@@ -386,9 +406,10 @@ public class NucleusConfig {
 	public boolean safeMode = false;
 	/** Config menu theme id (see NucleusTheme); locked themes fall back to "space". */
 	public String menuTheme = "space";
-	/** Gambling wheel sound pack id (see NucleusSoundPack). */
-	public String gambleSoundPack = "classic";
-	/** Theme colours, light bands and particles behind the gambling animation. */
+	/** Reward wheel sound pack id (see NucleusSoundPack). */
+	@com.google.gson.annotations.SerializedName(value="rewardSoundPack", alternate={"gambleSoundPack"})
+	public String rewardSoundPack = "classic";
+	/** Theme colours, light bands and particles behind the reward animation. */
 	public boolean themedWheelFx = true;
 	/** Seasonal touches in the menu (snow at Christmas, bats at Halloween...). */
 	public boolean seasonalEffects = true;
@@ -453,22 +474,24 @@ public class NucleusConfig {
         rewardPitch=Math.clamp(rewardPitch,-180,180);rewardYaw=Math.clamp(rewardYaw,-180,180);rewardRoll=Math.clamp(rewardRoll,-180,180);
         if (downtimeHeadline == null || downtimeHeadline.isBlank()) downtimeHeadline = DEFAULT_DOWNTIME_HEADLINE;
         if (downtimeSubtitle == null || downtimeSubtitle.isBlank()) downtimeSubtitle = DEFAULT_DOWNTIME_SUBTITLE;
-        if (mapPlayerMarker == null) mapPlayerMarker = PlayerMarker.Cross;
+        if (mapPlayerMarker == null) mapPlayerMarker = PlayerMarker.Expedition;
         mapMarkerPercent = Math.clamp(mapMarkerPercent, 50, 200);
         if (mapPinColors == null) mapPinColors = new java.util.HashMap<>();
         mapPinColors.values().removeIf(java.util.Objects::isNull);
+        if(mapPinRgb==null)mapPinRgb=new java.util.HashMap<>();
+        mapPinRgb.values().removeIf(v->v==null || v<0 || v>0xffffff);
         if(mapIcons==null)mapIcons=new java.util.HashMap<>();
         mapIcons.values().removeIf(java.util.Objects::isNull);
         if(excludedGames==null)excludedGames=new java.util.HashSet<>();
         excludedGames.remove(null);
-        if(gambleGame==Game.Random || gambleGame==Game.RandomVault){
+        if(rewardGame==Game.Random || rewardGame==Game.RandomVault){
             shuffleGames=true;
-            if(gambleGame==Game.RandomVault)for(Game candidate:PLAYABLE)
+            if(rewardGame==Game.RandomVault)for(Game candidate:PLAYABLE)
                 if(candidate!=Game.CrystalVault && candidate!=Game.Vault)excludedGames.add(candidate);
-            gambleGame=Game.Wheel;
+            rewardGame=Game.Wheel;
         }
         if(excludedGames.containsAll(java.util.List.of(PLAYABLE)))excludedGames.remove(Game.Wheel);
-        if (Boolean.TRUE.equals(ragSword)) ragStyle=RagStyle.SWORD;
+        if (Boolean.TRUE.equals(ragSword)) ragStyle=RagStyle.BAR;
         ragSword=null;
         if (ragStyle==null) ragStyle=RagStyle.TIMER;
         if (ragMessage == null) ragMessage = "";
@@ -480,7 +503,6 @@ public class NucleusConfig {
         swipeColor&=0xffffff;
         ragTimerColor&=0xffffff;
         ragSwordColor&=0xffffff;
-        ragBladeColor&=0xffffff;
         ubikScale=Float.isFinite(ubikScale)?Math.clamp(ubikScale,.5f,3f):1f;
         clockScale=Float.isFinite(clockScale)?Math.clamp(clockScale,.5f,3f):1f;
         crystalGateMs=range(crystalGateMs,500,3500,1400);
@@ -506,9 +528,9 @@ public class NucleusConfig {
         confettiPercent=Math.clamp(confettiPercent,0,100);
         if(wheelPalette==null)wheelPalette=WheelPalette.Aurora;
         if(wheelRoll==null)wheelRoll=WheelRoll.Classic;
-        if(gambleTitles==null)gambleTitles=new java.util.HashMap<>();
-        gambleTitles.replaceAll((k,v)->v==null?"":v.strip());
-        gambleTitles.values().removeIf(v->v.isEmpty() || v.length()>28 || v.chars().anyMatch(Character::isISOControl));
+        if(rewardTitles==null)rewardTitles=new java.util.HashMap<>();
+        rewardTitles.replaceAll((k,v)->v==null?"":v.strip());
+        rewardTitles.values().removeIf(v->v.isEmpty() || v.length()>28 || v.chars().anyMatch(Character::isISOControl));
 		if (chestValue == null) chestValue = ChestStyle.Off;
         if (chestOrder == null) chestOrder = ChestOrder.Value;
         chestScale = range(chestScale, 60, 200, 100);
@@ -529,10 +551,7 @@ public class NucleusConfig {
         if(paletteVersion<2){
             if(ragSwordColor==0xff5050)ragSwordColor=d.ragSwordColor;
         }
-        if(paletteVersion<3){
-            if(ragSwordColor!=d.ragSwordColor && ragBladeColor==d.ragBladeColor)ragBladeColor=ragSwordColor;
-            paletteVersion=3;
-        }
+        if(paletteVersion<3)paletteVersion=3;
 		if (!(waypointOutlineWidth > 0.1f && waypointOutlineWidth <= 10.0f)) {
 			waypointOutlineWidth = d.waypointOutlineWidth;
 		}

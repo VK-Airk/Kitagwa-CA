@@ -1,5 +1,7 @@
 package com.nucleus.client;
 
+import dev.purplepad.MenuType;
+
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -20,6 +22,7 @@ public final class SpeedrunHud implements HudElement {
     private record TimerText(String line1,String line2,String best,String lobby,String counter,
                              int color1,int color2,int width,int lines) {}
     private static TimerText timerText;
+    private static String measuredFace;
     private static long refreshAt;
     private static SpeedrunManager.State displayedState;
     private static net.minecraft.client.gui.Font measuredFont;
@@ -57,7 +60,9 @@ public final class SpeedrunHud implements HudElement {
 			return;
 		}
         long now=System.nanoTime();
-        if (state!=displayedState || client.font!=measuredFont || timerText==null || now-refreshAt>=0) {
+        String face=client.gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen ? MenuType.face() : null;
+        if (!java.util.Objects.equals(face,measuredFace) || state!=displayedState || client.font!=measuredFont || timerText==null || now-refreshAt>=0) {
+            measuredFace=face;
             timerText=measureTimer(client,state);
             measuredFont=client.font;
             displayedState=state;
@@ -66,7 +71,7 @@ public final class SpeedrunHud implements HudElement {
         int pad=(int)Math.ceil(3*s);
         x=Math.clamp(x,pad,Math.max(pad,gfx.guiWidth()-pad-(int)Math.ceil(timerText.width*s)));
         y=Math.clamp(y,pad,Math.max(pad,gfx.guiHeight()-pad-(int)Math.ceil(timerText.lines*10*s)));
-        paint(gfx,x,y,s,timerText);
+        paint(gfx,x,y,s,timerText,face!=null);
     }
 
     private static long sampleTick=-1;
@@ -89,11 +94,10 @@ public final class SpeedrunHud implements HudElement {
         }
         int h=sample.lines*10-1;
         float scale=Math.min(timerScale(),Math.min(width/(float)(sample.width+6),height/(float)(h+6)));
-        paint(gfx,Math.round(cx-sample.width*scale/2),Math.round(cy-h*scale/2),scale,sample);
+        paint(gfx,Math.round(cx-sample.width*scale/2),Math.round(cy-h*scale/2),scale,sample,false);
     }
 
-    private static void paint(GuiGraphicsExtractor gfx,int x,int y,float s,TimerText text){
-        var client=Minecraft.getInstance();
+    private static void paint(GuiGraphicsExtractor gfx,int x,int y,float s,TimerText text,boolean inventory){
         int pad = 3;
 		var pose = gfx.pose();
 		pose.pushMatrix();
@@ -101,22 +105,30 @@ public final class SpeedrunHud implements HudElement {
 		pose.scale(s, s);
 		try {
 			HudTint.backdrop(gfx, -pad, -pad, text.width + pad, text.lines * 10 - 1 + pad);
-			gfx.text(client.font, text.line1, 0, 0, text.color1, true);
+			timerLine(gfx,inventory,text.line1, 0, 0, text.color1, true);
 			int yy = 10;
 			if (text.line2 != null) {
-				gfx.text(client.font, text.line2, 0, yy, text.color2, true);
+				timerLine(gfx,inventory,text.line2, 0, yy, text.color2, true);
 				yy += 10;
 			}
 			if (text.best != null) {
-				gfx.text(client.font, text.best, 0, yy, 0xFFFFD700, true);yy+=10;
+				timerLine(gfx,inventory,text.best, 0, yy, 0xFFFFD700, true);yy+=10;
 			}
-            if(text.lobby!=null){gfx.text(client.font,text.lobby,0,yy,0xFF85E4DE,true);yy+=10;}
-            if(text.counter!=null){gfx.text(client.font,text.counter,0,yy,0xFFE1CDCD,true);}
+            if(text.lobby!=null){timerLine(gfx,inventory,text.lobby,0,yy,0xFF85E4DE,true);yy+=10;}
+            if(text.counter!=null){timerLine(gfx,inventory,text.counter,0,yy,0xFFE1CDCD,true);}
 
 		} finally {
 			pose.popMatrix();
 		}
 	}
+
+    private static void timerLine(GuiGraphicsExtractor g,boolean inventory,String text,int x,int y,int color,boolean shadow){
+        if(inventory)MenuType.inventory(g,text,x,y,color,shadow);
+        else g.text(Minecraft.getInstance().font,text,x,y,color,shadow);
+    }
+    private static int timerWidth(Minecraft client,String line){
+        return measuredFace==null ? client.font.width(line) : MenuType.inventoryWidth(line);
+    }
 
     private static TimerText measureTimer(Minecraft client, SpeedrunManager.State state) {
 		String line1;
@@ -130,7 +142,7 @@ public final class SpeedrunHud implements HudElement {
 			line1 = "Run " + SpeedrunStore.fmt(SpeedrunManager.liveMs())
 				+ " (" + SpeedrunManager.splitIdx() + "/" + SpeedrunManager.splitCount() + ")"
 				+ (SpeedrunManager.manuallyPaused() ? " [Paused]" : SpeedrunManager.afkPaused() ? " [AFK]" : "");
-			line2 = "-> " + headName;
+			line2 = SpeedrunManager.learning() ? "Recording route " + SpeedrunManager.pickups() + "/5" : "-> " + headName;
 			color1 = 0xFFFFFFFF;
 			color2 = headColor;
 		} else {
@@ -144,17 +156,17 @@ public final class SpeedrunHud implements HudElement {
 			best = "Best " + SpeedrunStore.fmt(bestMs);
 		}
 
-		int w1 = client.font.width(line1);
-		int w2 = line2 == null ? 0 : client.font.width(line2);
-		int wb = best == null ? 0 : client.font.width(best);
+		int w1 = timerWidth(client,line1);
+		int w2 = line2 == null ? 0 : timerWidth(client,line2);
+		int wb = best == null ? 0 : timerWidth(client,best);
 		int wmax = Math.max(w1, Math.max(w2, wb));
 		int lines = 1 + (line2 == null ? 0 : 1) + (best == null ? 0 : 1);
 		String counter=NucleusMod.CONFIG.showRunCounter?SpeedrunManager.counter():null;
 
-        if(counter!=null){wmax=Math.max(wmax,client.font.width(counter));lines++;}
+        if(counter!=null){wmax=Math.max(wmax,timerWidth(client,counter));lines++;}
 
         String lobby=lobbyLine();
-        if(lobby!=null){wmax=Math.max(wmax,client.font.width(lobby));lines++;}
+        if(lobby!=null){wmax=Math.max(wmax,timerWidth(client,lobby));lines++;}
         return new TimerText(line1,line2,best,lobby,counter,color1,color2,wmax,lines);
     }
 
@@ -171,13 +183,14 @@ public final class SpeedrunHud implements HudElement {
         var client=Minecraft.getInstance();
         float scale=cfg.crystalHudScale;
         String line=cfg.crystalLayout != com.nucleus.NucleusConfig.CrystalLayout.COMPACT?null:CrystalTracker.checklist();
-        int width=line==null?CrystalTracker.iconWidth(client.font):client.font.width(line);
+        boolean inventory=inInventory();
+        int width=line==null?CrystalTracker.iconWidth(client.font):inventory?MenuType.inventoryWidth(line):client.font.width(line);
         int height=line==null?CrystalTracker.iconHeight():12;
         int pad=(int)Math.ceil(3*scale);
         int x=Math.clamp(cfg.crystalHudX,pad,Math.max(pad,gfx.guiWidth()-pad-(int)Math.ceil(width*scale)));
         int y=Math.clamp(cfg.crystalHudY,pad,Math.max(pad,gfx.guiHeight()-pad-(int)Math.ceil(height*scale)));
         if(line==null)CrystalTracker.drawIcons(gfx,x,y,scale,width);
-        else drawHudLine(gfx,line,x,y,scale,0xFFFFFFFF,width);
+        else drawLine(gfx,line,x,y,scale,0xFFFFFFFF,width,inventory);
     }
     static void drawToolSets(GuiGraphicsExtractor g) {
         var cfg = NucleusMod.CONFIG;
@@ -191,24 +204,34 @@ public final class SpeedrunHud implements HudElement {
         int y = Math.clamp(cfg.toolHudY,3,Math.max(3,g.guiHeight()-3-(int)Math.ceil(12*cfg.toolHudScale)));
         drawHudLine(g,label,x,y,cfg.toolHudScale,0xFFFFD6AE,width);
     }
+    static boolean inInventory(){
+        return Minecraft.getInstance().gui.screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
+    }
     static void drawGoal(GuiGraphicsExtractor gfx){
         var cfg=NucleusMod.CONFIG;
         if(!cfg.kcaEnabled || !cfg.showGameplayHud || !cfg.showRunGoal || !HollowsDetector.isInCrystalHollows() || JackpotAnimation.cinematicActive() || Minecraft.getInstance().gui.screen() instanceof MoveHudScreen)return;
         var store=NucleusMod.SPEEDRUN;
-        drawHudLine(gfx,store.goalLabel(),cfg.runGoalX,cfg.runGoalY,cfg.runGoalScale,store.displayedRuns()>=store.runGoal?0xFF88EE99:0xFFFFD6AE);
+        int color=store.displayedRuns()>=store.runGoal?0xFF88EE99:0xFFFFD6AE;
+        if(inInventory())inventoryLine(gfx,store.goalLabel(),cfg.runGoalX,cfg.runGoalY,cfg.runGoalScale,color);
+        else drawHudLine(gfx,store.goalLabel(),cfg.runGoalX,cfg.runGoalY,cfg.runGoalScale,color);
     }
     static void drawHudLine(GuiGraphicsExtractor gfx,String text,int x,int y,float scale,int color){
         drawHudLine(gfx,text,x,y,scale,color,Minecraft.getInstance().font.width(text));
     }
+    static void inventoryLine(GuiGraphicsExtractor gfx,String text,int x,int y,float scale,int color){
+        drawLine(gfx,text,x,y,scale,color,MenuType.inventoryWidth(text),true);
+    }
     static void drawHudLine(GuiGraphicsExtractor gfx,String text,int x,int y,float scale,int color,int width){
-        var font=Minecraft.getInstance().font;
+        drawLine(gfx,text,x,y,scale,color,width,false);
+    }
+    private static void drawLine(GuiGraphicsExtractor gfx,String text,int x,int y,float scale,int color,int width,boolean inventory){
         var pose=gfx.pose();
         pose.pushMatrix();
         try{
             pose.translate(x,y);
             pose.scale(scale,scale);
             HudTint.backdrop(gfx,-3,-3,width+3,12);
-            gfx.text(font,text,0,0,color,true);
+            timerLine(gfx,inventory,text,0,0,color,true);
         }finally{pose.popMatrix();}
     }
 

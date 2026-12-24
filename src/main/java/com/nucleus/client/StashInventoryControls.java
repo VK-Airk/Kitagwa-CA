@@ -1,6 +1,7 @@
 package com.nucleus.client;
 
 import com.nucleus.NucleusMod;
+import dev.purplepad.MenuType;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
@@ -48,7 +49,7 @@ final class StashInventoryControls {
         layout();
         ScreenEvents.beforeExtract(screen).register((s,g,mx,my,dt)->layout());
         ScreenEvents.afterExtract(screen).register((s,g,mx,my,dt)->{
-            if(visible)SpeedrunHud.drawHudLine(g,StashHud.hudText(),x,y,NucleusMod.CONFIG.stashScale,PINK);
+            if(visible)SpeedrunHud.inventoryLine(g,StashHud.hudText(),x,y,NucleusMod.CONFIG.stashScale,PINK);
         });
         ScreenMouseEvents.allowMouseClick(screen).register((s,event)->{
             if(event.button()!=0 || !visible)return true;
@@ -91,7 +92,7 @@ final class StashInventoryControls {
     private Button button(String label,String tip,Runnable action){
         var button=new Button(0,0,1,ROW,Component.literal(label),b->action.run(),java.util.function.Supplier::get){
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
-                g.text(client.font,dev.purplepad.KcaTheme.label(getMessage()),getX()+2,getY()+3,isHoveredOrFocused()?0xFFFFFFFF:PINK,false);
+                MenuType.inventory(g,getMessage().getString(),getX()+2,getY()+3,isHoveredOrFocused()?0xFFFFFFFF:PINK,true);
             }
         };
         button.setTooltip(Tooltip.create(Component.literal(tip)));
@@ -107,7 +108,7 @@ final class StashInventoryControls {
 
     private void label(Button button,String value){
         button.setMessage(Component.literal(value));
-        button.setWidth(client.font.width(dev.purplepad.KcaTheme.label(value))+5);
+        button.setWidth(MenuType.inventoryWidth(value)+5);
     }
 
     private int clampX(int value,int width){return Math.clamp(value,3,Math.max(3,screen.width-width-3));}
@@ -124,7 +125,7 @@ final class StashInventoryControls {
         edit.visible=visible;
         counts.visible=area.visible=visible && editing;
         if(!visible){finishDrag();return;}
-        w=(int)Math.ceil(client.font.width(StashHud.hudText())*cfg.stashScale);
+        w=(int)Math.ceil(MenuType.inventoryWidth(StashHud.hudText())*cfg.stashScale);
         h=(int)Math.ceil(12*cfg.stashScale);
         x=clampX(cfg.stashX,w);
         y=clampY(cfg.stashY,h);

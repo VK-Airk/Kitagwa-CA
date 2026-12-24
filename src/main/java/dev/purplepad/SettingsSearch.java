@@ -13,6 +13,14 @@ final class SettingsSearch {
             String extra=switch(label){
                 case "Chest value","Chest panel position" -> "skysoft sbo storage dungeon profit overlay drag move reset detailed classic simple";
                 case "SkyBlock pack priority" -> "pack disabler bottom resource packs textures";
+                case "Automatic placement" -> "waypoint mode manual jungle temple";
+                case "Scavenged tools" -> "scavenger tracker";
+                case "Dungeons accent","Nucleus accent" -> "appearance color";
+                case "Custom waypoints" -> "custom coordinates coords capture import export";
+                case "Landmarks","Pin color" -> "landmark icons color hex map pins edit";
+                case "Map layers" -> "pins markers colors hex landmarks expedition gem route map icons";
+                case "Splits" -> "drag drop reorder checkpoint route";
+                case "Minecraft controls" -> "keybind keyboard shortcuts";
                 case "Menu typeface" -> "font minecraft book serif";
                 case "Reward display","Model rotation" -> "3d item model preview";
                 default -> "";

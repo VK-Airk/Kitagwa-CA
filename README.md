@@ -4,15 +4,15 @@ KCA is a client-side Fabric mod for Hypixel SkyBlock. Download the JAR that matc
 
 | Minecraft | KCA | Download |
 | --- | --- | --- |
-| **26.3** | **1.21.6** | [Download for Minecraft 26.3](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.21.6/downloads/KCA-1.21.6-mc26.3.jar) |
-| **26.2** | **1.21.6** | [Download for Minecraft 26.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.21.6/downloads/KCA-1.21.6-mc26.2.jar) |
+| **26.3** | **1.22.7** | [Download for Minecraft 26.3](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.22.7/downloads/KCA-1.22.7-mc26.3.jar) |
+| **26.2** | **1.22.7** | [Download for Minecraft 26.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.22.7/downloads/KCA-1.22.7-mc26.2.jar) |
 | 26.1.2 (legacy) | 1.13.12 | [Download for Minecraft 26.1.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.13.12/KCA-1.13.12-mc26.1.2.jar) |
 
-The 1.21 series adds lobby personal bests, route-synced crystal checklists, directional map markers, Ragnarock timers and a Crimson swipe guide. [All KCA changes since 1.20.3](CHANGELOG.md#121-series) · [Minecraft 26.3 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.3) · [Minecraft 26.2 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.2)
+The [1.22 series](CHANGELOG.md#122-series) adds lobby route recording, a map icon editor, Vincent dye predictions and key-free dungeon reports. [Changes since 1.21.6](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.21.6...v1.22.7) · [Minecraft 26.3 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.3) · [Minecraft 26.2 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.2)
 
 Close Minecraft, replace your previous KCA JAR in your Fabric profile’s mods folder, and restart. Use Fabric API for the same Minecraft version.
 
-The Nucleus reward reveal uses bundled artwork for rare drops and Minecraft’s own loot bundle texture. The original spin is available under **CN Gambling → Animation → Reward display → 3D model**.
+The Nucleus reward reveal uses bundled artwork for rare drops and Minecraft’s own loot bundle texture. The original spin is available under **CN Rewards → Animation → Reward display → 3D model**.
 
 ## Kitagawa fan art
 

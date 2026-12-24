@@ -1,6 +1,7 @@
 package com.nucleus.client;
 
 import com.nucleus.NucleusMod;
+import dev.purplepad.MenuType;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.minecraft.client.Minecraft;
@@ -16,9 +17,12 @@ final class RunInventoryControls {
     private static final int WIDTH=150, ROW=15;
     private static final Component START=Component.literal("[Start run]"), STOP=Component.literal("[Stop run]");
     private static final Component DOWNTIME=Component.literal("[Downtime]"), RESUME=Component.literal("[Resume]");
+    private static final Component SET=Component.literal("[Set route]");
+    private static final Component[] RECORDING=java.util.stream.IntStream.range(0,5)
+        .mapToObj(i->Component.literal("[Cancel "+i+"/5]")).toArray(Component[]::new);
     private final Minecraft client;
     private final InventoryScreen inventory;
-    private final Button toggle,downtime,skip,settings,edit,goal,editTools,scanTools,save,cancel;
+    private final Button route,toggle,downtime,skip,settings,edit,goal,editTools,scanTools,save,cancel;
     private final EditBox total;
     private final java.util.List<net.minecraft.client.gui.components.AbstractWidget> controls;
     private enum Count { TOTAL, GOAL, TOOLS }
@@ -48,6 +52,7 @@ final class RunInventoryControls {
                 }
                 SpeedrunManager.startRun(client);
             }
+            layout();
         });
         downtime=link("[Downtime]",65,"Pause or resume the timer and its downtime warning.",()->{
             SpeedrunManager.toggleDowntime();
@@ -56,14 +61,18 @@ final class RunInventoryControls {
         skip=link("[Skip]",33,"Advance past the current split and keep timing.",SpeedrunManager::skipSplit);
         settings=link("[Settings]",57,"Open speedrun settings, run goal and tracked total.",()->
                 client.gui.setScreen(new KcaNucleusSettings(KcaNucleusSettings.sections(KcaNucleusSettings.Tab.SPEEDRUNS).getFirst(),inventory)));
-        total=new EditBox(mc.font,0,0,64,ROW,Component.literal("Run count"));
+        route=link("[Set route]",76,"Record the next five crystal pickups for this lobby. Click again to cancel.",()->{
+            SpeedrunManager.toggleLearning();
+            layout();
+        });
+        total=new NucleusUi.NEditBox(mc.font,0,0,64,ROW,Component.literal("Run count"));
         total.setMaxLength(20);
         total.setTooltip(Tooltip.create(Component.literal("Enter a number to set it, or +50 to add 50.")));
         Screens.getWidgets(screen).add(total);
         edit=link("[Edit total]",69,"Change completed runs. Enter +5 to add five runs.",()->beginEdit(Count.TOTAL));
         goal=link("[Edit goal]",69,"Change the target. Enter +50 to raise the goal by 50.",()->beginEdit(Count.GOAL));
         editTools=link("[Edit sets]",65,"Set your complete Divan tool sets, or enter +5 to add five.",()->beginEdit(Count.TOOLS));
-        scanTools=link("[Scan bags]",69,"Count complete sets across your active profile’s backpacks.",()->
+        scanTools=link("[Scan bags]",69,"Count complete sets in cached Skyblocker backpack data.",()->
             ToolSets.scan(mc.gui.hud.getChat()::addClientSystemMessage));
         save=link("[Save]",36,"Apply this edit.",()->{
             long value=editedCount();
@@ -79,18 +88,18 @@ final class RunInventoryControls {
         cancel=link("[Cancel]",46,"Discard the edit.",this::finishEdit);
         total.setResponder(value->save.active=editedCount()>=0);
         save.active=false;
-        controls=java.util.List.of(toggle,downtime,skip,settings,edit,goal,editTools,scanTools,save,cancel,total);
+        controls=java.util.List.of(route,toggle,downtime,skip,settings,edit,goal,editTools,scanTools,save,cancel,total);
         layout();
         ScreenEvents.beforeExtract(screen).register((s,g,mx,my,dt)->layout());
         ScreenEvents.afterExtract(screen).register((s,g,mx,my,dt)->{
             if(!visible)return;
             if (NucleusMod.CONFIG.showToolSets)
-                SpeedrunHud.drawHudLine(g,NucleusMod.SPEEDRUN.toolSetLabel(),toolX,toolY,NucleusMod.CONFIG.toolHudScale,0xFFFFD6AE);
+                SpeedrunHud.inventoryLine(g,NucleusMod.SPEEDRUN.toolSetLabel(),toolX,toolY,NucleusMod.CONFIG.toolHudScale,0xFFFFD6AE);
             if(SpeedrunManager.state()!=SpeedrunManager.State.IDLE)
                 SpeedrunHud.drawTimer(g,left,top,SpeedrunHud.timerScale());
             else {
-                g.text(mc.font,"Nucleus speedrun",left,top,0xFFFFD6AE,true);
-                if(NucleusMod.CONFIG.showRunCounter)g.text(mc.font,SpeedrunManager.counter(),left,top+10,0xFFE1CDCD,true);
+                MenuType.inventory(g,"Nucleus speedrun",left,top,0xFFFFD6AE,true);
+                if(NucleusMod.CONFIG.showRunCounter)MenuType.inventory(g,SpeedrunManager.counter(),left,top+10,0xFFE1CDCD,true);
             }
         });
     }
@@ -101,7 +110,10 @@ final class RunInventoryControls {
         var button=new Button(0,0,width,ROW,Component.literal(label),b->action.run(),java.util.function.Supplier::get){
             @Override protected void extractContents(GuiGraphicsExtractor g,int mx,int my,float dt){
                 int color=!active?0xFF8F878D:isHoveredOrFocused()?0xFFFFFFFF:0xFFFFA6C3;
-                g.text(client.font,dev.purplepad.KcaTheme.label(getMessage()),getX(),getY()+3,color,false);
+                String text=getMessage().getString();
+                int width=MenuType.inventoryWidth(text);
+                if(width>getWidth())MenuType.draw(g,text,getX(),getY()+2,10f*getWidth()/width,color);
+                else MenuType.inventory(g,text,getX(),getY()+3,color,true);
             }
         };
         button.setTooltip(Tooltip.create(Component.literal(hint)));
@@ -142,7 +154,7 @@ final class RunInventoryControls {
         var store=NucleusMod.SPEEDRUN;
         visible=cfg.kcaEnabled && cfg.showGameplayHud && HollowsDetector.isInCrystalHollows() && !JackpotAnimation.cinematicActive();
         if(!visible){
-            if(toggle.visible) for(var control:controls) control.visible=false;
+            if(route.visible || toggle.visible) for(var control:controls) control.visible=false;
             return;
         }
         var state=SpeedrunManager.state();
@@ -151,10 +163,12 @@ final class RunInventoryControls {
         if(state!=SpeedrunManager.State.IDLE && cfg.showLobbyBest && store.lobbyRecords.time()>=0)lines++;
         int textHeight=Math.round(lines*10*(state==SpeedrunManager.State.IDLE?1f:SpeedrunHud.timerScale()))+4;
         left=Math.clamp(store.speedTimerX,3,Math.max(3,inventory.width-WIDTH-3));
-        top=Math.clamp(store.speedTimerY,3,Math.max(3,inventory.height-textHeight-(running()?3:2)*ROW-4));
+        top=Math.clamp(store.speedTimerY,3,Math.max(3,inventory.height-textHeight-3*ROW-4));
         int y=top+textHeight;
         toggle.setPosition(left,y);
         toggle.setMessage(running()?STOP:START);
+        route.setPosition(left+(running()?72:0),y+2*ROW);
+        route.setMessage(SpeedrunManager.learning()?RECORDING[SpeedrunManager.pickups()]:SET);
         downtime.setPosition(left,y+2*ROW);
         downtime.setMessage(SpeedrunManager.manuallyPaused()?RESUME:DOWNTIME);
         skip.setPosition(left+55,y);
@@ -172,7 +186,7 @@ final class RunInventoryControls {
         total.setPosition(editX,editY);
         save.setPosition(editX+66,editY);
         cancel.setPosition(editX+104,editY);
-        toggle.visible=settings.visible=visible;
+        route.visible=toggle.visible=settings.visible=visible;
         downtime.visible=skip.visible=visible && running();
         skip.active=!SpeedrunManager.manuallyPaused();
         edit.visible=goal.visible=visible && (!editing || toolEditor);

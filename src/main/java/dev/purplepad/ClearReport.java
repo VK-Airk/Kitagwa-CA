@@ -49,16 +49,19 @@ record ClearReport(String name, String role, long rooms, long secrets) {
         return lowest;
     }
     private static String minimum(String metric,List<ClearReport> group,ToLongFunction<ClearReport> value,boolean partial,String template){
+        if(partial)return "Fewest "+metric+" (non-Mage): class data incomplete.";
         long min=Long.MAX_VALUE;
+        int measured=0;
         var names=new ArrayList<String>();
         for(var player:group){
             long n=value.applyAsLong(player);
-            if(n<0){partial=true;continue;}
+            if(n<0)continue;
+            measured++;
             if(n<min){min=n;names.clear();}
             if(n==min)names.add(player.name);
         }
-        if(names.isEmpty())return "Fewest "+metric+" (non-Mage): no data.";
+        if(measured!=group.size())return "Fewest "+metric+" (non-Mage): unavailable ("+measured+"/"+group.size()+" measured).";
         names.sort(String.CASE_INSENSITIVE_ORDER);
-        return MessageDraft.colors(template.isBlank()?DEFAULT_LOWEST:template).replace("{metric}",metric).replace("{names}",String.join(", ",names)).replace("{count}",Long.toString(min))+(partial?" [partial]":"");
+        return MessageDraft.colors(template.isBlank()?DEFAULT_LOWEST:template).replace("{metric}",metric).replace("{names}",String.join(", ",names)).replace("{count}",Long.toString(min));
     }
 }

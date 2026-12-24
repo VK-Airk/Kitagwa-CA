@@ -41,11 +41,11 @@ final class PartyScreen extends Screen {
         return addRenderableWidget(NucleusUi.NButton.create(Component.literal(label),b->action.run()).pos(x,y).size(width,18).accent(MINT).build());
     }
     private EditBox input(String label,int x,int y,int width,String value,int max){
-        var box=addRenderableWidget(new EditBox(font,x,y,width,18,Component.literal(label)));
+        var box=addRenderableWidget(new NucleusUi.NEditBox(font,x,y,width,18,Component.literal(label)));
         box.setMaxLength(max);box.setValue(value);return box;
     }
     @Override protected void init(){
-        w=Math.min(width-16,366);left=(width-w)/2;
+        w=Math.min(width-32,518);left=(width-w)/2;
         String[] tabs=TABS;int tw=(w-4*(tabs.length-1))/tabs.length;
         for(int i=0;i<tabs.length;i++){int next=i;addRenderableWidget(KcaTheme.tab(tabs[i],left+i*(tw+4),46,tw,tab==i,MINT,()->{
             if(tab==1&&!saveRouting())return;tab=next;page=0;detail=null;editing=false;recording=false;error="";rebuildWidgets();
@@ -59,6 +59,7 @@ final class PartyScreen extends Screen {
         });
         button("Back",width/2-43,height-24,86,()->onClose());
     }
+    String sectionName(){return tab==2?"Command shortcuts":"Party commands";}
     private List<PartyCatalog.Entry> matches(){
         String q=query.toLowerCase(Locale.ROOT).trim().replaceFirst("^!","");
         return PartyCatalog.entries.stream().filter(e->(e.names()+" "+e.source()+" "+e.description()).toLowerCase(Locale.ROOT).contains(q)).toList();

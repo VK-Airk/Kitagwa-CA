@@ -16,7 +16,7 @@ final class PartyCatalog {
         }
     }
     static {
-        add("KCA","help h","[page or command]","List commands or explain one.");
+        add("KCA","help h","[page]","List commands. For a guide, put help after a command, e.g. !pb help.");
         add("KCA","coords cords co","","When a party member types !coords, KCA replies in party chat with your current X, Y and Z block coordinates.");
         if(KcaEdition.DUNGEONS)add("KCA","lowest lowestsecrets","","Share the last completed dungeon’s lowest non-Mage counts.");
         add("KCA","ping","","Show your ping.");
@@ -51,7 +51,7 @@ final class PartyCatalog {
         add("IQ / SBO / Odin / Noamm","tps","","Share the source mod's server TPS.");
         if(KcaEdition.KUUDRA)add("IQ","runs","[player]","Kuudra session runs, failures and average time.");
         if (KcaEdition.NUCLEUS) {
-            add("KCA","pb cnpb","","Share your fastest recorded Crystal Nucleus run.");
+            add("KCA","pb cnpb","[player]","Show Crystal Nucleus PBs for this lobby and all time. Add a name for just that player's KCA to reply.");
             add("KCA","tools toolsets","","Share how many complete Divan tool sets your KCA counter has left.");
             add("KCA","cnruns","","Share your Crystal Nucleus runs this lobby and your total.");
         }

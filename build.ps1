@@ -112,12 +112,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Timer tests failed.' }
 & java -classpath "$classesDir$([IO.Path]::PathSeparator)$testsDir" dev.purplepad.HudGeometryTest
 if ($LASTEXITCODE -ne 0) { throw 'HUD geometry tests failed.' }
-& java -classpath "$classesDir$([IO.Path]::PathSeparator)$testsDir" dev.purplepad.RunStatsTest
+$gsonJar = $libraries | Where-Object { $_ -match '[\\/]gson-[\d.]+\.jar$' } | Select-Object -Last 1
+& java -classpath (@($classesDir,$testsDir,$gsonJar) -join [IO.Path]::PathSeparator) dev.purplepad.RunStatsTest
 if ($LASTEXITCODE -ne 0) { throw 'Dungeon report tests failed.' }
 & java -classpath "$classesDir$([IO.Path]::PathSeparator)$testsDir" dev.purplepad.PartyRosterTest
 if ($LASTEXITCODE -ne 0) { throw 'Party roster tests failed.' }
 & java (Join-Path $projectRoot 'tools/IndexSettings.java') (Join-Path $projectRoot 'src/main/java/dev/purplepad') (Join-Path $classesDir 'kca-search.tsv')
 if ($LASTEXITCODE -ne 0) { throw 'Search index generation failed.' }
+& java (Join-Path $projectRoot 'tools/IndexIcons.java') (Join-Path $projectRoot 'src/main') $MinecraftJar (Join-Path $classesDir 'kca-icons.txt')
+if ($LASTEXITCODE -ne 0) { throw 'Icon alignment indexing failed.' }
 $testArgs = Join-Path $buildDir 'integration.args'
 $testPath = (@($classesDir, $testsDir, $classpath) -join [IO.Path]::PathSeparator).Replace('\', '/')
 [IO.File]::WriteAllLines($testArgs, [string[]]@('-classpath', ('"' + $testPath + '"'), 'dev.purplepad.IntegrationRulesTest'))

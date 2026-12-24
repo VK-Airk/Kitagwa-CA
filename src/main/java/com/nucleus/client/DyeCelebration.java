@@ -149,7 +149,7 @@ public final class DyeCelebration {
 		popup(client);
 	}
 
-	/** The bundled dye.mp3 sting, at gambling volume. Always direct audio. */
+	/** The bundled dye.mp3 sting, at reward volume. Always direct audio. */
 	private static void sting(Minecraft client) {
 		try {
 			float vol = NucleusMod.CONFIG.jackpotVolume / 100f;

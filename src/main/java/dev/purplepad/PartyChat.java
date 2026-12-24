@@ -56,7 +56,24 @@ public final class PartyChat {
             .sorted(Comparator.comparingInt(String::length).reversed()).toArray(String[]::new);
     }
     private PartyChat(){}
-    record Request(String sender,String alias,String[] args){}
+    record Request(String sender,String alias,String[] args){
+        boolean guide(){return args.length==1 && args[0].equalsIgnoreCase("help");}
+        boolean accepts(PartyCatalog.Entry entry,String self){
+            if(guide())return true;
+            int n=args.length;
+            return switch(entry.key()){
+                case "pb" -> n==0 || n==1 && args[0].equalsIgnoreCase(self);
+                case "help" -> n==0 || n==1 && args[0].matches("[0-9]{1,3}");
+                case "tpb" -> n==1 && args[0].matches("(?i)e|[fm][1-7]");
+                case "pt" -> alias.equals("ptme") ? n==0 : n==1 && playerName(args[0]);
+                case "kick","invite","stats","sessionstats","totalstats","block","unblock" -> n==1 && playerName(args[0]);
+                case "promote","demote","boop","runs","gay","racism" -> n==0 || n==1 && playerName(args[0]);
+                case "since" -> n==1;
+                case "dt","8ball" -> true;
+                default -> n==0;
+            };
+        }
+    }
     static boolean playerName(String name){return NAME.matcher(name).matches();}
     static Request parse(String line,String markers,String prefixes){
         if(line==null || line.length()>512 || line.indexOf(':')<0 || line.indexOf('\n')>=0 || line.indexOf('\r')>=0)return null;
@@ -113,7 +130,7 @@ public final class PartyChat {
         var request=parse(text,cfg.partyChannelMarkers,cfg.partyTriggers);
         if(request==null)return;
         var entry=PartyCatalog.aliases.get(request.alias);
-        if(entry==null || !enabled(entry))return;
+        if(entry==null || !enabled(entry) || !request.accepts(entry,mc.player.getGameProfile().name()))return;
         long now=System.currentTimeMillis();
         credits=Math.min(4,credits+Math.max(0,now-budgetAt)/400.0);budgetAt=now;
         if(credits<1 || replies.size()>=12)return;
@@ -129,6 +146,12 @@ public final class PartyChat {
     }
     private static void execute(PartyCatalog.Entry entry,Request r,Minecraft mc,long now)throws ReflectiveOperationException{
         String key=entry.key();
+        // Handle guides before providers or party actions can treat "help" as a name.
+        if(r.guide()){
+            String usage=r.alias.equals("ptme")?"":entry.usage();
+            reply("!"+r.alias+(usage.isEmpty()?"":" "+usage)+" — "+entry.description());
+            return;
+        }
         if(!entry.source().equals("KCA")){PartySources.run(entry,r.alias,r.sender,r.args);return;}
         String target=r.args.length==0?r.sender:r.args[0];
         switch(key){
@@ -139,9 +162,7 @@ public final class PartyChat {
             case "tools" -> reply("Divan tool sets remaining: " + NucleusMod.SPEEDRUN.remainingToolSets);
             case "cnruns" -> reply("Crystal Nucleus " + com.nucleus.client.SpeedrunManager.counter());
             case "tpb" -> {
-                if (r.args.length != 1 || !r.args[0].matches("(?i)e|[fm][1-7]")) {
-                    reply("Use !tpb <floor>, e.g. !tpb F7 or !tpb M7.");
-                } else if (preview != null) {
+                if (preview != null) {
                     reply("Example: " + r.args[0].toUpperCase(Locale.ROOT) + " theoretical best (KCA): 4:31.250");
                 } else {
                     var connection = mc.getConnection();
@@ -168,13 +189,11 @@ public final class PartyChat {
             }
             case "cf" -> reply(java.util.concurrent.ThreadLocalRandom.current().nextBoolean()?"Heads":"Tails");
             default -> {
-                if(entry.usage().isEmpty() && r.args.length!=0 && !key.equals("reinv") && !key.equals("kpt"))return;
                 if(preview==null && !key.equals("reinv") && now-lastAction<650){reply("Party action is cooling down. Try !"+r.alias+" again in a moment.");return;}
                 String command=switch(key){
                     case "allinv" -> "party settings allinvite";
                     case "warp" -> "party warp";
                     case "reinv" -> {
-                        if(r.args.length!=0){reply("Type !reinv before leaving. For someone else, use !p <player>.");yield null;}
                         if(preview!=null){preview.append("After ").append(r.sender).append(" leaves, invite them back after five seconds.");yield null;}
                         if(r.sender.equalsIgnoreCase(mc.player.getScoreboardName())){
                             notice("Another party member with party replies enabled can reinvite you after you leave.");
@@ -186,7 +205,6 @@ public final class PartyChat {
                         yield null;
                     }
                     case "kpt" -> {
-                        if(r.args.length!=0){reply("Use !kpt by itself, or !inv <full name> to invite a named player.");yield null;}
                         if(lastKicked==null){
                             if(preview!=null)notice("Would invite the last confirmed kick. No kick is recorded for this party yet.");
                             else reply("No kick is recorded for this party yet.");
@@ -196,24 +214,14 @@ public final class PartyChat {
                     }
                     case "kickoffline" -> "party kickoffline";
                     case "kick","pt" -> {
-                        if(r.alias.equals("ptme")){
-                            if(r.args.length==0)yield "party transfer "+r.sender;
-                            reply("Use !ptme by itself, or !pt <name> to transfer to someone else.");
-                            yield null;
-                        }
-                        if(key.equals("pt")&&r.args.length==0){
-                            reply("Use !"+r.alias+" <name> or !ptme for yourself.");
-                            yield null;
-                        }
-                        if(r.args.length!=1||!playerName(target)){reply("Usage: !"+r.alias+" "+entry.usage());yield null;}
+                        if(r.alias.equals("ptme"))yield "party transfer "+r.sender;
                         if(preview!=null){preview.append("Would check /party list and ").append(key.equals("kick")?"kick ":"transfer leadership to ").append("the party member whose name starts with ").append(target).append(". A full name wins a tie.");yield null;}
                         if(lookup!=null){reply("Still checking the party list. Try again in a moment.");yield null;}
                         lookup=new Lookup(key,target,r.sender,new PartyRoster(),now+5000);
                         yield "party list";
                     }
-                    case "invite" -> r.args.length==1&&playerName(target)?"party "+key+" "+target:null;
-                    case "promote","demote","boop" -> r.args.length<=1&&playerName(target)?
-                        (key.equals("boop")?"boop ":"party "+key+" ")+target:null;
+                    case "invite","promote","demote" -> "party "+key+" "+target;
+                    case "boop" -> "boop "+target;
                     default -> {
                         if(key.equals("f0"))yield "joininstance CATACOMBS_ENTRANCE";
                         if(key.matches("[fm][1-7]"))yield "joininstance "+(key.startsWith("m")?"MASTER_":"")+"CATACOMBS_FLOOR_"+List.of("ONE","TWO","THREE","FOUR","FIVE","SIX","SEVEN").get(key.charAt(1)-'1');
@@ -221,8 +229,6 @@ public final class PartyChat {
                         yield null;
                     }
                 };
-                if(command==null && Set.of("invite","promote","demote","boop").contains(key))
-                    reply("Usage: !"+r.alias+" "+entry.usage());
                 if(command!=null){
                     if(preview!=null){server(command);return;}
                     lastAction=now;
@@ -303,16 +309,7 @@ public final class PartyChat {
         return !NucleusMod.CONFIG.partyDisabled.contains(e.key()) && PartySources.available(PartySources.provider(e));
     }
     private static void help(String[] args){
-        if(args.length>0){
-            var entry=PartyCatalog.aliases.get(args[0].replaceFirst("^!","").toLowerCase(Locale.ROOT));
-            if(entry!=null && enabled(entry)){
-                String names="!"+entry.names().replace(" ",", !");
-                reply(names+(entry.usage().isEmpty()?"":" "+entry.usage())+" — "+entry.description()+" ("+entry.source()+")");
-                return;
-            }
-        }
-        int page=1;
-        if(args.length>0){try{page=Integer.parseInt(args[0]);}catch(NumberFormatException e){return;}}
+        int page=args.length==0 ? 1 : Integer.parseInt(args[0]);
         var enabled=PartyCatalog.entries.stream().filter(PartyChat::enabled).toList();
         int pages=Math.max(1,(enabled.size()+8)/9); page=Math.clamp(page,1,pages);
         reply("Commands "+page+"/"+pages+": "+String.join(", ",enabled.subList((page-1)*9,Math.min(page*9,enabled.size())).stream().map(e->"!"+e.key()).toList())+" | !help <page>");
@@ -335,14 +332,15 @@ public final class PartyChat {
         var e=PartyCatalog.aliases.get(r.alias);
         if(e==null)return "Unknown command: "+r.alias;
         if(cfg.partyDisabled.contains(e.key()))return "!"+r.alias+" is switched off in Commands.";
+        if(!r.accepts(e,mc.player.getGameProfile().name()))return "No reply from this client.";
         String source=PartySources.provider(e);
         if(!PartySources.available(source))return "Source mod "+source+" is not on.";
         boolean tracker=source.equals("IQ") || (source.equals("SBO") && (PartyCatalog.dianaTrackers.contains(e.key()) || Set.of("profit","tps","version").contains(e.key())));
-        if(!source.equals("KCA")&&!tracker)return source+" handles !"+r.alias+" in live chat. "+e.description();
+        if(!r.guide()&&!source.equals("KCA")&&!tracker)return source+" handles !"+r.alias+" in live chat. "+e.description();
         preview=new StringBuilder();
         try{
             execute(e,r,mc,System.currentTimeMillis());
-            return preview.isEmpty()?"No result for these arguments. Usage: !"+e.key()+" "+e.usage():preview.toString();
+            return preview.isEmpty()?"No reply from this client.":preview.toString();
         }catch(ReflectiveOperationException|RuntimeException|LinkageError ex){
             return source+" could not supply this result.";
         }finally{preview=null;}
@@ -363,7 +361,13 @@ public final class PartyChat {
             replies.addLast(clean.substring(0,end));clean=clean.substring(end).stripLeading();
         }
     }
-    public static boolean captureReply(String text){if(!handling || !Minecraft.getInstance().isSameThread())return false;reply(text);return true;}
+    public static boolean captureReply(String text){
+        if(!handling || !Minecraft.getInstance().isSameThread())return false;
+        // A delegated command can return its own usage string. Guides are handled above.
+        String plain=net.minecraft.ChatFormatting.stripFormatting(text);
+        if(plain!=null && !plain.stripLeading().regionMatches(true,0,"Usage:",0,6))reply(text);
+        return true;
+    }
     public static boolean captureCommand(String command){
         if(!handling || !Minecraft.getInstance().isSameThread())return false;
         String raw=command.startsWith("/")?command.substring(1):command;

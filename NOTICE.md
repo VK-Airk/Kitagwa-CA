@@ -1,5 +1,7 @@
 # Attribution and license
 
+The Dyes diamond uses MagmaXY’s blue paintbrush icon from the local SkyBlock Studio 0.7.0 pack. The original MIT notice and source link are in PAINTBRUSH-LICENSE.txt.
+
 The personal combat preview uses unchanged Hypixel server pack files from the local client. The damage glyph is the first cell in gui/skills.png. The two navigation icons are item/events/april_fools/ragnarock.png and item/uncategorized/flames.png. All rights remain with the original creators.
 
 Mado (Madobrick) created the original Nucleus wheel animation and final drop reveal. The original jackpot textures are bundled unchanged. The personal build includes the Hypixel item sprites and animation metadata used by the original drop models, sourced from the installed server pack, for display when the pack is unavailable.
@@ -63,6 +65,8 @@ The item_background_square.png and item_background_circular.png sprites are from
 The Jade Dye and Quick Claw reward heads use their original [Jade Dye skin](https://textures.minecraft.net/texture/8b215ff671f111e98d17a473fda8e5e9d0425ccd6e79426654ccb55f3f0cc652) and [Quick Claw skin](https://textures.minecraft.net/texture/6312a5a12ecb24d6852db388e6a34721cc67f522ccde7e824b9f75e95036ac93). The legacy Quick Claw image is padded to fit the player-head model.
 
 ## Navigation item artwork
+
+The Crystal Hollows map uses unmodified item textures from the locally installed Hypixel+ 0.22.1.1 pack by ic22487 for Expedition and Gem Route. Minecraft supplies the Expedition player pointer at runtime.
 
 The menu uses item sprites from the locally installed looshyblock BETA v0.5 and Hypixel+ 0.22.1.1 packs. Animated icons display their first frame.
 

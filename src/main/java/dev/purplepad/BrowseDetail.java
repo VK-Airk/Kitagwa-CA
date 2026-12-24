@@ -15,18 +15,11 @@ public final class BrowseDetail extends KcaMenu {
     private float zoom;
     private StudySettings study;
     private Screen content;
-    private boolean advanced;
     boolean achievements(){return editor instanceof KcaNucleusSettings && "Achievements".equals(currentTitle);}
     boolean history(){return editor instanceof com.nucleus.client.RunHistoryScreen;}
     boolean sheet(){return content instanceof StudySettings;}
     boolean dialog(){return editor instanceof com.nucleus.client.RewardRotationScreen || editor instanceof SecretMessageScreen;}
     int sheetScroll(int value){int previous=scroll;scroll=value;return previous;}
-    void openEditor(){
-        advanced=true;content=editor;scroll=0;logicalWidth=-1;rebuildWidgets();
-    }
-    void openNucleusSection(KcaNucleusSettings.Tab tab){
-        minecraft.gui.setScreen(new KcaNucleusSettings(KcaNucleusSettings.sections(tab).getFirst(),this));
-    }
     private int scroll,maxScroll,trim,logicalWidth,logicalHeight;
     private boolean editorFocus,pressed,scrolling;
     private static boolean drawing;
@@ -52,13 +45,18 @@ public final class BrowseDetail extends KcaMenu {
         if(history()){content=editor;return;}
         String name=titleText().split(" / ",2)[0];
         var hit=prior instanceof KcaMenu m?m.searchHit:null;
-        boolean deep=hit==null && (page instanceof KcaNucleusSettings n && n.hasSearchTarget() || prior instanceof KcaMenu m && !m.query.isBlank());
-        if(page instanceof SettingsPage || name.equals("Speedruns") || name.equals("CN Gambling") || !deep && !(prior instanceof BrowseDetail previous && previous.advanced && previous.editor==page))study=StudySettings.create(this,name);
-        if(study instanceof CnGamblingSettings cn && page instanceof KcaNucleusSettings settings)cn.tab=settings.gamblingTab();
+        // Search and direct navigation must open the same controls.
+        study=StudySettings.create(this,name);
+        if(study instanceof MapSheet)railStart=-1;
+        if(study instanceof CnRewardSettings cn && page instanceof KcaNucleusSettings settings)cn.tab=settings.rewardTab();
+        if(study!=null && name.equals("Waypoints") && editor instanceof KcaNucleusSettings settings){
+            study.tab=settings.browseTitle().endsWith("Custom waypoints")?1:0;
+            study.focusLabel=settings.searchLabel();
+        }
         if(hit!=null && study!=null && hit.page().equals(name)){
             study.tab=hit.tab();
             study.focusLabel=hit.label();
-            if(study instanceof CnGamblingSettings cn && hit.effect()>=0)cn.effects=hit.effect();
+            if(study instanceof CnRewardSettings cn && hit.effect()>=0)cn.effects=hit.effect();
         }
         content=study==null?editor:study;
     }
@@ -69,6 +67,7 @@ public final class BrowseDetail extends KcaMenu {
     String titleText(){
         if(editor instanceof com.nucleus.client.RunHistoryScreen records)return records.locationTitle();
         if(editor instanceof KcaMenu menu)return menu.locationTitle();
+        if(editor instanceof PartyScreen party)return party.sectionName();
         if(study!=null && study.section.equals("Speedruns"))return "Speedruns / "+com.nucleus.client.RunHistoryScreen.TABS[study.tab];
         if(editor instanceof KcaNucleusSettings settings){
             String path=settings.browseTitle();return path.substring(path.indexOf(" / ")+3);
@@ -77,10 +76,11 @@ public final class BrowseDetail extends KcaMenu {
     }
     boolean matches(String name){
         String title=currentTitle==null?titleText():currentTitle;
+        if(name.equals("HUD & alerts") && editor instanceof SettingsPage && title.equals("Map layers"))return true;
         if(name.equals("Waypoints") && title.startsWith("NPC highlights"))return true;
         if(editor instanceof KcaMenu || editor instanceof KcaNucleusSettings)return title.equalsIgnoreCase(name) || title.startsWith(name+" /");
         if(editor instanceof SettingsPage)return name.equals(title);
-        if(editor instanceof com.nucleus.client.RewardRotationScreen)return name.equals("CN Gambling");
+        if(editor instanceof com.nucleus.client.RewardRotationScreen)return name.equals("CN Rewards");
         if(editor instanceof com.nucleus.client.RunHistoryScreen)return name.equals("Speedruns");
         if(editor instanceof SecretMessageScreen)return name.equals("Secrets and rooms");
         return name.equals(picked) || name.equalsIgnoreCase(title);
@@ -135,6 +135,9 @@ public final class BrowseDetail extends KcaMenu {
         zoom=Math.min(1f,available/(sheet() || history() || achievements()?565f:rotation?264f:editor instanceof KcaMenu?300f:425f));
         if(history() || study!=null && study.section.equals("Speedruns"))
             zoom=Math.min(zoom,Math.max(1,bottom()-top())/268f);
+        boolean mapLayers=study instanceof MapSheet;
+        if(editor instanceof PartyScreen)zoom=Math.min(zoom,Math.max(1,bottom()-top())/230f);
+        if(mapLayers)zoom=Math.min(zoom,Math.max(1,bottom()-top())/308f);
         if(achievements())zoom=Math.min(zoom,Math.max(1,bottom()-top())/239f);
         if(editor instanceof SettingsPage && selectedBranch==1)
             zoom=Math.min(zoom,Math.max(1,bottom()-top())/190f);
@@ -144,7 +147,7 @@ public final class BrowseDetail extends KcaMenu {
         trim=editor instanceof KcaMenu || editor instanceof KcaNucleusSettings || KcaEdition.CHAT && editor instanceof PartyScreen || KcaEdition.KUUDRA && editor instanceof KuudraScreen?42:0;
         if(sheet())trim=0;
         int visible=Math.max(1,(int)Math.floor((bottom()-top())/zoom));
-        int h=achievements()?visible+trim:sheet() || dialog()?visible:Math.max(history()?235:rotation?180:270,visible+trim);
+        int h=achievements()?visible+trim:sheet() || dialog() || mapLayers?visible:Math.max(history()?235:rotation?180:270,visible+trim);
         maxScroll=Math.max(0,h-visible-trim);scroll=Math.min(scroll,maxScroll);
         if(w!=logicalWidth || h!=logicalHeight){
             logicalWidth=w;logicalHeight=h;content.init(w,h);
@@ -203,19 +206,18 @@ public final class BrowseDetail extends KcaMenu {
         if(content.mouseScrolled(localX(x),localY(y),dx,dy))return true;
         int next=Math.clamp(scroll-(int)Math.round(dy*20),0,maxScroll);boolean changed=next!=scroll;scroll=next;return changed;
     }
-    @Override public boolean keyPressed(KeyEvent e){if(sheet() && study instanceof CnGamblingSettings cn && cn.captureKey(e))return true;
-        if(e.key()==256 && (sheet() || advanced || !query.isBlank())){onClose();return true;}
+    @Override public boolean keyPressed(KeyEvent e){if(sheet() && study.captureKey(e))return true;
+        if(e.key()==256 && (sheet() || !query.isBlank())){onClose();return true;}
         return editorFocus?content.keyPressed(e):super.keyPressed(e);}
     @Override public boolean keyReleased(KeyEvent e){return editorFocus?content.keyReleased(e):super.keyReleased(e);}
     @Override public boolean charTyped(CharacterEvent e){return editorFocus?content.charTyped(e):super.charTyped(e);}
     @Override public void tick(){super.tick();content.tick();}
     @Override public void added(){super.added();editor.added();}
-    @Override public void removed(){if(study!=null)study.flushVolume();editor.removed();super.removed();}
+    @Override public void removed(){if(study!=null)study.leavePage();editor.removed();super.removed();}
     @Override public boolean isPauseScreen(){return editor.isPauseScreen();}
     @Override public void onClose(){
         if(!query.isBlank()){clearSearch();return;}
-        if(sheet() && study.dismissChoices())return;
-        if(advanced && study!=null){advanced=false;content=study;logicalWidth=-1;scroll=0;rebuildWidgets();return;}
+        if(sheet() && (study.cancelDrag() || study.dismissChoices()))return;
         editor.onClose();
     }
 }

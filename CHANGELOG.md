@@ -1,5 +1,26 @@
 # KCA changelog
 
+## 1.22 series
+
+**KCA 1.22.7 for Minecraft 26.2 and 26.3** · [All changes since 1.21.6](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.21.6...v1.22.7)
+
+### Crystal Hollows
+
+- Click **Set route** in the inventory to learn the next five crystal pickups for this lobby. Click again to cancel. Drag splits under **Speedruns → Splits** to reorder them manually. The crystal checklist follows the route when sync is on.
+- Open **Map layers → Edit layers** and click a landmark on the preview or pick it from the list. Set its visibility, icon and hex color. Choose Expedition, Gem Route or Letters for the landmarks. The player marker defaults to the rotating Expedition pointer.
+- **Nucleus → CN Rewards** groups the animation, drop chances, timing, effects and audio controls. Try a local preview with `/kca test reward`. Briefcase Slots has more three-in-a-row layouts, slower finishes on select reveals and occasional near misses. These animations show loot you already earned.
+
+### Dungeons and party chat
+
+- Secret reports use in-game counts and can include results already displayed by Noamm. Missing counts show as **N/A**. KCA no longer asks for personal Hypixel keys or polls player profiles for secrets.
+- Dungeon PBs can use cached Skyblocker profile data or local KCA records. Profile scans no longer initiate requests through FishMod or Skyblocker. If no profile is cached, use Tiered Achievements to sync Nucleus runs and **Edit sets** to enter your tool count.
+- **!pb** shows the responding player's lobby and all-time Nucleus records. Use **!pb playername** to address a specific KCA player. Add **help** after a command to see its guide. Invalid arguments no longer trigger usage replies.
+
+### Dyes and controls
+
+- **General → Dyes** predicts Vincent’s 2× and 3× dye rotations. Browse six SkyBlock years at a time or jump back to the current year.
+- Minecraft’s keybind menu now includes shortcuts for KCA, the HUD editor, the Hollows map editor and pausing or resuming a Nucleus run. Inventory controls follow the selected KCA typeface. Map and menu icons account for uneven transparent borders.
+
 ## 1.21 series
 
 **KCA 1.21.6 ships December 17, 2026 for Minecraft 26.2 and 26.3.** Both builds include the full 1.21 series since [1.20.3](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.20.3...v1.21.6).
@@ -37,7 +58,7 @@
 ### HUDs and navigation
 
 - **General → Appearance → Set all HUD styles** applies one style across the supported HUDs. You can still override them individually. Simple uses Classic for the chest overlay. Disabled chest overlays stay off.
-- Timer styles save independently. Gameplay has more room below Timer. CN Gambling opens directly, with Sounds and Themes still available through search and the section bar.
+- Timer styles save independently. Gameplay has more room below Timer. CN Rewards opens directly, with Sounds and Themes still available through search and the section bar.
 - Search includes settings, descriptions, tabs and party command aliases. Each build updates its search list from the settings screens.
 
 ### Party chat and resource packs
@@ -51,27 +72,27 @@
 
 ### Finding a setting
 
-- The home screen is a draggable diamond map inside the KCA window. Click Nucleus to reveal Speedruns, Waypoints, and Gambling. Hover one to reveal its shortcuts. The highlighted path stays connected to the open branch when you move the pointer away.
+- The home screen is a draggable diamond map inside the KCA window. Click Nucleus to reveal Speedruns, Waypoints, and CN Rewards. Hover one to reveal its shortcuts. The highlighted path stays connected to the open branch when you move the pointer away.
 - Escape goes back one level immediately. Inside settings, the bottom rail marks the active section with a filled diamond. Hold the pointer at either end to scroll through more sections.
 - NPC highlights lives under Waypoints. Opening General keeps Timer and Music visible on the map. The portrait opens the art credits, and the home button beside search takes you back to the map.
 
 ### Editing settings and previewing rewards
 
 - Settings pages use a common layout for controls and HUD previews. See a sample Purple Pad countdown in each timer style, check your speedrun display, or preview crystal icons in the chosen order and layout.
-- In **CN Gambling**, the Animation tab starts with the enable switch and game choice. Drop chances, Timing, Effects and Audio each have a tab. Test animation is available from every tab. Open the separate 3D reward preview, drag the item to rotate it, adjust its size, and replay the spin before applying the pose.
+- In **CN Rewards**, the Animation tab starts with the enable switch and game choice. Drop chances, Timing, Effects and Audio each have a tab. Test animation is available from every tab. Open the separate 3D reward preview, drag the item to rotate it, adjust its size, and replay the spin before applying the pose.
 - In **Dungeons → Secrets and rooms**, edit the secrets message in a movable window over the settings page. Nucleus run history also uses the updated menu typography and controls.
 
 ### Crystal Nucleus runs
 
 - During Briefcase Slots and Crystal Vault cinematics, KCA suppresses the gameplay HUD and delays the final reward title until the reveal. Vault and Loot Ladder cues follow animation timing.
 - Ordinary Briefcase wins can land three matching symbols anywhere on the six reels, including the last reel. Quick Claw, Jade Dye and Divan’s Alloy keep their six-symbol jackpot. The animation displays the server’s reward.
-- Edit all eight reward headings together under **CN Gambling → Effects → Customize → Reward titles**.
+- Edit all eight reward headings together under **CN Rewards → Effects → Customize → Reward titles**.
 - The pet reminder checks for five collected crystals or a Metal Detector in hand in the Mines of Divan.
 
 ### Appearance and performance
 
 - **General → Appearance** offers Book Serif by default, a Minecraft font option, a choice of diamond or pill switches, a selection color, and an animation speed. The smaller diamond switches retain their click areas.
-- The home portrait has a frame and ribbon. You can pin Marin or use the rotating gallery. SkyBlock item art includes the Living Timecharm for Timer and the High Class Archfiend Dice for Gambling.
+- The home portrait has a frame and ribbon. You can pin Marin or use the rotating gallery. SkyBlock item art includes the Living Timecharm for Timer and the High Class Archfiend Dice for CN Rewards.
 - The menu reuses branch geometry and text layout, pages the rail without rebuilding the full settings screen, and draws the winter snowbank in one pass at typical window sizes.
 
 ## 1.17.14 · November 29, 2026

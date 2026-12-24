@@ -153,19 +153,20 @@ public final class KcaCommands {
     }
 
     private static int printPersonalBest(CommandContext<FabricClientCommandSource> ctx) {
-        long best = NucleusMod.SPEEDRUN.bestTotalMs;
-        if (best < 0) return reply(ctx, personalBest());
-        ctx.getSource().sendFeedback(Component.literal("Crystal Nucleus  ").withColor(0xFFB2D1)
-            .append(Component.literal("PB  ").withColor(0xB0A6AD))
-            .append(Component.literal(com.nucleus.SpeedrunStore.fmt(best)).withColor(0xFFE19C))
-            .append(Component.literal(NucleusMod.SPEEDRUN.lobbyRecords.time()<0 ? "" :
-                "   Lobby PB  "+com.nucleus.SpeedrunStore.fmt(NucleusMod.SPEEDRUN.lobbyRecords.time())).withColor(0x85E4DE)));
+        var store=NucleusMod.SPEEDRUN;
+        ctx.getSource().sendFeedback(Component.literal("Nucleus PB  ").withColor(0xFFB2D1)
+            .append(Component.literal("Lobby: "+pbTime(store.lobbyRecords.time())).withColor(0x85E4DE))
+            .append(Component.literal("  |  All-time: "+pbTime(store.bestTotalMs)).withColor(0xFFE19C)));
         return 1;
     }
 
+    private static String pbTime(long millis){
+        return millis<0 ? "none" : com.nucleus.SpeedrunStore.fmt(millis);
+    }
+
     public static String personalBest(){
-        long best=NucleusMod.SPEEDRUN.bestTotalMs;
-        return best<0?"No completed Nucleus run recorded yet.":"Nucleus PB: "+com.nucleus.SpeedrunStore.fmt(best);
+        var store=NucleusMod.SPEEDRUN;
+        return "Nucleus PB | Lobby: "+pbTime(store.lobbyRecords.time())+" | All-time: "+pbTime(store.bestTotalMs);
     }
 
 	private static int openGui(CommandContext<FabricClientCommandSource> ctx) {

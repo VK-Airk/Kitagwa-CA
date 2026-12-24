@@ -198,7 +198,7 @@ public final class Achievements {
 			MEDIUM, Kind.EVENT, 3),
 		new Entry("nightshift", "Night Shift", "Finish a Nucleus run between 2 and 5 AM",
 			MEDIUM, Kind.EVENT, 0),
-		new Entry("ouch", "Ouch", "Have the gambling wheel land right next to Divan's Alloy",
+		new Entry("ouch", "Ouch", "Have the reward wheel land right next to Divan's Alloy",
 			MEDIUM, Kind.EVENT, 0),
 	};
 
@@ -257,7 +257,7 @@ public final class Achievements {
 	}
 
 	/** Old bundle drop ids -> new split entries (kept for JackpotDetector). */
-	private static final Map<String, String> GAMBLER_IDS = Map.of(
+	private static final Map<String, String> REWARD_IDS = Map.of(
 		"fragment", "g_fragment",
 		"jaderald", "g_jaderald",
 		"claw", "g_claw",
@@ -420,7 +420,7 @@ public final class Achievements {
 	}
 
 	/**
-	 * One-time migration from the old grouped model (runner/speed/gambler
+	 * One-time migration from the old grouped model (runner/speed/reward
 	 * tiers) into flat entries. Old fun ids carry over untouched.
 	 */
 	public static synchronized void migrateOldAchievements() {
@@ -446,7 +446,7 @@ public final class Achievements {
 				changed |= store.unlockedFun.add(timeIds[i]);
 			}
 		}
-		Integer gt = store.unlockedTiers.get("gambler");
+		Integer gt = store.unlockedTiers.get("reward");
 		if (gt != null) {
 			for (int i = 0; i <= gt && i < gIds.length; i++) {
 				changed |= store.unlockedFun.add(gIds[i]);
@@ -795,13 +795,13 @@ public final class Achievements {
 		}
 	}
 
-	public static void onGamblerDrop(String gamblerId) {
+	public static void onRewardDrop(String rewardId) {
         if(!dev.purplepad.KcaEdition.GENERAL)return;
-		String entryId = GAMBLER_IDS.get(gamblerId);
+		String entryId = REWARD_IDS.get(rewardId);
 		if (entryId != null) {
 			unlockFun(entryId);
 		}
-		if (NucleusMod.SPEEDRUN.gamblerDrops.add(gamblerId)) {
+		if (NucleusMod.SPEEDRUN.rewardDrops.add(rewardId)) {
 			NucleusMod.SPEEDRUN.save();
 		}
 	}
