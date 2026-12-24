@@ -6,7 +6,6 @@ KCA is a client-side Fabric mod for Hypixel SkyBlock. Download the JAR that matc
 | --- | --- | --- |
 | **26.3** | **1.22.7** | [Download for Minecraft 26.3](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.22.7/downloads/KCA-1.22.7-mc26.3.jar) |
 | **26.2** | **1.22.7** | [Download for Minecraft 26.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.22.7/downloads/KCA-1.22.7-mc26.2.jar) |
-| 26.1.2 (legacy) | 1.13.12 | [Download for Minecraft 26.1.2](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.13.12/KCA-1.13.12-mc26.1.2.jar) |
 
 The [1.22 series](CHANGELOG.md#122-series) adds lobby route recording, a map icon editor, Vincent dye predictions and key-free dungeon reports. [Changes since 1.21.6](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.21.6...v1.22.7) · [Minecraft 26.3 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.3) · [Minecraft 26.2 source](https://github.com/VK-Airk/Kitagwa-CA/tree/mc26.2)
 
