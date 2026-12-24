@@ -31,9 +31,7 @@ public class SpeedrunStore {
 		.resolve("nucleus")
 		.resolve("speedrun.json");
 
-	public static final List<String> DEFAULT_ORDER = List.of(
-		"yolkar", "amber", "sapphire", "tool", "jade", "amethyst", "topaz"
-	);
+	public static final List<String> DEFAULT_ORDER = com.nucleus.client.RouteLearner.DEFAULT_ORDER;
 
 	public static final Map<String, String> NAMES = Map.of(
 		"yolkar", "Give egg",
@@ -84,12 +82,21 @@ public class SpeedrunStore {
 
 	public List<String> order = new ArrayList<>(DEFAULT_ORDER);
     private transient List<NucleusConfig.Gem> crystalRoute;
+    private transient List<String> crystalSource;
+    public List<String> activeOrder() {
+        return lobbyRecords.route() == null ? order : lobbyRecords.route();
+    }
+    public void setLobbyRoute(List<String> route) {
+        lobbyRecords.route(route, com.nucleus.client.LobbyDay.worldTicks(), System.currentTimeMillis());
+        save();
+    }
     /** Every crystal is required even when its checkpoint isn't timed. */
     public List<NucleusConfig.Gem> crystalRoute() {
-        if (crystalRoute == null) {
+        if (crystalRoute == null || crystalSource != activeOrder()) {
+            crystalSource = activeOrder();
             var gems = new java.util.LinkedHashSet<NucleusConfig.Gem>();
             var all = NucleusConfig.Gem.values();
-            for (String id : order) for (var gem : all) if (gem.id.equals(id)) gems.add(gem);
+            for (String id : activeOrder()) for (var gem : all) if (gem.id.equals(id)) gems.add(gem);
             java.util.Collections.addAll(gems, all);
             crystalRoute = List.copyOf(gems);
         }
@@ -106,8 +113,9 @@ public class SpeedrunStore {
 	public Map<String, List<Long>> segmentHistory = new HashMap<>();
 	/** Cumulative split times of the best-total run, split id -> time. */
 	public Map<String, Long> bestRunSplits = new HashMap<>();
-	/** Gambler item ids dropped (fragment/jaderald/claw/alloy/jade). */
-	public Set<String> gamblerDrops = new HashSet<>();
+	/** Reward item ids dropped (fragment/jaderald/claw/alloy/jade). */
+	@com.google.gson.annotations.SerializedName(value="rewardDrops", alternate={"gamblerDrops"})
+	public Set<String> rewardDrops = new HashSet<>();
 	/** Epoch millis of own Divan's Alloy drops, oldest first. */
 	public List<Long> alloyDrops = new ArrayList<>();
 	/** Epoch millis of own Epic Bal pet drops, oldest first. */
@@ -153,6 +161,8 @@ public class SpeedrunStore {
 	public List<Long> runTotals = new ArrayList<>();
 	/** Finished nucleus-run count (achievement progress). */
 	public long completedRuns = 0;
+    // Actual loot bundles only, independent of the stopwatch and manual total.
+    public BriefcaseStreak briefcase=new BriefcaseStreak();
     public long remainingToolSets;
     private transient long lastTools, lastGoal, lastRuns;
     private transient String toolsText, goalText;
@@ -290,8 +300,8 @@ public class SpeedrunStore {
 			if (loaded.bestRunSplits != null) {
 				bestRunSplits = new HashMap<>(loaded.bestRunSplits);
 			}
-			if (loaded.gamblerDrops != null) {
-				gamblerDrops = new HashSet<>(loaded.gamblerDrops);
+			if (loaded.rewardDrops != null) {
+				rewardDrops = new HashSet<>(loaded.rewardDrops);
 			}
 			if (loaded.alloyDrops != null) {
 				alloyDrops = new ArrayList<>(loaded.alloyDrops);
@@ -355,12 +365,15 @@ public class SpeedrunStore {
 				}
 			}
 			completedRuns = Math.max(0, loaded.completedRuns);
+            briefcase = loaded.briefcase==null?new BriefcaseStreak():loaded.briefcase;
             manualRunTotal=Math.max(-1,loaded.manualRunTotal);
             remainingToolSets=Math.max(0,loaded.remainingToolSets);
             runGoal=Math.max(1,loaded.runGoal);
 			dungeonTotals = loaded.dungeonTotals == null ? new HashMap<>() : new HashMap<>(loaded.dungeonTotals);
 			if (loaded.unlockedTiers != null) {
 				unlockedTiers = new HashMap<>(loaded.unlockedTiers);
+				Integer previous = unlockedTiers.remove("gambler");
+				if (previous != null) unlockedTiers.merge("reward", previous, Math::max);
 			}
 			speedTimerX = loaded.speedTimerX;
 			speedTimerY = loaded.speedTimerY;
@@ -382,7 +395,7 @@ public class SpeedrunStore {
 	}
 
 	/**
-	 * Resets all achievements (tiers, fun feats, gambler drops, alloy and
+	 * Resets all achievements (tiers, fun feats, reward drops, alloy and
 	 * Bal pet counts, completed-run counter). Run history, bests and
 	 * averages are kept.
 	 */
@@ -391,11 +404,12 @@ public class SpeedrunStore {
 		funRepeats = new HashMap<>();
 		revealedHints = new HashSet<>();
 		unlockedTiers = new HashMap<>();
-		gamblerDrops = new HashSet<>();
+		rewardDrops = new HashSet<>();
 		alloyDrops = new ArrayList<>();
 		epicBalDrops = new ArrayList<>();
 		legendaryBalDrops = new ArrayList<>();
 		completedRuns = 0;
+        briefcase.landed();
         manualRunTotal=-1;
 		dungeonTotals.clear();
 		save();
@@ -403,6 +417,7 @@ public class SpeedrunStore {
 
 	/** Resets settings to defaults; run records and achievements are kept. */
 	public void resetSettings() {
+        lobbyRecords.route(null, -1, 0);
         order = new ArrayList<>(DEFAULT_ORDER);
         crystalRoute = null;
 		enabled = new HashMap<>();
@@ -426,7 +441,7 @@ public class SpeedrunStore {
 	/** Enabled split ids in user order (snapshot for a run). */
 	public List<String> enabledOrderedIds() {
 		List<String> out = new ArrayList<>();
-		for (String id : order) {
+		for (String id : activeOrder()) {
 			if (isEnabled(id)) {
 				out.add(id);
 			}
@@ -443,25 +458,20 @@ public class SpeedrunStore {
 		return out;
 	}
 
-	public void moveUp(String id) {
-		int i = order.indexOf(id);
-		if (i > 0) {
-			order.set(i, order.get(i - 1));
-			order.set(i - 1, id);
-            crystalRoute = null;
-			save();
-		}
-	}
+    /** Insertion by final index. A drag writes once, on release. */
+    public void moveSplit(String id, int to) {
+        var order = new ArrayList<>(activeOrder());
+        int from = order.indexOf(id);
+        if (from < 0 || to < 0 || to >= order.size() || from == to || "place".equals(id)) return;
+        order.add(to, order.remove(from));
+        if (lobbyRecords.route() != null) { setLobbyRoute(order); return; }
+        this.order = order;
+        crystalRoute = null;
+        save();
+    }
 
-	public void moveDown(String id) {
-		int i = order.indexOf(id);
-		if (i >= 0 && i < order.size() - 1) {
-			order.set(i, order.get(i + 1));
-			order.set(i + 1, id);
-            crystalRoute = null;
-			save();
-		}
-	}
+    public void moveUp(String id) { moveSplit(id, activeOrder().indexOf(id) - 1); }
+    public void moveDown(String id) { moveSplit(id, activeOrder().indexOf(id) + 1); }
 
 	/**
 	 * Records a finished run. Returns true if it is a new best total.

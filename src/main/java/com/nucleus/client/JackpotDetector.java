@@ -90,6 +90,9 @@ public final class JackpotDetector {
             if(!forcePending)return;
             if(featured==null || priority(drop)>priority(featured)){featured=drop;featuredGem=gem;}
         }else if(rollOdds(animationOdds(drop))){
+            // Never let a later fragment replace a better reel reward from the same bundle.
+            if(featured!=null && JackpotAnimation.hasSlots() && priority(featured)>=priority(drop))return;
+            featured=drop;
             if(gem!=null)JackpotAnimation.setFlawless(gem[0],gem[1]);
             JackpotAnimation.start(drop);
         }
@@ -105,6 +108,7 @@ public final class JackpotDetector {
     }
 
     public static void reset() {
+        NucleusMod.SPEEDRUN.briefcase.leave();
         forcedBundle=false;forcePending=false;featured=null;featuredGem=null;
         bundleLinesAt=0;
         BUNDLE_LINES.clear();
@@ -142,8 +146,8 @@ public final class JackpotDetector {
 		return null;
 	}
 
-	/** Gambler achievement item on a line (also covers fragment/jaderald). */
-	public static String matchGamblerItem(String colorlessNorm) {
+	/** Reward achievement item on a line (also covers fragment/jaderald). */
+	public static String matchRewardItem(String colorlessNorm) {
 		if (colorlessNorm.contains("divan fragment")) {
 			return "fragment";
 		}
@@ -185,8 +189,16 @@ public final class JackpotDetector {
 		// Bundle block start: "  CRYSTAL NUCLEUS LOOT BUNDLE" (tracked for
 		// SkyHanni parity; matching below does not depend on it).
 		if (trimmed.startsWith("crystal nucleus loot bundle")) {
-            if (SkyBlockDetector.isOnSkyBlock()) ToolSets.completedBundle();
-            finishForced();forcedBundle=forcePending=(NucleusMod.CONFIG.everyBundle || NucleusMod.CONFIG.rewardReveal == com.nucleus.NucleusConfig.Reveal.Uncover) && NucleusMod.CONFIG.jackpotEnabled;
+            if (System.currentTimeMillis()-bundleLinesAt<2000) return;
+            finishForced();
+            if(SkyBlockDetector.isOnSkyBlock()){
+                var store=NucleusMod.SPEEDRUN;
+                boolean toolsChanged=ToolSets.completedBundle();
+                boolean streakChanged=store.briefcase.nextBundle();
+                // General saves the streak with the bundle achievement update.
+                if(toolsChanged || (streakChanged && !dev.purplepad.KcaEdition.GENERAL))store.save();
+            }else NucleusMod.SPEEDRUN.briefcase.leave();
+            forcedBundle=forcePending=(NucleusMod.CONFIG.everyBundle || NucleusMod.CONFIG.rewardReveal == com.nucleus.NucleusConfig.Reveal.Uncover) && NucleusMod.CONFIG.jackpotEnabled;
             featured=null;featuredGem=null;
 			Achievements.closeBundle();
 			Achievements.openBundle();
@@ -265,9 +277,9 @@ public final class JackpotDetector {
             else if(n.contains("divan fragment") || n.contains("divans fragment"))offer(DropType.DIVAN_FRAGMENT,null);
             else if(n.contains("gemstone mixture"))offer(DropType.GEMSTONE_MIXTURE,null);
             else if(n.contains("flawless"))offer(DropType.FLAWLESS_GEMSTONE,flawlessParts(n));
-			String g = matchGamblerItem(n);
+			String g = matchRewardItem(n);
 			if (g != null) {
-				Achievements.onGamblerDrop(g);
+				Achievements.onRewardDrop(g);
 			}
 			if (n.contains("jaderald")) {
 				// Stacked loot prints once with an amount ("2x Jaderald"
@@ -285,7 +297,7 @@ public final class JackpotDetector {
 
 		// Non-indented lines: only announcement-backed drops count. A player
 		// typing "I got a quick claw!" — or even "RARE DROP! quick claw" —
-		// in chat must never fire the animation or the gambler achievements.
+		// in chat must never fire the animation or the reward achievements.
 		String n = norm(raw);
 		if (ChatLines.isPlayerChat(n)) {
 			return;
@@ -297,9 +309,9 @@ public final class JackpotDetector {
 		if (t != null && rollOdds(animationOdds(t))) {
 			JackpotAnimation.start(t);
 		}
-		String g = matchGamblerItem(n);
+		String g = matchRewardItem(n);
 		if (g != null) {
-			Achievements.onGamblerDrop(g);
+			Achievements.onRewardDrop(g);
 		}
 		if (n.contains("divans alloy")) {
 			Achievements.onAlloyAnnouncement(System.currentTimeMillis());

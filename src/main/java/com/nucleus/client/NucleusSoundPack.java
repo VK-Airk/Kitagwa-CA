@@ -6,7 +6,7 @@ import net.minecraft.sounds.SoundEvents;
 import com.nucleus.NucleusMod;
 
 /**
- * Gambling sound packs: which sounds the wheel animation uses for the peg
+ * Reward sound packs: which sounds the wheel animation uses for the peg
  * clicks, and the win screen's
  * counting, tier breaks, jingles and lock. One per Crystal
  * Hollows area, unlocked at the same achievement shares as the menu
@@ -155,7 +155,7 @@ public final class NucleusSoundPack {
 
 	/** The pack in use: the chosen one if unlocked, else Classic. */
 	public static Pack current() {
-		String id = NucleusMod.CONFIG.gambleSoundPack;
+		String id = NucleusMod.CONFIG.rewardSoundPack;
 		for (Pack p : PACKS) {
 			if (p.id().equals(id)) {
 				return unlocked(p) ? p : PACKS[0];
@@ -166,7 +166,7 @@ public final class NucleusSoundPack {
 
 	public static void select(Pack p) {
 		if (p != null && unlocked(p)) {
-			NucleusMod.CONFIG.gambleSoundPack = p.id();
+			NucleusMod.CONFIG.rewardSoundPack = p.id();
 			NucleusMod.CONFIG.save();
 		}
 	}

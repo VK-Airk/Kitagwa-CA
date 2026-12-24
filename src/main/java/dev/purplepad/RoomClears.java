@@ -8,6 +8,8 @@ import java.util.function.BiConsumer;
 /** Attributes the first observed checkmark on a connected room to the players inside it. */
 final class RoomClears {
     private final BitSet completed = new BitSet(36);
+    private final BitSet previouslyCleared = new BitSet(36), checked = new BitSet(36);
+    private final int[] parents = new int[36];
     private boolean started;
 
     void reset() {
@@ -18,7 +20,6 @@ final class RoomClears {
     void update(byte[] map, int left, int top, int size, Map<String,Integer> positions,
                 BiConsumer<Integer,List<String>> credit) {
         int stride = size + 4;
-        int[] parents = new int[36];
         for (int i=0; i<36; i++) parents[i]=i;
         for (int i=0; i<36; i++) {
             int x=left+(i%6)*stride+size/2, z=top+(i/6)*stride+size/2;
@@ -26,7 +27,8 @@ final class RoomClears {
             if (i%6<5 && roomColor(pixel(map,x+stride/2,z-4))) join(parents,i,i+1);
             if (i/6<5 && roomColor(pixel(map,x-4,z+stride/2))) join(parents,i,i+6);
         }
-        BitSet previouslyCleared = new BitSet(36), checked = new BitSet(36);
+        previouslyCleared.clear();
+        checked.clear();
         for (int i=0; i<36; i++) {
             int x=left+(i%6)*stride, z=top+(i/6)*stride;
             int type=pixel(map,x,z), center=pixel(map,x+size/2,z+size/2);
@@ -41,7 +43,8 @@ final class RoomClears {
         }
         if (started) {
             checked.andNot(previouslyCleared);
-            for (int group : checked.stream().toArray()) {
+            for (int next=checked.nextSetBit(0);next>=0;next=checked.nextSetBit(next+1)) {
+                int group=next;
                 var names=positions.entrySet().stream().filter(e->root(parents,e.getValue())==group)
                     .map(Map.Entry::getKey).toList();
                 if (!names.isEmpty()) credit.accept(group,names);

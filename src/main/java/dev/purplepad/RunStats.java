@@ -2,7 +2,6 @@ package dev.purplepad;
 
 import com.nucleus.client.KcaChat;
 
-import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -17,9 +16,6 @@ import java.util.*;
 import java.util.regex.Pattern;
 import java.nio.file.*;
 import java.io.*;
-import java.net.*;
-import java.net.http.*;
-import java.time.Duration;
 
 public final class RunStats {
     enum Lowest { OFF, LOCAL, PARTY }
@@ -116,8 +112,7 @@ public final class RunStats {
     private static net.minecraft.client.multiplayer.ClientLevel preRunLevel;
     private static String completedFloor="";
     private static long completionTime=-1;
-    private static int age,deadline,readUntil,session,query,roomSize,originX,originZ;
-    private static final String API_KEY=System.getenv("KCA_HYPIXEL_API_KEY");
+    private static int age,deadline,readUntil,query,roomSize,originX,originZ;
     private static final class Player {
         final Set<Integer> solo=new HashSet<>(),shared=new HashSet<>();
         int deaths;
@@ -126,17 +121,16 @@ public final class RunStats {
         ClearReport.Counts finalCounts;
         long secrets(){
             if(finalCounts!=null)return finalCounts.secrets();
-            return command.delta(finishing).or(()->api.delta(finishing))
-                .or(command::bossCheckpoint).or(api::bossCheckpoint).orElse(-1L);
+            return command.delta(finishing).or(command::bossCheckpoint).orElse(-1L);
         }
         int soloCount(){return finalCounts==null?solo.size():finalCounts.solo();}
         int sharedCount(){return finalCounts==null?shared.size():finalCounts.shared();}
-        final SecretSamples command, api = new SecretSamples();
+        final SecretSamples command;
         Player(String name){command=commandSamples.computeIfAbsent(name,k->new SecretSamples());}
         String line(String name) { return line(name,false); }
         String line(String name,boolean compact) {
             long measured=secrets();
-            String secrets=measured<0?"?":Long.toString(measured);
+            String secrets=measured<0?(finishing?"N/A":"…"):Long.toString(measured);
             var c=com.nucleus.NucleusMod.CONFIG;
             return SecretMessage.format(messageTemplate,name,soloCount(),sharedCount(),secrets,deaths,compact,c.secretColor,c.roomColor);
         }
@@ -195,7 +189,7 @@ public final class RunStats {
         ClientPlayConnectionEvents.DISCONNECT.register((h,c)->worldChanged(false));
         ClientTickEvents.END_CLIENT_TICK.register(RunStats::tick);
         // Fabric may hide a reply before the normal GAME event can deliver it.
-        ClientReceiveMessageEvents.ALLOW_GAME.register((message,overlay)->overlay || !receiveSecrets(message.getString()));
+        ClientReceiveMessageEvents.ALLOW_GAME.register((message,overlay)->overlay || !readingSecrets() || !receiveSecrets(message.getString()));
         HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,Identifier.fromNamespaceAndPath("kca","run_stats"),(g,d)->{
             var mc=Minecraft.getInstance();
             if(!PurplePadClient.hudEnabled()||!active||!hud||!inDungeon||mc.player==null||mc.gui.hud.isHidden()||mc.gui.screen() instanceof com.nucleus.client.MoveHudScreen||mc.gui.screen() instanceof GuiSettingsScreen||mc.gui.screen() instanceof RunHudEditor)return;
@@ -247,7 +241,7 @@ public final class RunStats {
         if(!sameConnection){clearStreak();lastLowest=List.of();}
         reset();observedLevel=null;inDungeon=false;locationTicks=0;
     }
-    static void reset(){completedFloor="";completionTime=-1;displayStamp=-1;session++;active=false;finishing=false;inBoss=false;bossSample=false;secretReply.reset();preRunLevel=null;preRunUntil=0;party.clear();commandSamples.clear();lastMap=null;liveRoster=List.of();clears.reset();age=query=readUntil=roomSize=pendingStart=missingLocation=0;}
+    static void reset(){completedFloor="";completionTime=-1;displayStamp=-1;active=false;finishing=false;inBoss=false;bossSample=false;secretReply.reset();preRunLevel=null;preRunUntil=0;party.clear();commandSamples.clear();lastMap=null;liveRoster=List.of();clears.reset();age=query=readUntil=roomSize=pendingStart=missingLocation=0;}
     private static void startRun(Minecraft mc){
         var early=preRunWindow(mc)?new TreeMap<>(commandSamples):null;
         reset();
@@ -300,44 +294,24 @@ public final class RunStats {
         }
     }
     private static List<String> refreshParty(Minecraft mc){
-        List<String> live=new ArrayList<>();
-        if(mc.getConnection()==null)return live;
-        var infos=new ArrayList<>(mc.getConnection().getListedOnlinePlayers());
-        infos.sort(Comparator.comparing(i->i.getProfile().name()));
-        for(var i:infos){
+        if(mc.getConnection()==null)return List.of();
+        // Map decorations follow tab profile order, which can differ from display names.
+        var live=new TreeMap<String,String>();
+        for(var i:mc.getConnection().getListedOnlinePlayers()){
             var display=i.getTabListDisplayName();if(display==null)continue;
             var m=TAB.matcher(com.nucleus.client.HollowsDetector.stripFormatting(display.getString()).trim());
             if(!m.matches())continue;
             String name=m.group(1);
             var player=party.computeIfAbsent(name,Player::new);
             if(!m.group(2).equalsIgnoreCase("DEAD"))player.role=m.group(2);
-            if(!m.group(2).equalsIgnoreCase("DEAD")&&!name.equals(mc.player.getScoreboardName()))live.add(name);
+            if(!m.group(2).equalsIgnoreCase("DEAD")&&!name.equals(mc.player.getScoreboardName()))live.put(i.getProfile().name(),name);
         }
-        return live;
+        return List.copyOf(live.values());
     }
     private static void sample(Minecraft mc,boolean last){
         if(mc.getConnection()==null||mc.player==null)return;
-        secretReply.reset();boolean checkpoint=last && !finishing;bossSample=checkpoint;readUntil=age+95;int serial=++query;
+        secretReply.reset();bossSample=last && !finishing;readUntil=age+95;query++;
         mc.getConnection().sendCommand("secretcount");
-        if(API_KEY==null||API_KEY.isBlank())return;
-        int generation=session;
-        // Keep API and command samples separate; their lifetime totals may update at different times.
-        for(var entry:party.entrySet()){
-            var info=mc.getConnection().getPlayerInfo(entry.getKey());
-            if(info==null)continue;
-            var request=HttpRequest.newBuilder(URI.create("https://api.hypixel.net/v2/player?uuid="+info.getProfile().id()))
-                .header("API-Key",API_KEY).timeout(Duration.ofSeconds(4)).build();
-            var player=entry.getValue();
-            Http.client.sendAsync(request,HttpResponse.BodyHandlers.ofString()).thenAccept(response->{
-                if(response.statusCode()!=200)return;
-                var achievements=JsonParser.parseString(response.body()).getAsJsonObject().getAsJsonObject("player").getAsJsonObject("achievements");
-                if(achievements==null||!achievements.has("skyblock_treasure_hunter"))return;
-                long value=achievements.get("skyblock_treasure_hunter").getAsLong();
-                mc.execute(()->{if(session==generation&&query==serial){
-                    if(checkpoint)player.api.recordBoss(value);else player.api.record(value,serial,last);
-                }});
-            }).exceptionally(e->null);
-        }
     }
     private static void finishReport(Minecraft mc,boolean sameWorld){
         if(completionTime>0 && !completedFloor.isEmpty() && !completedFloor.equals("E"))
@@ -415,13 +389,14 @@ public final class RunStats {
     private static void local(Minecraft mc,String line){
         mc.gui.hud.getChat().addClientSystemMessage(Component.literal(KcaChat.PREFIX + "§r"+line));
     }
-    private static class Http {static final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();}
     private static boolean preRunWindow(Minecraft mc){
         return preRunLevel!=null && preRunLevel==mc.level && System.nanoTime()<preRunUntil;
     }
+    private static boolean readingSecrets(){
+        return active ? query!=0 && age<=readUntil : preRunWindow(Minecraft.getInstance());
+    }
     private static boolean receiveSecrets(String text){
-        if(!com.nucleus.NucleusMod.CONFIG.kcaEnabled || !tracking())return false;
-        if(active ? query==0 || age>readUntil : !preRunWindow(Minecraft.getInstance()))return false;
+        if(!com.nucleus.NucleusMod.CONFIG.kcaEnabled || !tracking() || !readingSecrets())return false;
         return secretReply.read(text,(name,total)->{
             var counts=commandSamples.computeIfAbsent(name,k->new SecretSamples());
             if(active && bossSample)counts.recordBoss(total);

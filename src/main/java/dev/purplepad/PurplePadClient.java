@@ -34,6 +34,18 @@ public final class PurplePadClient implements ClientModInitializer {
     private static Path configPath;
     private static int previewTicks;
     private static boolean openSettings, openMain;
+    private static net.minecraft.client.KeyMapping menuKey, hudKey, mapKey;
+
+    private static net.minecraft.client.KeyMapping shortcut(String id){
+        return net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(
+            new net.minecraft.client.KeyMapping("key.kca."+id,com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,
+                com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(),com.nucleus.client.NucleusKeybinds.KCA_CATEGORY));
+    }
+    private static boolean pressed(net.minecraft.client.KeyMapping key){
+        if(key==null || !key.consumeClick())return false;
+        while(key.consumeClick()){}
+        return true;
+    }
     static void openTimer(net.minecraft.client.gui.screens.Screen menu) {
         Minecraft.getInstance().gui.setScreen(new TimerHudEditor(menu,config.copy()));
     }
@@ -43,6 +55,9 @@ public final class PurplePadClient implements ClientModInitializer {
     }
 
     @Override public void onInitializeClient() {
+        menuKey=shortcut("open_menu");
+        if(KcaEdition.HAS_HUD)hudKey=shortcut("edit_hud");
+        if(KcaEdition.NUCLEUS)mapKey=shortcut("map_settings");
         if(KcaEdition.KUUDRA || KcaEdition.DUNGEONS)CombatDisplay.register();
         if(KcaEdition.KUUDRA)ClientCommandRegistrationCallback.EVENT.register((dispatcher,context)->
             dispatcher.register(literal("kca").then(literal("crimson").executes(c->KcaMenu.openCrimson())).then(literal("kuudra").executes(c->KcaMenu.openKuudra()))));
@@ -82,9 +97,9 @@ public final class PurplePadClient implements ClientModInitializer {
                 +(KcaEdition.KUUDRA?" | /kca crimson | /kca kuudra":"")
                 +(KcaEdition.HAS_HUD?" | /kca hud":""))));
             var previews=literal("test");
-            if(KcaEdition.NUCLEUS)previews.then(literal("gamble").executes(test(c->{
+            if(KcaEdition.NUCLEUS)previews.then(literal("reward").executes(test(c->{
                     var cfg=com.nucleus.NucleusMod.CONFIG;
-                    if(!cfg.showGameplayHud || !cfg.jackpotEnabled)return reply(c.getSource(),"Enable Gameplay HUD and Gambling animation to see the preview.");
+                    if(!cfg.showGameplayHud || !cfg.jackpotEnabled)return reply(c.getSource(),"Enable Gameplay HUD and Reward animation to see the preview.");
                     com.nucleus.client.JackpotAnimation.startPreview(cfg.jackpotPreview);
                     return 1;
                 })));
@@ -100,7 +115,7 @@ public final class PurplePadClient implements ClientModInitializer {
                 })));
             if(KcaEdition.HAS_HUD){
                 previews.executes(test(c->reply(c.getSource(),"/kca test "
-                    +(KcaEdition.NUCLEUS?"gamble | debug | unlock | season ":"")
+                    +(KcaEdition.NUCLEUS?"reward | debug | unlock | season ":"")
                     +(KcaEdition.DUNGEONS?"timer | secrets | report | lowest":""))));
                 root.then(previews);
             }
@@ -110,7 +125,13 @@ public final class PurplePadClient implements ClientModInitializer {
                 .executes(c -> placeWaypoints(c.getSource(), com.nucleus.NucleusMod.CONFIG.useReferenceOffsets)))));
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            boolean menu=pressed(menuKey),hud=pressed(hudKey),map=pressed(mapKey);
             if(openMain){openMain=false;client.gui.setScreen(new KcaMenu(KcaMenu.Page.ROOT));}
+            else if(client.player!=null && client.gui.screen()==null){
+                if(menu)client.gui.setScreen(new KcaMenu(KcaMenu.Page.ROOT));
+                else if(hud)com.nucleus.client.MoveHudScreen.open(null);
+                else if(map)KcaMenu.openMapSettings(null);
+            }
         });
         if(!KcaEdition.DUNGEONS)return;
         configPath = FabricLoader.getInstance().getConfigDir().resolve("purple-pad-timer.json");

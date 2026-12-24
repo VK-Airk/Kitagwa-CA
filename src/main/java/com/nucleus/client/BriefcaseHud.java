@@ -1,8 +1,7 @@
 package com.nucleus.client;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import com.nucleus.client.JackpotAnimation.DropType;
+import java.util.concurrent.ThreadLocalRandom;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.Minecraft;
@@ -12,58 +11,49 @@ import net.minecraft.resources.Identifier;
 
 /** Two banks of three reels share one hinged lid. The matched item releases both catches. */
 final class BriefcaseHud {
-    static final int SPIN_MS=11200;
-    // Increasing gaps between clicks, followed by a beat to read the full payline.
-    private static final int[] STOPS_MS={500,1360,2750,4700,7300,9900};
-    private static final int[] WIN_INDEX=new int[STOPS_MS.length];
-    private static final int[] MISS_INDEX=new int[STOPS_MS.length];
-    private static final Identifier[][] STRIPS=new Identifier[6][JackpotAnimation.DropType.values().length];
-    private static final TextureAtlasSprite[][] ATLAS_STRIPS=new TextureAtlasSprite[STRIPS.length][STRIPS[0].length];
+    private static final DropType[] DROPS=DropType.values();
+    private static final int[] TARGET=new int[6];
+    private static final int[][] STRIPS=new int[6][DROPS.length];
+    private static final Identifier[] ICONS=new Identifier[DROPS.length];
+    private static final TextureAtlasSprite[] SPRITES=new TextureAtlasSprite[DROPS.length];
+    static BriefcaseBoard.Timing timing=BriefcaseBoard.Timing.NORMAL;
+    static boolean fake;
     private static final Identifier LEATHER=Identifier.withDefaultNamespace("textures/block/brown_terracotta.png");
     private static final Identifier FELT=Identifier.withDefaultNamespace("textures/block/white_wool.png");
     private static final int GOLD=0xFFE3B97B, EDGE=0xFF916744, INK=0xFF19171E;
     private static final int[] SIDES={-1,1};
 
-    static void prepare(JackpotAnimation.DropType reward,String gem){
-        var others=new ArrayList<>(List.of(JackpotAnimation.DropType.values()));
-        // Each reel needs one entry for every drop, including Bundle.
-        others.remove(reward);
-        Identifier winner=JackpotHud.dropIcon(reward,gem);
+    static long prepare(DropType reward,String gem,boolean fakeOut,float wheelSpeed){
+        var rng=ThreadLocalRandom.current();
+        var board=new BriefcaseBoard(reward,fakeOut,JackpotAnimation.nearMissEnabled(),rng);
+        timing=board.timing;
+        fake=board.kind==BriefcaseBoard.Kind.FAKE;
         var atlas=Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ITEMS);
-        boolean tease=JackpotAnimation.nearMissEnabled();
-        // Set both outcomes up front: the bundle valuation may refresh before the reveal.
-        // The last reel always lands on the actual reward. Pick its two partners without replacement.
-        boolean jackpot=switch(reward){case QUICK_CLAW,JADE_DYE,DIVANS_ALLOY -> true;default -> false;};
-        var rng=java.util.concurrent.ThreadLocalRandom.current();
-        int first=rng.nextInt(5),second=(first+1+rng.nextInt(4))%5;
-        Collections.shuffle(others);
-        var fillers=List.copyOf(others);
-        var bait=JackpotAnimation.bait(reward);
-        for(int bank=0;bank<STRIPS.length;bank++){
-            var reel=STRIPS[bank];
-            Collections.shuffle(others);
-            int filler=1+others.indexOf(fillers.get(bank));
-            WIN_INDEX[bank]=jackpot || bank==first || bank==second || bank==5 ? 0 : filler;
-            // A teasing pair is allowed on a loss, but no symbol may occur three times.
-            MISS_INDEX[bank]=bank==5?0:tease && bank==0?1+others.indexOf(bait):filler;
-            reel[0]=winner;
-            for(int i=1;i<reel.length;i++)reel[i]=JackpotHud.dropIcon(others.get(i-1),gem);
-            for(int i=0;i<reel.length;i++){
-                var drop=i==0?reward:others.get(i-1);
-                ATLAS_STRIPS[bank][i]=switch(drop){
-                    case BUNDLE,DIVANS_ALLOY,QUICK_CLAW,JADE_DYE -> null;
-                    default -> atlas.getSprite(reel[i].withPath(path -> path.replace("textures/item/","item/mado/").replace(".png","")));
-                };
-            }
+        // Resolve each texture once per spin. Each strip only stores shuffled indices.
+        for(var drop:DROPS){
+            int i=drop.ordinal();
+            ICONS[i]=JackpotHud.dropIcon(drop,gem);
+            SPRITES[i]=switch(drop){
+                case BUNDLE,DIVANS_ALLOY,QUICK_CLAW,JADE_DYE -> null;
+                default -> atlas.getSprite(ICONS[i].withPath(path -> path.replace("textures/item/","item/mado/").replace(".png","")));
+            };
         }
+        for(int bank=0;bank<6;bank++){
+            int[] strip=STRIPS[bank];
+            strip[0]=reward.ordinal();
+            int count=1;
+            for(var drop:DROPS){
+                if(drop==reward)continue;
+                int j=1+rng.nextInt(count);
+                strip[count++]=strip[j];
+                strip[j]=drop.ordinal();
+            }
+            int target=0;
+            while(strip[target]!=board.faces[bank].ordinal())target++;
+            TARGET[bank]=target;
+        }
+        return timing.durationMs(com.nucleus.NucleusMod.CONFIG.caseSpeed,wheelSpeed);
     }
-    static double duration(){return SPIN_MS*100.0/Math.clamp(com.nucleus.NucleusMod.CONFIG.caseSpeed,50,200);}
-    static int locks(float p){
-        int count=0;
-        while(count<STOPS_MS.length && p>=STOPS_MS[count]/(float)SPIN_MS)count++;
-        return count;
-    }
-    static final float RELEASE=.905f;
     private static final Identifier MAT=Identifier.fromNamespaceAndPath("kca","textures/casino_mat.png");
     static void backdrop(GuiGraphicsExtractor g,int w,int h){
         float ratio=(float)w/h,source=509f/360f;
@@ -84,8 +74,10 @@ final class BriefcaseHud {
     }
     static void draw(GuiGraphicsExtractor g,int w,int h,float p,boolean ending){
         float spin=ending?1:p;
-        boolean failed=JackpotAnimation.isLoss() && locks(spin)==STRIPS.length;
-        float open=failed?0:ease((spin-RELEASE)/(1-RELEASE));
+        int locks=timing.locks(spin);
+        boolean failed=locks==6 && JackpotAnimation.isLoss();
+        float release=timing.release;
+        float open=failed?0:ease((spin-release)/(1-release));
         if(!ending)backdrop(g,w,h);
         final int depth=86;
         float angle=open*2.58f;
@@ -130,10 +122,10 @@ final class BriefcaseHud {
                     pose.pushMatrix();
                     pose.translate(x+2,32);
                     pose.scale(.58f,.58f);
-                    for(int i=0;i<3;i++)reel(g,i*35,0,bank*3+i,spin);
+                    for(int i=0;i<3;i++)reel(g,i*35,0,bank*3+i,spin,locks,failed);
                     pose.popMatrix();
                 }
-                int lift=failed?0:Math.round(ease((spin-RELEASE)/.07f)*5);
+                int lift=failed?0:Math.round(ease((spin-release)/.07f)*5);
                 panel(g,-7,36-lift,14,22,INK);panel(g,-5,37-lift,10,16,failed?0xFFCE625C:GOLD);
                 g.fill(-1,41-lift,1,47-lift,INK);
                 for(int side:SIDES){
@@ -156,8 +148,9 @@ final class BriefcaseHud {
 
     private static void drawIcon(GuiGraphicsExtractor g,int reel,int index,int x,int top,int size,int clipTop,int clipBottom){
         float v0=(clipTop-top)/(float)size,v1=(clipBottom-top)/(float)size;
-        TextureAtlasSprite sprite=ATLAS_STRIPS[reel][index];
-        Identifier id=STRIPS[reel][index];
+        int drop=STRIPS[reel][index];
+        TextureAtlasSprite sprite=SPRITES[drop];
+        Identifier id=ICONS[drop];
         float u0=0,u1=1;
         if(sprite!=null){
             id=sprite.atlasLocation();u0=sprite.getU0();u1=sprite.getU1();
@@ -165,13 +158,13 @@ final class BriefcaseHud {
         }
         g.blit(id,x,clipTop,x+size,clipBottom,u0,u1,v0,v1);
     }
-    private static void reel(GuiGraphicsExtractor g,int x,int y,int reel,float spin){
+    private static void reel(GuiGraphicsExtractor g,int x,int y,int reel,float spin,int locks,boolean lost){
         var icons=STRIPS[reel];
-        float stop=STOPS_MS[reel]/(float)SPIN_MS;
+        float stop=timing.stops[reel];
         float progress=Math.min(1,spin/stop);
         float remaining=1-progress;
-        int target=JackpotAnimation.isLoss()?MISS_INDEX[reel]:WIN_INDEX[reel];
-        float distance=target+remaining*2.5f+remaining*remaining*(3+STOPS_MS[reel]/240f);
+        int target=TARGET[reel];
+        float distance=target+remaining*2.5f+remaining*remaining*timing.turns[reel];
         int whole=(int)distance;
         float fraction=distance-whole;
         g.fill(x,y,x+31,y+34,INK);
@@ -185,8 +178,7 @@ final class BriefcaseHud {
         }
         g.fillGradient(x+1,y+1,x+30,y+8,0x990F1920,0x00121921);
         g.fillGradient(x+1,y+26,x+30,y+33,0x00121921,0xAA26202A);
-        boolean lost=JackpotAnimation.isLoss() && locks(spin)==STRIPS.length;
-        int line=lost?0xFFEA645B:spin>=stop && (locks(spin)<STRIPS.length || target==0)?0xFFF9D587:0xFF954D50;
+        int line=lost?0xFFEA645B:spin>=stop && (locks<6 || target==0)?0xFFF9D587:0xFF954D50;
         g.fill(x,y+16,x+4,y+18,line);g.fill(x+27,y+16,x+31,y+18,line);
     }
 }

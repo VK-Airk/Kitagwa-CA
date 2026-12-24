@@ -2,7 +2,7 @@ package dev.purplepad;
 
 import java.util.Optional;
 
-/** One lifetime-counter source. Only paired samples from the same source form a run delta. */
+/** Per-run lifetime counts received from the server's /secretcount command. */
 final class SecretSamples {
     private long start = -1, latest = -1;
     private boolean receivedEnd;

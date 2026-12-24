@@ -20,7 +20,7 @@ import com.nucleus.SpeedrunStore;
 /**
  * One move screen for every HUD element (Bal, speedrun, lobby day,
  * scavenger, alerts). Drag a preview to move it, scroll over one to resize
- * it (0.5x-3.0x); the hovered element gets an outline. The gambling
+ * it (0.5x-3.0x); the hovered element gets an outline. The reward
  * animation is intentionally not here.
  */
 public class MoveHudScreen extends Screen {

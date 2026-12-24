@@ -289,7 +289,7 @@ public final class JackpotAnimation {
 	private static final long WHEEL_BASE_MS = 7000L;
 	private static final long WHEEL_POWER_MS = 80L;
 	static final int MAX_COINS = 400;
-	/** Mini-gamble lock point: numbers freeze this far through the stage. */
+	/** Bonus roll lock point: numbers freeze this far through the stage. */
 	/** Wheel speed (rpm at 100% wheel speed) where the rim catches fire / burns at full blast. */
 	private static final double FIRE_RPM_MIN = 100.0;
 	private static final double FIRE_RPM_MAX = 125.0;
@@ -483,13 +483,13 @@ public final class JackpotAnimation {
         playJackpot(client,SoundEvents.IRON_TRAPDOOR_OPEN,.58f,1.42f);
     }
     private static void caseCues(Minecraft client,float spin){
-        int locks=BriefcaseHud.locks(spin);
+        int locks=BriefcaseHud.timing.locks(spin);
         if(locks>caseLocks){
             caseLocks=locks;
             if(locks==6 && isLoss()) playJackpot(client,SoundEvents.IRON_TRAPDOOR_CLOSE,.68f,.67f);
             else playJackpot(client,NucleusSoundPack.current().lock(),.50f,.88f+.11f*locks);
         }
-        if(spin>=BriefcaseHud.RELEASE && !isLoss())unlatchCase(client);
+        if(spin>=BriefcaseHud.timing.release && !isLoss())unlatchCase(client);
     }
 	static com.nucleus.NucleusConfig.Game game=com.nucleus.NucleusConfig.Game.Wheel;
 	static com.nucleus.NucleusConfig.Ending ending=com.nucleus.NucleusConfig.Ending.Classic;
@@ -789,7 +789,9 @@ public final class JackpotAnimation {
         decoy=uncover()?cobbleFace(t,nearMissEnabled(),ThreadLocalRandom.current()):t;
         DropType openingDrop=uncover()?decoy:t;
         boolean caseEndingOnly=ending==com.nucleus.NucleusConfig.Ending.Briefcase && game!=com.nucleus.NucleusConfig.Game.Briefcase;
-        caseSpinMs=caseEndingOnly?(long)(BriefcaseHud.duration()/sWheel):0;
+        long reels=hasSlots()?BriefcaseHud.prepare(openingDrop,flawlessGem,
+            NucleusMod.SPEEDRUN.briefcase.roll(BriefcaseBoard.miss(openingDrop),preview,ThreadLocalRandom.current()),sWheel):0;
+        caseSpinMs=caseEndingOnly?reels:0;
         caseLocks=0;
 		rewardShown=false;
         rewardSprite=null;
@@ -804,15 +806,13 @@ public final class JackpotAnimation {
             VaultHud.prepare(openingDrop,flawlessGem,seqStart);
             ejectDuration=(long)(1850/sWheel);
         }
-        if(hasSlots())
-            BriefcaseHud.prepare(openingDrop,flawlessGem);
 		vaultSounds=0;
         caseUnlatched=false;
 		introEnd = now + (NucleusMod.CONFIG.wheelOpening ? (long) (INTRO_MS / sEarly) : 0L);
 		wheelMotionEnd = introEnd + (long) ((WHEEL_BASE_MS + powerRoll * WHEEL_POWER_MS) / sWheel);
 		if(!game.wheel()){
             boolean vault=game==com.nucleus.NucleusConfig.Game.CrystalVault || game==com.nucleus.NucleusConfig.Game.Vault;
-            wheelMotionEnd=introEnd+(long)((vault?4200:BriefcaseHud.duration())/sWheel);
+            wheelMotionEnd=introEnd+(vault?(long)(4200/sWheel):reels);
         }
 
 		edgeRun = false;
@@ -1033,9 +1033,9 @@ public final class JackpotAnimation {
 		clicksScheduled = true;
 	}
 
-	/** This spin pays out under {@link #LOSE_BELOW_COINS}: a MAX LOSE (sad trombone, grey banner). */
+	/** A cheap hit still opens the case. Other games retain the monetary threshold. */
 	public static synchronized boolean isLoss() {
-		return plannedCoins < LOSE_BELOW_COINS;
+		return hasSlots()?BriefcaseBoard.locked(type,plannedCoins):plannedCoins < LOSE_BELOW_COINS;
 	}
 
 	/** Quick-spin key: jumps the wheel to its last second (only while the wheel is showing). */
@@ -1050,10 +1050,11 @@ public final class JackpotAnimation {
 			}
 			if (st != Stage.WHEEL) {
 				// Only once the wheel is up: the opening title
-				// gambles always play.
+				// rolls always play.
 				return;
 			}
 		}
+        if(game==com.nucleus.NucleusConfig.Game.Briefcase && BriefcaseHud.timing==BriefcaseBoard.Timing.SUSPENSE)return;
 		applyQuickSpin();
 	}
 
@@ -1099,7 +1100,7 @@ public final class JackpotAnimation {
 	private static synchronized void scheduleMusic() {
 		try {
 			WinMusic.schedule(wheelEnd, speedCeleb(), WinRollup.segStarts(), WinRollup.segEnds(),
-				WinRollup.crawlFracs(), WinRollup.totalMs(), plannedCoins < LOSE_BELOW_COINS, !edgeRun,
+				WinRollup.crawlFracs(), WinRollup.totalMs(), isLoss(), !edgeRun,
 				type == DropType.JADE_DYE);
 		} catch (Exception e) {
 			NucleusMod.LOGGER.warn("Win music failed to plan: {}", e.toString());
@@ -1139,7 +1140,7 @@ public final class JackpotAnimation {
 		seqEnd = wheelEnd + (long) (ms / speedCeleb());
 	}
 
-	/** Test button: a real gamble â€” slice-weighted spin, wheel reveals it. */
+	/** Test button previews a simulated, slice-weighted spin. */
 	public static synchronized DropType startTest() {
 		// Weighted by the slices' real widths, so it always matches the wheel.
 		double total = 0;
@@ -1186,7 +1187,7 @@ public final class JackpotAnimation {
 		};
 	}
 
-	/** Test button entry: fixed drop for a chosen id, gamble for random. */
+	/** Test button entry: fixed drop for a chosen id, weighted spin for random. */
 	public static synchronized DropType startPreview(String id) {
 		if (id == null) {
 			return startTest();
@@ -1531,6 +1532,12 @@ public final class JackpotAnimation {
 				return;
 			}
 			long now = System.currentTimeMillis();
+            // Commit the reset only once the last reel has landed, never on setup or cancellation.
+            if(hasSlots() && BriefcaseHud.fake && now >= (caseSpinMs>0?wheelEnd-caseSpinMs:introEnd)+BriefcaseHud.timing.lastStop){
+                BriefcaseHud.fake=false;
+                NucleusMod.SPEEDRUN.briefcase.landed();
+                NucleusMod.SPEEDRUN.save();
+            }
 			if (now >= seqEnd) {
 				active = false;
 				if (game.wheel() && !previewRun && type != DropType.DIVANS_ALLOY && landedSlice >= 0) {
@@ -1614,7 +1621,7 @@ public final class JackpotAnimation {
 	}
 
 	/**
-	 * Mini-gamble rollover: rapid ticks while the number flickers, then a
+	 * Bonus roll rollover: rapid ticks while the number flickers, then a
 	 * verdict chord the moment it locks â€” dragon roar for the top rolls,
 	 * bright ding for good ones, sad low tones for the bad ones.
 	 */

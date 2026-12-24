@@ -112,6 +112,11 @@ public final class KcaTheme {
     public static void panel(GuiGraphicsExtractor g,int x,int y,int w,int h) {
         TimerSettingsScreen.card(g,x,y,w,h,EDGE,INK);
     }
+    static void controlSurface(GuiGraphicsExtractor g,int x,int y,int w,int h,boolean hot,boolean enabled,int accent){
+        rounded(g,x+1,y+2,w,h,3,0x89100812);
+        rounded(g,x,y,w,h,2,!enabled?0xff473b49:hot?accent:0xff795e72);
+        rounded(g,x+1,y+1,w-2,h-2,1,enabled && hot?0xff51394a:0xff2d2430);
+    }
     public static void button(GuiGraphicsExtractor g,int x,int y,int w,int h,boolean highlight,boolean enabled) {
         button(g,x,y,w,h,highlight,enabled,ROSE);
     }
@@ -124,9 +129,7 @@ public final class KcaTheme {
             return;
         }
         if(BrowseDetail.drawing()){
-            int outline=enabled?tint(0xff665063,accent,highlight?70:16):0xff473b49;
-            rounded(g,x,y+1,w,h-2,2,outline);
-            rounded(g,x+1,y+2,w-2,h-4,1,highlight?0xff493746:0xff302735);
+            controlSurface(g,x,y+1,w,h-2,highlight,enabled,accent);
             return;
         }
         // Leave a breathing space between adjacent navigation rows even when their hit boxes touch.

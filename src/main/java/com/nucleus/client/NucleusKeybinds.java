@@ -26,8 +26,8 @@ public final class NucleusKeybinds {
 	public static KeyMapping SET_CUSTOM;
 	/** Unbound by default; removes the most recent custom waypoint. */
 	public static KeyMapping REMOVE_LAST_CUSTOM;
-	/** Unbound by default; jumps the gambling wheel to its last second. */
-	public static KeyMapping QUICK_SPIN, SKIP_SPLIT;
+	/** Unbound by default; jumps the reward wheel to its last second. */
+	public static KeyMapping QUICK_SPIN, SKIP_SPLIT, PAUSE_RUN;
 
 	private NucleusKeybinds() {
 	}
@@ -57,6 +57,7 @@ public final class NucleusKeybinds {
 				KCA_CATEGORY
 			)
 		);
+        PAUSE_RUN=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.kca.pause_run",InputConstants.Type.KEYBOARD,InputConstants.UNKNOWN.getValue(),KCA_CATEGORY));
         SKIP_SPLIT=KeyMappingHelper.registerKeyMapping(new KeyMapping("key.nucleus.skip_split",InputConstants.Type.KEYBOARD,InputConstants.UNKNOWN.getValue(),KCA_CATEGORY));
 		QUICK_SPIN = KeyMappingHelper.registerKeyMapping(
 			new KeyMapping(
@@ -82,6 +83,14 @@ public final class NucleusKeybinds {
 			return;
 		}
         if(SKIP_SPLIT.consumeClick())SpeedrunManager.skipSplit();
+    }
+
+    static void tickPause(net.minecraft.client.Minecraft client){
+        if(PAUSE_RUN.consumeClick()){
+            while(PAUSE_RUN.consumeClick()){}
+            if(client.player!=null && client.gui.screen()==null && NucleusMod.CONFIG.kcaEnabled && SkyBlockDetector.isOnSkyBlock() && SpeedrunManager.state()==SpeedrunManager.State.RUNNING)
+                KcaChat.chat(client,Component.literal(KcaChat.PREFIX+SpeedrunManager.toggleDowntime()));
+        }
     }
 
     static void tickWaypoints(net.minecraft.client.Minecraft client){

@@ -21,7 +21,7 @@ public final class LobbyDay {
 	/** Lobby day from the world clock (-1 = unknown). */
 	private static long currentDay = -1L;
     private static long worldTicks = -1;
-    static long worldTicks() { return worldTicks; }
+    public static long worldTicks() { return worldTicks; }
 
 	public static void reset() {
         worldTicks = -1;

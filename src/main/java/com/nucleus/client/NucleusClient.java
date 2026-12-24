@@ -204,6 +204,7 @@ public class NucleusClient implements ClientModInitializer {
 	}
 
 	private void onTick(Minecraft client) {
+        if(KcaEdition.NUCLEUS)NucleusKeybinds.tickPause(client);
 		if (KcaEdition.NUCLEUS && client.level != null && client.player != null) {
 			JackpotDetector.tickForced();
             if (JackpotAnimation.isActive()) JackpotAnimation.tick(client);

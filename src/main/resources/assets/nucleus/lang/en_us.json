@@ -1,9 +1,13 @@
 {
+  "key.kca.open_menu": "Open KCA",
+  "key.kca.edit_hud": "Edit HUD layout",
+  "key.kca.map_settings": "Edit Crystal Hollows map",
+  "key.kca.pause_run": "Pause or resume Nucleus run",
   "key.nucleus.set_waypoints": "Set Temple Waypoints",
   "key.nucleus.set_custom_waypoint": "Set Custom Waypoint",
   "key.nucleus.remove_last_custom": "Remove Last Custom Waypoint",
   "key.nucleus.skip_split": "Skip Nucleus split",
-  "key.nucleus.quick_spin": "Quick-spin Gambling Wheel",
-  "category.kca.nucleus": "KCA · Nucleus",
-  "key.category.kca.nucleus": "KCA · Nucleus"
+  "key.nucleus.quick_spin": "Quick-spin Reward Wheel",
+  "category.kca.nucleus": "Kitagawa Codex Addons (KCA)",
+  "key.category.kca.nucleus": "Kitagawa Codex Addons (KCA)"
 }

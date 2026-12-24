@@ -96,7 +96,7 @@ final class EdgeFinale {
 		ts.add(t);
 		ms.add(m);
 		// Creep forward / get shoved back, each creep closer than the last.
-		// How long it teeters is a gamble of its own: sometimes it goes
+		// The teeter duration varies. Sometimes it goes
 		// straight for the tip (~1s), usually a rock or two (~2-4s), now
 		// and then a long agonising 3-4 rocks with a drawn-out shiver (5s+).
 		double roll = rnd.nextDouble();

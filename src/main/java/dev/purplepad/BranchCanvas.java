@@ -39,7 +39,7 @@ final class BranchCanvas {
          new Shoot(2,1,198,-39,.61f,12), new Shoot(5,1,223,13,.75f,-8)},
         {new Shoot(0,-1,65,79,0,-9),new Shoot(1,-1,-10,87,.16f,9),new Shoot(2,-1,-101,52,.31f,-9),
          new Shoot(3,0,132,120,.40f,9),new Shoot(4,1,2,153,.56f,8),
-         new Shoot(5,0,77,169,.66f,12),new Shoot(6,1,-100,141,.81f,-9)},
+         new Shoot(5,0,77,169,.66f,12),new Shoot(6,-1,-105,73,.31f,-12),new Shoot(7,1,-100,141,.81f,-9)},
         {new Shoot(0,-1,57,-52,0,-16),new Shoot(1,-1,85,23,.23f,19),new Shoot(2,1,155,-16,.64f,-12),new Shoot(3,0,143,-80,.43f,-9)},
         {new Shoot(0,-1,62,-38,0,-15),new Shoot(1,-1,107,22,.26f,18)},
         {new Shoot(0,-1,66,37,0,14),new Shoot(1,-1,103,-29,.26f,-15)}
@@ -303,7 +303,7 @@ final class BranchCanvas {
                 128,128,128,128,0x62000000|(accent&0xffffff));
         }
         boolean photo=n.icon.getPath().startsWith("portraits/");int ir=Math.round(r*(photo?.89f:n.icon.equals(MEDAL)?.54f:.48f));
-        g.blit(n.icon,x-ir,y-ir,x+ir,y+ir,0,1,0,1);
+        CenteredIcon.draw(g,n.icon,x,y,ir);
         pose.popMatrix();
         float alpha=n.depth==0?1:ease(Math.clamp((n.t-.72f)/.28f,0,1));
         if(alpha>.02f){

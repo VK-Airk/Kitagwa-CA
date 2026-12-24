@@ -7,40 +7,6 @@ class RagGaugeAtlas {
     private static final Path NAV=Path.of("src/main/resources/assets/kca/textures/nav");
     private static final BufferedImage sheet=new BufferedImage(128,48,BufferedImage.TYPE_INT_ARGB);
     private static final int INK=0xff140f1b;
-    // Extend the reference by two steps, taper the tip and flare the guard.
-    // Neutral values let the HUD shade the entire silhouette from a single color.
-    private static void hollow(){
-        String[] cells={
-            "............cc",
-            "..........ccii",
-            ".........cciii",
-            "........cciii.",
-            ".......cciii..",
-            ".n....cciii...",
-            ".nn..cciii....",
-            ".nnncciii.....",
-            "..nnniii......",
-            "...ngbi.......",
-            "..nbbbb.......",
-            ".nbb.bbb......",
-            "nbb...bbb.....",
-            "bb............"
-        };
-        for(int y=0;y<28;y++)for(int x=0;x<28;x++){
-            char cell=cells[y/2].charAt(x/2);
-            int shade=switch(cell){
-                case 'n' -> 99;
-                case 'b' -> 147;
-                case 'g' -> 198;
-                case 'c' -> 73;
-                case 'i' -> 109;
-                default -> 0;
-            };
-            if(shade!=0)sheet.setRGB(76+x,14+y,0xff000000|shade*0x010101);
-            if(cell=='c')sheet.setRGB(x,y,0xffffffff);
-            if(cell=='i')sheet.setRGB(28+x,y,0xffffffff);
-        }
-    }
     private static void oct(int x,int y,int w,int h,int corner,int color){
         for(int row=0;row<h;row++){
             int inset=Math.max(0,corner-Math.min(row,h-1-row));
@@ -68,7 +34,6 @@ class RagGaugeAtlas {
         }
     }
     public static void main(String[] args)throws Exception{
-        hollow();
         bar();
         ImageIO.write(sheet,"png",NAV.resolve("rag_gauges.png").toFile());
     }

@@ -278,16 +278,6 @@ public final class CombatDisplay {
                 String label=LABELS[left];
                 g.text(font,label,(width(font)-font.width(label))/2,0,0xff000000|cfg.ragTimerColor,true);
             }
-            case SWORD -> {
-                int sword=0xff000000|cfg.ragBladeColor;
-                // Lift the shade floor for dark hex colors, keeping the main face exact.
-                layer(g,0,0,76,14,28,28,KcaTheme.tint(sword,-1,16));
-                int h=CombatRules.fillPixels(left,20), y0=20-h;
-                if(h>0){
-                    layer(g,0,y0,0,y0,28,h,sword);
-                    layer(g,0,y0,28,y0,28,h,KcaTheme.tint(sword,-1,34));
-                }
-            }
             case SIMPLE -> {
                 int w=CombatRules.fillPixels(left,50);
                 g.fill(0,0,52,7,0xff140f1b);

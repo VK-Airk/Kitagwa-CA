@@ -1,6 +1,5 @@
 package dev.purplepad;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.nucleus.NucleusConfig;
 import com.nucleus.NucleusConfig.Game;
 import com.nucleus.client.*;
@@ -8,22 +7,19 @@ import com.nucleus.client.JackpotAnimation.DropType;
 import java.util.Arrays;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
 /** Settings for the local animation played after a Crystal Nucleus drop. */
-final class CnGamblingSettings extends StudySettings {
+final class CnRewardSettings extends StudySettings {
     private static final String[] EFFECTS={"Wheels","Vaults","Briefcase","Reward titles"};
     private static final String[] TITLES={"MAX LOSE","BIG WIN","SUPER WIN","MEGA WIN","EPIC WIN","LEGENDARY WIN","INSANE WIN","JADE DYE!"};
     private static final String[] TIERS={"Under 1M","1M+","2.5M+","10M+","50M+","250M+","1B+","Jade Dye"};
     private static final DropType[] DROPS=DropType.values();
     private DropType drop=DropType.DIVANS_ALLOY;
     int effects;
-    private boolean binding;
     private String testMessage="";
 
-    CnGamblingSettings(BrowseDetail window){super(window,"CN Gambling");}
+    CnRewardSettings(BrowseDetail window){super(window,"CN Rewards");}
 
     @Override void page(){
         rowRight=width-22;
@@ -45,7 +41,7 @@ final class CnGamblingSettings extends StudySettings {
 
     private void test(){
         String reason=minecraft.level==null?"Join a world to test a reward.":!cfg.kcaEnabled?"Enable KCA to test a reward.":
-            !cfg.showGameplayHud?"Enable Gameplay HUD to test a reward.":!cfg.jackpotEnabled?"Enable Gambling animation to test a reward.":null;
+            !cfg.showGameplayHud?"Enable Gameplay HUD to test a reward.":!cfg.jackpotEnabled?"Enable Reward animation to test a reward.":null;
         if(reason!=null){testMessage=reason;return;}
         flushVolume();
         minecraft.gui.setScreen(null);
@@ -53,12 +49,12 @@ final class CnGamblingSettings extends StudySettings {
     }
 
     private void animation(){
-        toggle("Gambling animation","Play a reveal after a Crystal Nucleus run.",cfg.jackpotEnabled,v->cfg.jackpotEnabled=v);
+        toggle("Reward animation","Play a reveal after a Crystal Nucleus run.",cfg.jackpotEnabled,v->cfg.jackpotEnabled=v);
         Game[] games=Arrays.copyOf(NucleusConfig.PLAYABLE,NucleusConfig.PLAYABLE.length+1);
         games[games.length-1]=Game.Random;
-        selectEnum("Animation choice","Choose the game that plays before the prize.",cfg.shuffleGames?Game.Random:cfg.selectedGame(),games,v->{
+        selectEnum("Animation choice","Choose how to reveal the reward from your run.",cfg.shuffleGames?Game.Random:cfg.selectedGame(),games,v->{
             cfg.shuffleGames=v==Game.Random;
-            if(!cfg.shuffleGames)cfg.gambleGame=v;
+            if(!cfg.shuffleGames)cfg.rewardGame=v;
         });
         if(cfg.shuffleGames){
             for(Game game:NucleusConfig.PLAYABLE){
@@ -70,7 +66,7 @@ final class CnGamblingSettings extends StudySettings {
                 });
             }
         }
-        selectEnum("Finale","Auto uses the ending paired with the game.",cfg.selectedEnding(),NucleusConfig.Ending.values(),v->cfg.gambleEnding=v);
+        selectEnum("Finale","Auto uses the ending paired with the game.",cfg.selectedEnding(),NucleusConfig.Ending.values(),v->cfg.rewardEnding=v);
         selectEnum("Item reveal","How the prize is uncovered during the finale.",cfg.rewardReveal,NucleusConfig.Reveal.values(),v->cfg.rewardReveal=v);
         select("Reward display","Choose how the final item is drawn.",cfg.legacyRewardPopup?"3D model":"2D item",
             new String[]{"2D item","3D model"},i->cfg.legacyRewardPopup=i==1);
@@ -118,28 +114,14 @@ final class CnGamblingSettings extends StudySettings {
         box.setMaxLength(limit);box.setValue(value);addRenderableWidget(box);return box;
     }
 
-    private void slider(String label,String desc,int min,int max,int value,String unit,IntConsumer setter){
-        int y=row(label,desc,150);
-        addRenderableWidget(new IntSlider(rowRight-143,y+3,143,"",min,max,value,unit,v->{setter.accept(v);volumeDirty=true;}));
-    }
-
     private void timing(){
         toggle("Opening sequence","Show the title before the game starts.",cfg.wheelOpening,v->cfg.wheelOpening=v);
         if(cfg.wheelOpening)slider("Opening speed","100% plays at normal speed.",50,200,cfg.jackpotSpeedEarlyPct,"%",v->cfg.jackpotSpeedEarlyPct=v);
         slider("Game speed","Playback speed of the main animation.",50,200,cfg.jackpotSpeedWheelPct,"%",v->cfg.jackpotSpeedWheelPct=v);
         slider("Final reveal speed","Playback speed of the celebration.",50,200,cfg.jackpotSpeedCelebPct,"%",v->cfg.jackpotSpeedCelebPct=v);
         slider("Crystal vault opening","Time for the crystal gate to open.",500,3500,cfg.crystalGateMs," ms",v->cfg.crystalGateMs=v);
-        slider("Briefcase reel speed","Speed of the briefcase reels.",50,200,cfg.caseSpeed,"%",v->cfg.caseSpeed=v);
-        action("Quick-spin key","Skip to the last second of a roll. Esc cancels rebinding.",
-            binding?"Press a key":NucleusKeybinds.quickSpinBoundKeyLabel().getString(),()->{binding=true;rebuildWidgets();});
-    }
-
-    boolean captureKey(KeyEvent event){
-        if(!binding || tab!=2){binding=false;return false;}
-        if(event.key()!=InputConstants.KEY_ESCAPE && NucleusKeybinds.QUICK_SPIN!=null){
-            NucleusKeybinds.QUICK_SPIN.setKey(InputConstants.getKey(event));KeyMapping.resetMapping();minecraft.options.save();
-        }
-        binding=false;rebuildWidgets();return true;
+        slider("Briefcase reel speed","Standard spins only. Jackpot sequences use fixed timing.",50,200,cfg.caseSpeed,"%",v->cfg.caseSpeed=v);
+        bind("Quick-spin key","Skip to the last second. Esc cancels, Delete unbinds.",NucleusKeybinds.QUICK_SPIN);
     }
 
     private void effects(){
@@ -165,13 +147,13 @@ final class CnGamblingSettings extends StudySettings {
                 toggle("Vault light trails","Draw a ribbon behind flying keys.",cfg.vaultKeyTrails,v->cfg.vaultKeyTrails=v);
                 toggle("Cool trial accents","Use blue amethyst for the vault trim.",cfg.coolTrialAccent,v->cfg.coolTrialAccent=v);
             }
-            case 2 -> toggle("Briefcase near misses","Include the reels when Near misses is enabled.",cfg.briefcaseNearMiss,v->cfg.briefcaseNearMiss=v);
+            case 2 -> toggle("Briefcase near misses","Allow a matching pair on ordinary misses.",cfg.briefcaseNearMiss,v->cfg.briefcaseNearMiss=v);
             case 3 -> {
                 for(int i=0;i<TITLES.length;i++){
                     String key=TITLES[i], fallback=NucleusConfig.defaultTitle(key);
-                    var box=field(TIERS[i],"Default: "+fallback,cfg.gambleTitles.getOrDefault(key,""),28);
+                    var box=field(TIERS[i],"Default: "+fallback,cfg.rewardTitles.getOrDefault(key,""),28);
                     box.setHint(Component.literal(fallback));
-                    box.setResponder(s->{if(s.isBlank())cfg.gambleTitles.remove(key);else cfg.gambleTitles.put(key,s.strip());volumeDirty=true;});
+                    box.setResponder(s->{if(s.isBlank())cfg.rewardTitles.remove(key);else cfg.rewardTitles.put(key,s.strip());volumeDirty=true;});
                 }
             }
         }

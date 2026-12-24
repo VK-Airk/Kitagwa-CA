@@ -157,7 +157,7 @@ public final class NucleusTheme {
 	}
 
 	/**
-	 * Translucent backdrop for the gambling animation: near-black with a
+	 * Translucent backdrop for the reward animation: near-black with a
 	 * hint of the theme's sky, {@code a} = 0..255 opacity.
 	 */
 	public static int wheelBackdrop(int a) {
@@ -168,7 +168,7 @@ public final class NucleusTheme {
 		return (Math.max(0, Math.min(255, a)) << 24) | rgb;
 	}
 
-	/** Soft glow rising from the bottom of the gambling animation, in the theme's main light colour. */
+	/** Soft glow rising from the bottom of the reward animation, in the theme's main light colour. */
 	public static int wheelGlow(int a) {
 		Theme th = current();
 		int rgb = th.bands().length > 0 ? th.bands()[0] : 0x7B4DFF;

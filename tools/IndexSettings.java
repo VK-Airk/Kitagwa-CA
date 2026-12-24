@@ -10,7 +10,7 @@ public class IndexSettings extends TreeScanner<Void,IndexSettings.Route> {
         Route tab(int n) { return new Route(page,n,-1); }
     }
     final Set<String> rows = new LinkedHashSet<>();
-    static final Set<String> controls = Set.of("colorField","toggle","select","selectEnum","action","full","slider",
+    static final Set<String> controls = Set.of("chatColor","bind","colorField","toggle","select","selectEnum","action","full","slider",
         "field","sound","row","hudStyle","control");
     static String literal(Tree t) {
         return t instanceof LiteralTree l && l.getValue() instanceof String s ? s : "";
@@ -55,7 +55,8 @@ public class IndexSettings extends TreeScanner<Void,IndexSettings.Route> {
     @Override public Void visitMethod(MethodTree node,Route r) {
         String method=node.getName().toString();
         if(method.equals("page"))scan(node.getBody(),r);
-        if(r.page.equals("CN Gambling")){
+        if(method.equals("landmarks") && r.page.equals("Map layers"))scan(node.getBody(),r.tab(1));
+        if(r.page.equals("CN Rewards")){
             int tab=List.of("animation","chances","timing","effects","audio").indexOf(method);
             if(tab>=0)scan(node.getBody(),r.tab(tab));
         }
@@ -65,11 +66,12 @@ public class IndexSettings extends TreeScanner<Void,IndexSettings.Route> {
         var compiler=ToolProvider.getSystemJavaCompiler();
         var index=new IndexSettings();
         try(var fm=compiler.getStandardFileManager(null,null,java.nio.charset.StandardCharsets.UTF_8)){
-            var files=fm.getJavaFileObjects(args[0]+"/StudySettings.java",args[0]+"/CnGamblingSettings.java");
+            var files=fm.getJavaFileObjects(args[0]+"/StudySettings.java",args[0]+"/CnRewardSettings.java",args[0]+"/MapSheet.java",args[0]+"/RarityEditor.java");
             var task=(JavacTask)compiler.getTask(null,fm,null,List.of("-proc:none"),null,files);
             for(var unit:task.parse()){
-                boolean gambling=unit.getSourceFile().getName().endsWith("CnGamblingSettings.java");
-                index.scan(unit,new Route(gambling?"CN Gambling":"Tool finder",0,-1));
+                var source=unit.getSourceFile().getName();
+                String page=source.endsWith("CnRewardSettings.java")?"CN Rewards":source.endsWith("MapSheet.java")?"Map layers":source.endsWith("RarityEditor.java")?"Item rarity backgrounds":"Tool finder";
+                index.scan(unit,new Route(page,0,-1));
             }
         }
         if(index.rows.isEmpty())throw new IllegalStateException("No settings discovered");

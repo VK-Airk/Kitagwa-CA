@@ -226,7 +226,18 @@ public final class SpeedrunManager {
 		return runOrder.get(splitIdx);
 	}
 
+    private static RouteLearner learner;
+    public static boolean learning() { return learner != null; }
+    static int pickups() { return learner == null ? 0 : learner.count(); }
+    public static void toggleLearning() {
+        if (learner == null && !HollowsDetector.isInCrystalHollows()) return;
+        learner = learner == null ? new RouteLearner() : null;
+        KcaChat.chat(Minecraft.getInstance(), Component.literal(KcaChat.PREFIX + (learning()
+            ? "§bCollect all five crystals to set this lobby’s route." : "§7Route recording cancelled.")));
+    }
+
 	public static void onLeave() {
+        learner = null;
 		printLobbySummaryIfNeeded();
         NucleusMod.SPEEDRUN.lobbyRecords.leave();
 		runLoot.clear();
@@ -290,6 +301,7 @@ public final class SpeedrunManager {
 
 	public static void resetRun(){resetRun(true);}
     public static void resetRun(boolean notify) {
+        learner = null;
 		Minecraft client = Minecraft.getInstance();
 		runLoot.clear();
 		lastFinished = null;
@@ -435,7 +447,36 @@ public final class SpeedrunManager {
 		if (client.player == null || raw == null || manuallyPaused()) {
 			return;
 		}
-		String norm = HollowsDetector.stripFormatting(raw).toLowerCase();
+        String norm = HollowsDetector.stripFormatting(raw).toLowerCase(java.util.Locale.ROOT);
+        if (learner != null && HollowsDetector.isInCrystalHollows()) {
+            String checkpoint = learner.observe(norm, System.currentTimeMillis());
+            if (checkpoint != null) {
+                boolean complete = learner.count() == 5;
+                if (complete) {
+                    var order = learner.result();
+                    learner = null;
+                    NucleusMod.SPEEDRUN.setLobbyRoute(order);
+                    CrystalTracker.syncRoute();
+                    KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§aLobby route set §7» §f" +
+                        String.join(" › ", NucleusMod.SPEEDRUN.crystalRoute().stream().map(g -> g.label).toList())));
+                }
+                if (state == State.RUNNING) {
+                    // Time the pickup that actually happened, even if the old route expected another one.
+                    int index = runOrder.indexOf(checkpoint);
+                    if (index >= splitIdx) runOrder.add(splitIdx, runOrder.remove(index));
+                    if (complete) {
+                        // Pre-completed trades have no timestamp. Don't assign them the placement time.
+                        int keep = splitIdx + (index >= splitIdx ? 1 : 0);
+                        runOrder.subList(keep, runOrder.size()).removeIf(id -> !id.equals("place"));
+                    }
+                    if (index >= splitIdx) completeHead(client, false);
+                    else if (complete && splitIdx == runOrder.size() && splitIdx > 0) finishRun(client);
+                }
+                return;
+            }
+            // During capture only verified pickups advance the timer. Still process placements below.
+            if (!norm.contains("you placed the")) return;
+        }
 		// Crystal placements count even outside a run (5 ends a run).
 		// These are the real "You placed the X Crystal!" chat lines —
 		// no title owns this sound. Counted by distinct crystal name:
@@ -465,11 +506,9 @@ public final class SpeedrunManager {
         if(splitIdx>=runOrder.size())return;
 		String head = runOrder.get(splitIdx);
 		boolean hit = switch (head) {
-			case "yolkar" -> ChatLines.isNpc(norm) && norm.contains("yolkar")
-				&& (norm.contains("well done") || norm.contains("covering you in my foul stench"));
-			case "tool" -> norm.contains("you have returned the scavenged");
+            case "yolkar", "tool" -> head.equals(RouteLearner.task(norm));
 			case "amber", "sapphire", "jade", "amethyst", "topaz" ->
-				!norm.contains("[npc]") && norm.contains(head + " crystal");
+				!learning() && !norm.contains("[npc]") && norm.contains(head + " crystal");
 			case "place" -> {
 				if (norm.contains("you placed the") && norm.contains("crystal")) {
 					KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§7Crystals placed: §e"
@@ -498,6 +537,7 @@ public final class SpeedrunManager {
         pausedElapsedMs = -1;
         downtimeThreshold = NucleusMod.SPEEDRUN.downtimeThresholdMs();
         downtimeUntil = 0;
+        if (learner != null) learner.restart();
 		runOrder = NucleusMod.SPEEDRUN.runSnapshot();
         CrystalTracker.startChecklist();
 		splitTimes.clear();
@@ -555,6 +595,10 @@ public final class SpeedrunManager {
 			recordSegment(elapsed);
 			splitIdx++;
 		}
+        if (learner != null) {
+            learner.restart();
+            KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§eIncomplete route. Waiting for the next five pickups."));
+        }
 		NucleusMod.LOGGER.info("Speedrun finished on 5th crystal placement");
 		finishRun(client);
 	}

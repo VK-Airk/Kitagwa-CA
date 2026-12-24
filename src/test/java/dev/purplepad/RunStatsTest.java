@@ -8,7 +8,28 @@ public final class RunStatsTest {
     private static void check(boolean condition, String description) {
         if (!condition) throw new AssertionError(description);
     }
+    private static void checkTeamSecrets() {
+        var team=List.of(new ClearReport("A","Tank",5,6),new ClearReport("B","Archer",7,-1),
+            new ClearReport("C","Mage",5,-1),new ClearReport("D","Healer",4,-1),new ClearReport("E","Berserk",7,-1));
+        var lines=ClearReport.lowest(team,"{metric}: {names} ({count})");
+        check(lines.getFirst().equals("rooms: D (4)") && lines.getLast().endsWith("(1/4 measured)."),
+            "one known secret count must not rank the local player");
+        check(ClearReport.lowestContribution(team).isEmpty(),"no kick on partial data");
+        var readings = new java.util.TreeMap<String,SecretSamples>(String.CASE_INSENSITIVE_ORDER);
+        var reply = new SecretCountReply();
+        for (int round=1; round<=2; round++) {
+            int query=round;
+            reply.reset();
+            String packet=query==1 ? "Secret Counts:\nA: 100\nB: 110\nC: 120\nD: 130\nE: 140"
+                : "Secret Counts:\ne: 144\nD: 133\nB: 111\nA: 100\nC: 122";
+            check(reply.read(packet,(name,total)->readings.computeIfAbsent(name,k->new SecretSamples())
+                .record(total,query,query==2)), "parse five in-game totals");
+        }
+        for(int i=0;i<team.size();i++)check(readings.get(team.get(i).name()).delta(true).orElseThrow()==i,
+            "five measured players, including zero, independent of row order");
+    }
     public static void main(String[] args) {
+        checkTeamSecrets();
         var rooms = new RoomClears();
         byte[] map = new byte[128*128];
         var players = Map.of("Archer",0,"Mage",1,"Tank",2);
@@ -53,9 +74,9 @@ public final class RunStatsTest {
         check(command.delta(true).isEmpty(),"missing end sample");
         command.record(511,3,true);
         check(command.delta(true).orElseThrow()==11,"final delta");
-        var api = new SecretSamples();
-        api.record(900,3,true);
-        check(api.delta(true).isEmpty(),"missing baseline");
+        var late = new SecretSamples();
+        late.record(900,3,true);
+        check(late.delta(true).isEmpty(),"missing baseline");
         command.record(3,4,true);
         check(command.delta(true).isEmpty(),"counter reset");
         check(DungeonLocation.hasFloor("§7⏣ §cThe Cata§ccombs §7(F7)"),"formatted floor");
@@ -100,7 +121,7 @@ public final class RunStatsTest {
         check(lows.get(0).endsWith("Bee, Zed (3)"),"tied rooms excluding every Mage");
         check(lows.get(1).endsWith("Ari, Zed (2)"),"independent secret winners");
         var incomplete=ClearReport.lowest(java.util.List.of(new ClearReport("Unknown","",0,0),new ClearReport("Archer","Archer",1,-1)));
-        check(incomplete.get(0).endsWith("[partial]")&&incomplete.get(1).endsWith("no data."),"unknown class and counters");
+        check(incomplete.stream().allMatch(s->s.endsWith("class data incomplete.")),"unknown class blocks ranking");
         check(ClearReport.lowest(java.util.List.of(team.getFirst())).size()==1,"Mage only");
         check(DungeonLocation.reportedTime("☠ Defeated Maxor, Storm, Goldor, and Necron in 04m 52s")==292000,"server F7 time");
         check(DungeonLocation.reportedTime("☠ Defeated Bonzo in 59.25s")==59250,"fractional seconds");

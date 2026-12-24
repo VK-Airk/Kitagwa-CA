@@ -17,7 +17,6 @@ final class ToolSets {
     private static final List<String> TOOLS = List.of("DWARVEN_LAPIS_SWORD","DWARVEN_GOLD_HAMMER",
         "DWARVEN_DIAMOND_AXE","DWARVEN_EMERALD_HAMMER");
     private static long revision;
-    private static long lastBundle;
 
     static void set(long sets) {
         revision++;
@@ -25,12 +24,11 @@ final class ToolSets {
         NucleusMod.SPEEDRUN.save();
     }
 
-    static void completedBundle() {
-        long now = System.currentTimeMillis();
-        if (now - lastBundle < 2000) return;
-        lastBundle = now;
-        if (NucleusMod.SPEEDRUN.remainingToolSets > 0) set(NucleusMod.SPEEDRUN.remainingToolSets - 1);
-        else revision++;
+    static boolean completedBundle() {
+        revision++;
+        if(NucleusMod.SPEEDRUN.remainingToolSets<=0)return false;
+        NucleusMod.SPEEDRUN.remainingToolSets--;
+        return true;
     }
 
     static int scan(Consumer<Component> feedback) {
@@ -38,13 +36,13 @@ final class ToolSets {
         return NucleusRunScan.lookup(feedback, profile -> {
             var inventory = profile.member().getAsJsonObject("inventory");
             if (inventory == null || !(inventory.get("backpack_contents") instanceof JsonObject pages))
-                throw new NucleusRunScan.ScanError("Backpack data is unavailable. Check Inventory API access in SkyBlock settings.");
+                throw new NucleusRunScan.ScanError("The cached profile has no backpack data. Use Edit sets in your inventory.");
             return countSets(pages);
         }, count -> {
             if (before != revision) return "Your tool count changed during the scan. Scan again to update it.";
             set(count);
             return "Backpack scan — " + NucleusMod.SPEEDRUN.toolSetLabel() + " complete.";
-        });
+        }, "Use Edit sets in your inventory to enter your tool count.");
     }
 
     static long countSets(JsonObject pages) {

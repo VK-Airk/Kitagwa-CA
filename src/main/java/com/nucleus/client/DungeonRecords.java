@@ -3,7 +3,6 @@ package com.nucleus.client;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.nucleus.NucleusMod;
-import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,46 +17,25 @@ public final class DungeonRecords {
     private static final String FISH = "fishmod-dungeons";
 
     public static int scan(Consumer<Component> output) {
-        return NucleusRunScan.lookup(message -> {
-            String text = message.getString();
-            output.accept(text.startsWith("Dungeon PBs / ") ? styledReport(text) : message);
-        },p->profileTimes(p.name(),p.member()),text->text,DungeonRecords::fishLookup);
-    }
-
-    private static CompletableFuture<String> fishLookup(String playerName) {
-        var result = new CompletableFuture<String>();
-        try {
-            var api = Class.forName("fishmod.utils.HypixelApi");
-            var callback = Class.forName("fishmod.utils.HypixelApi$DungeonDataCallback");
-            var listener = Proxy.newProxyInstance(callback.getClassLoader(),new Class<?>[]{callback},(proxy,method,args) -> {
-                if (method.getDeclaringClass()==Object.class) return switch(method.getName()) {
-                    case "equals" -> proxy==args[0];
-                    case "hashCode" -> System.identityHashCode(proxy);
-                    default -> "KCA dungeon PB callback";
-                };
-                try { result.complete(fishTimes(args[0])); }
-                catch (ReflectiveOperationException | RuntimeException e) { result.completeExceptionally(e); }
-                return null;
-            });
-            api.getMethod("getByNameSilent",String.class,callback).invoke(null,playerName,listener);
-        } catch (ReflectiveOperationException | LinkageError e) { result.completeExceptionally(e); }
-        return result;
-    }
-
-    private static String fishTimes(Object data) throws ReflectiveOperationException {
-        var type=data.getClass();
-        if(type.getField("failed").getBoolean(data))throw new NucleusRunScan.ScanError("FishMod could not fetch this profile.");
-        var rows=new ArrayList<String>();
-        for(String group : new String[]{"cataPbs","masterPbs"}) {
-            boolean master=group.equals("masterPbs");
-            var times=(String[])type.getField(group).get(data);
-            if(times==null)continue;
-            for(int i=master?1:0;i<Math.min(8,times.length);i++) {
-                if(times[i]!=null && !times[i].isBlank())rows.add(floor(master,i)+"  "+times[i]);
+        var profile = NucleusRunScan.cachedProfile(Minecraft.getInstance());
+        if (profile != null) {
+            String text = profileTimes(profile.name()+" (cached)",profile.member());
+            if (text.startsWith("Dungeon PBs / ")) {
+                output.accept(styledReport(text));
+                return 1;
             }
         }
-        return rows.isEmpty()?"FishMod found no ranked dungeon PBs on your active profile.":
-            "Dungeon PBs / FishMod (best S+, then S)\n"+String.join("\n",rows);
+        var rows = new ArrayList<String>();
+        for (boolean master : new boolean[]{false,true}) {
+            for (int i=1;i<=7;i++) {
+                String id = floor(master,i);
+                long ms = NucleusMod.SPEEDRUN.dungeonTotals.getOrDefault("BEST_MS_"+id,0L);
+                if (ms>0) rows.add(id+"  "+clock(ms));
+            }
+        }
+        if (rows.isEmpty()) return say(output,"No cached or local PBs yet. Complete a dungeon with KCA running.");
+        output.accept(styledReport("Dungeon PBs / KCA local\n"+String.join("\n",rows)));
+        return 1;
     }
 
     static String profileTimes(String profile,JsonObject member) {

@@ -36,6 +36,9 @@ public final class CrystalTracker {
     static void startChecklist(){
         runCrystals.clear();
         checklist=null;
+        syncRoute();
+    }
+    static void syncRoute(){
         activeRoute=NucleusMod.SPEEDRUN.crystalRoute();
     }
     private static java.util.List<Gem> hudOrder(){
@@ -82,7 +85,8 @@ public final class CrystalTracker {
     static int iconWidth(Font font) {
         if (NucleusMod.CONFIG.crystalLayout == CrystalLayout.HORIZONTAL) return TILE * icons.size() - 2;
         int width = 0;
-        for (Gem gem : NucleusMod.CONFIG.checklistOrder()) width = Math.max(width, font.width(gem.label));
+        boolean inventory=SpeedrunHud.inInventory();
+        for (Gem gem : NucleusMod.CONFIG.checklistOrder()) width = Math.max(width, inventory ? dev.purplepad.MenuType.inventoryWidth(gem.label) : font.width(gem.label));
         return width + 25;
     }
     static int iconHeight() {
@@ -121,7 +125,8 @@ public final class CrystalTracker {
                 } else {
                     int tint = collected ? 0xFF91EF9A : 0xFFAAAAAA;
                     g.text(font,collected?"+":"-",16,top+3,tint,true);
-                    g.text(font,gem.label,25,top+3,tint,true);
+                    if(SpeedrunHud.inInventory())dev.purplepad.MenuType.inventory(g,gem.label,25,top+3,tint,true);
+                    else g.text(font,gem.label,25,top+3,tint,true);
                 }
                 i++;
             }
