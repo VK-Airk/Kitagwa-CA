@@ -26,18 +26,9 @@ import com.nucleus.SpeedrunStore;
  * <li>Start box: polled feet-block AABB every tick, edge-triggered.</li>
  * <li>Yolkar egg: his NPC success dialogue ("Well done," / "covering you in
  * my foul stench") — NPC-gated so chat copycats can't fire it.</li>
- * <li>First tool: a Keeper's return line ("you have returned the
- * scavenged", per the Keepers of Divan wiki dialogue).</li>
- * <li>Amber/Sapphire/Jade/Amethyst: first non-NPC, non-player chat mention
- * of "&lt;name&gt; crystal" while it is the current split. Crystals have no
- * item form, so there is no pickup event; NPC lines are excluded so
- * Yolkar's "stealing her Amber Crystal" can't false-fire, and player chat
- * is excluded so copycats can't fire splits.</li>
-	 * <li>Topaz: first non-NPC, non-player chat mention of "topaz crystal"
-	 * like the others — picked up next to Bal after the kill. There is no
-	 * Bal-kill split: Bal drops a Topaz gemstone, not the crystal.</li>
- * <li>Place: counts "You placed the X Crystal!" lines plus the CRYSTAL
- * PLACED (x/5) title counter; the 5th one ends the run.</li>
+ * <li>Tools advance after all four distinct returns or the Keeper's completion line.</li>
+ * <li>Each pickup has its own named line following the found counter.</li>
+ * <li>At 5/5, skip untimed checkpoints. Five placements end the run.</li>
  * </ul>
  *
  * <p>Caveat: if Hypixel grants a crystal with no chat line at all, that
@@ -91,7 +82,22 @@ public final class SpeedrunManager {
         return state == State.RUNNING && NucleusMod.CONFIG.speedrunEnabled && NucleusMod.CONFIG.downtimeAlert && System.currentTimeMillis() < downtimeUntil;
     }
 	private static long runStartMs = 0L;
-	private static List<String> runOrder = new ArrayList<>();
+	private static final HollowsTrades trades = new HollowsTrades();
+    private static long placementDue;
+
+    static void allCrystalsFound() {
+        // The named pickup follows the 5/5 header. Give it time to record its real split.
+        if (state == State.RUNNING && !manuallyPaused() && placementDue == 0)
+            placementDue = System.currentTimeMillis() + (learning() ? 2000 : 250);
+    }
+
+    private static void advanceToPlacement() {
+        placementDue = 0;
+        int place = runOrder.indexOf("place");
+        if (place > splitIdx) runOrder.subList(splitIdx, place).clear();
+    }
+
+    private static List<String> runOrder = new ArrayList<>();
 	private static final List<Long> splitTimes = new ArrayList<>();
 	private static final List<Long> segmentTimes = new ArrayList<>();
 	private static int splitIdx = 0;
@@ -415,6 +421,7 @@ public final class SpeedrunManager {
 			}
 			case RUNNING -> {
                 if (manuallyPaused()) return;
+                if (placementDue != 0 && System.currentTimeMillis() >= placementDue) advanceToPlacement();
 				if (tickCounter % 5 == 0) {
 					AfkWatch.Event afk = AFK.poll(client, true);
 					if (afk.deducted) {
@@ -447,7 +454,12 @@ public final class SpeedrunManager {
 		if (client.player == null || raw == null || manuallyPaused()) {
 			return;
 		}
-        String norm = HollowsDetector.stripFormatting(raw).toLowerCase(java.util.Locale.ROOT);
+        processMessage(client,HollowsDetector.stripFormatting(raw).toLowerCase(java.util.Locale.ROOT).strip());
+    }
+
+    private static void processMessage(Minecraft client,String norm) {
+        if (state == State.RUNNING && (norm.startsWith("you have found all of the crystals!")
+                || (placementDue != 0 && norm.startsWith("you placed the ")))) advanceToPlacement();
         if (learner != null && HollowsDetector.isInCrystalHollows()) {
             String checkpoint = learner.observe(norm, System.currentTimeMillis());
             if (checkpoint != null) {
@@ -505,10 +517,11 @@ public final class SpeedrunManager {
 		}
         if(splitIdx>=runOrder.size())return;
 		String head = runOrder.get(splitIdx);
+        String trade = trades.observe(norm);
 		boolean hit = switch (head) {
-            case "yolkar", "tool" -> head.equals(RouteLearner.task(norm));
+            case "yolkar", "tool" -> head.equals(trade);
 			case "amber", "sapphire", "jade", "amethyst", "topaz" ->
-				!learning() && !norm.contains("[npc]") && norm.contains(head + " crystal");
+				!learning() && (norm.equals(head + " crystal") || norm.equals(head + " crystal!"));
 			case "place" -> {
 				if (norm.contains("you placed the") && norm.contains("crystal")) {
 					KcaChat.chat(client, Component.literal(KcaChat.PREFIX + "§7Crystals placed: §e"
@@ -537,6 +550,8 @@ public final class SpeedrunManager {
         pausedElapsedMs = -1;
         downtimeThreshold = NucleusMod.SPEEDRUN.downtimeThresholdMs();
         downtimeUntil = 0;
+        placementDue = 0;
+        trades.reset();
         if (learner != null) learner.restart();
 		runOrder = NucleusMod.SPEEDRUN.runSnapshot();
         CrystalTracker.startChecklist();
@@ -551,6 +566,7 @@ public final class SpeedrunManager {
 		runStartMs = System.currentTimeMillis();
 		finishedTotalMs = -1;
 		state = State.RUNNING;
+        if (CrystalTracker.hasAll() && !learning()) advanceToPlacement();
 		NucleusMod.LOGGER.info("Speedrun started ({} splits)", runOrder.size());
 		KcaChat.chat(client, Component.literal(
 			KcaChat.PREFIX + "§fSpeedrun started! §7(" + runOrder.size() + " splits)"));

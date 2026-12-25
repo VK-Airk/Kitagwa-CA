@@ -45,8 +45,13 @@ public final class AlertHud implements HudElement {
 		String line1 = null;
 		String line2 = null;
 		int color1 = 0xFFFF5555;
-		boolean downtime = SpeedrunManager.showingDowntime();
-        if (downtime) {
+		boolean trade = HollowsNotices.active();
+        boolean downtime = !trade && SpeedrunManager.showingDowntime();
+        if (trade) {
+            line1 = HollowsNotices.headline;
+            line2 = HollowsNotices.detail;
+            if (HollowsNotices.success) color1 = 0xff55ff55;
+        } else if (downtime) {
             line1 = NucleusMod.CONFIG.downtimeHeadline;
             line2 = NucleusMod.CONFIG.downtimeSubtitle;
         } else if (BadLobbyAlert.active()) {
@@ -86,7 +91,7 @@ public final class AlertHud implements HudElement {
 		int pad = 3;
 		float[] scales = downtime ? DOWNTIME_SCALES : LINE_SCALES;
         float contentW = HudText.width(client.font, lines, scales);
-        if (downtime) s = Math.min(s, w / (contentW + 2 * pad));
+        if (downtime || trade) s = Math.min(s, w / (contentW + 2 * pad));
         float boxW = (contentW + pad * 2) * s;
 		float x = w / 2f + NucleusMod.CONFIG.alertOffX - boxW / 2f;
 		float y = h / 2f + NucleusMod.CONFIG.alertOffY;

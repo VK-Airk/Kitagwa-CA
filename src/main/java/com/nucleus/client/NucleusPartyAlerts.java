@@ -19,14 +19,16 @@ final class NucleusPartyAlerts {
     }
 
     static void tick(Minecraft mc) {
-        if (!NucleusMod.CONFIG.balPartyAlert) {
+        if (!NucleusMod.CONFIG.balPartyAlert && !NucleusMod.CONFIG.balArrivalChat) {
             atBal = false;
             return;
         }
         boolean inside = HollowsDetector.isInCrystalHollows() && HollowsDetector.inKhazadDum(mc);
         long now = System.currentTimeMillis();
         if (inside && !atBal && now - lastBal >= 30000) {
-            send(mc, NucleusMod.CONFIG.balPartyText, "");
+            if (NucleusMod.CONFIG.balPartyAlert) send(mc, NucleusMod.CONFIG.balPartyText, "");
+            if (NucleusMod.CONFIG.balArrivalChat)
+                HollowsNotices.chat(HollowsNotices.ARRIVAL, NucleusMod.CONFIG.balArrivalText, null);
             lastBal = now;
         }
         atBal = inside;

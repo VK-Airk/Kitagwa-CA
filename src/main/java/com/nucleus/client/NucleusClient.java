@@ -132,12 +132,11 @@ public class NucleusClient implements ClientModInitializer {
 	/** Per-lobby state: wiped on both join and disconnect. */
 	private static boolean wasOnSkyBlock;
     public static void resetLobbyState() {
+        NucleusLobbyWatcher.onLeave();
         NucleusPartyAlerts.reset();
         wasOnSkyBlock=false;
 		HollowsDetector.reset();
 		LobbyDay.reset();
-		NucleusWaypoints.clear();
-		NucleusLobbyWatcher.onLeave();
 		JackpotDetector.reset();
 		JackpotAnimation.stop();
 		TerrorStacks.reset();
@@ -148,7 +147,6 @@ public class NucleusClient implements ClientModInitializer {
 		PetAlert.resetLobby();
 		CrystalTracker.reset();
 		MobHighlight.reset();
-		MobMarkers.clear();
 		NpcTradeWatch.reset();
 		DyeCelebration.reset();
 		DivanDetectorSolver.onLeave();
@@ -183,7 +181,8 @@ public class NucleusClient implements ClientModInitializer {
         if(!KcaEdition.NUCLEUS)return;
         StashHud.chat(text);
         guarded("Hollows map", () -> HollowsMap.chat(text));
-		guarded("BalTimer", () -> BalTimer.onGameMessage(text));
+		guarded("Keeper and Yolkar", () -> HollowsNotices.dialogue(text, now));
+        guarded("BalTimer", () -> BalTimer.onGameMessage(text));
 		guarded("BalWatch", () -> BalWatch.onGameMessage(text));
 		guarded("BadLobbyAlert", () -> BadLobbyAlert.onGameMessage(text));
 		guarded("JackpotDetector", () -> JackpotDetector.onGameMessage(text));
@@ -222,13 +221,13 @@ public class NucleusClient implements ClientModInitializer {
             return;
         }
         if(!wasOnSkyBlock){wasOnSkyBlock=true;DropPrices.refreshIfStale();}
+        NucleusLobbyWatcher.tick(client);
 		LobbyDay.tick(client);
 		HollowsDetector.tick(client);
         HollowsMap.sendNext(client);
         NucleusPartyAlerts.tick(client);
 		BadLobbyAlert.tick(client);
 		NucleusKeybinds.tick(client);
-		NucleusLobbyWatcher.tick(client);
         NucleusKeybinds.tickWaypoints(client);
 		BalTimer.tick(client);
 		BalWatch.tick(client);

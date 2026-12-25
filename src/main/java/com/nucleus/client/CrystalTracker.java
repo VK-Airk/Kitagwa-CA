@@ -160,7 +160,7 @@ public final class CrystalTracker {
 		if (raw == null) {
 			return;
 		}
-		String norm = HollowsDetector.stripFormatting(raw).toLowerCase();
+		String norm = HollowsDetector.stripFormatting(raw).toLowerCase(java.util.Locale.ROOT);
 		if (!norm.contains("crystal")) {
 			return;
 		}
@@ -186,15 +186,15 @@ public final class CrystalTracker {
 		if (raw == null) {
 			return;
 		}
-		String norm = HollowsDetector.stripFormatting(raw).toLowerCase();
-		if (ChatLines.isPlayerChat(norm)) {
+		String norm = HollowsDetector.stripFormatting(raw).toLowerCase(java.util.Locale.ROOT);
+		if (ChatLines.isPlayerChat(norm) || ChatLines.isNpc(norm)) {
 			return;
 		}
 		// The pickup block ("✦ CRYSTAL FOUND (x/5)") arrives as plain
 		// chat: same counter, same chime. lastFoundX keeps a simultaneous
 		// title packet from double-chiming.
 		Matcher cm = ANY_COUNT.matcher(norm);
-		if (norm.contains("found") && norm.contains("crystal") && cm.find()) {
+		if (norm.contains("crystal found") && cm.find() && norm.indexOf(':') < 0) {
 			try {
 				onFoundCounter(Integer.parseInt(cm.group(1)));
 			} catch (NumberFormatException ignored) {
@@ -219,6 +219,7 @@ public final class CrystalTracker {
 		if (x >= 1 && x <= 5) {
 			ObjectiveSounds.onObjective(ObjectiveSounds.Trigger.CRYSTAL);
 			foundAll = x == 5;
+            if (foundAll) SpeedrunManager.allCrystalsFound();
 		}
 	}
 }

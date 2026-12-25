@@ -34,6 +34,8 @@ Open **General → Appearance** for the menu font, diamond switches, highlight c
 
 - Open **Options → Controls → Key Binds → Kitagawa Codex Addons (KCA)**, or use **General → Gameplay → Minecraft controls**. Bind Open KCA, Edit HUD layout, Edit Crystal Hollows map and Pause or resume Nucleus run here. These four shortcuts start unbound. Existing waypoint, skip and quick-spin bindings are preserved.
 - In **Nucleus → Speedruns → Splits**, drag a grip or split label to the pink insertion line. Release to save or press Escape to cancel. You can still use the arrows. Place all crystals stays last. When Follow speedrun order is enabled, the checklist uses the new route for your next run.
+- Open **Nucleus → HUD & alerts → Local messages** to choose screen alerts, private chat, both or neither for missing Keeper tools and accepted Goblin Eggs. Choose **Edit text** for the color palette, placeholders and live previews. Bal spawning and Bal arrival have separate private messages. **Quiet chat** silences local chat notifications. Party announcements stay under **Party messages**.
+- KCA saves temple markers, custom coordinates, map landmarks and recorded NPC positions when you leave a recognized Hollows lobby. Rejoin the same server with a matching world clock to restore them. KCA keeps up to 32 recent lobbies locally for 24 hours.
 - Under **Nucleus → Waypoints**, use **Jungle Temple** for placement, **Custom waypoints** for per-lobby markers and clipboard transfers, and **Display** for outlines, visibility and colors.
 
 ### Hollows landmarks, stash, and testers
@@ -87,6 +89,8 @@ Loot Ladder changes items on the same tier cues as the music and win titles. Cla
 **General → Dyes** shows Vincent’s predicted 2× and 3× dyes. Browse six SkyBlock years at a time or return to the current year. The predictions use the local clock and a deterministic shuffle. No API key is needed.
 
 KCA inventory controls, the stash display and the chest value panel use the typeface under **General → Appearance**.
+
+The tool split waits for four different Keeper returns or the final server confirmation. At 5/5, the timer skips unfinished collection steps and moves to **Place all crystals** if enabled. The fifth placement finishes the run.
 
 **Set route** in your Crystal Hollows inventory learns one full sequence of five crystal pickups. Click before your first pickup. **Cancel** discards a recording. KCA uses the lobby route for subsequent runs and the synced checklist. Use **Speedruns → Splits → Use default** to return to your manual order. A recognized lobby keeps its route until reset. Unidentified lobbies keep it for the visit.
 
@@ -143,7 +147,7 @@ Browse uses category navigation and a responsive grid of settings cards. Branche
 
 ## Install
 
-1. Close Minecraft and put `KCA-1.22.7-mc26.2.jar` in your active 26.2 Fabric mods folder.
+1. Close Minecraft and put `KCA-1.22.8-mc26.2.jar` in your active 26.2 Fabric mods folder.
 2. Replace your previous KCA JAR. Move any standalone Purple Pad Timer or Mado Nucleus Utilities JAR out of the active folder. KCA uses the existing Nucleus, dungeon and timer settings. Other Noamm features still require Noamm. If you keep Noamm and see two dungeon reports, switch off one chat printer.
 3. Use Java 25+, Fabric Loader 0.19.5+, and Fabric API 0.161.0+ for 26.2. Mod Menu is optional.
 

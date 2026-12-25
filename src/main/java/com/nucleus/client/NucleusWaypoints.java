@@ -51,7 +51,19 @@ public final class NucleusWaypoints {
         return renderCache;
     }
 
-	private NucleusWaypoints() {
+	static synchronized void restore(List<Waypoint> saved) {
+        boolean restoreTemple = WAYPOINTS.isEmpty();
+        var recent = List.copyOf(CUSTOM_WAYPOINTS);
+        clearCustom();
+        for (var point : saved) {
+            if (point.index == CUSTOM_INDEX) addCustom(point.pos);
+            else if (restoreTemple && point.index >= 0 && point.index < LABELS.length) WAYPOINTS.add(point);
+        }
+        for (var point : recent) addCustom(point.pos);
+        renderCache = null;
+    }
+
+    private NucleusWaypoints() {
 	}
 
 	public static void setFromOrigin(BlockPos origin) {

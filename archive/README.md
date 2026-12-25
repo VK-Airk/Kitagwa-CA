@@ -2,6 +2,7 @@
 
 | KCA | Minecraft 26.2 | Minecraft 26.3 |
 | --- | --- | --- |
+| 1.22.7 | [Download JAR](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.22.7/downloads/KCA-1.22.7-mc26.2.jar) | [Download JAR](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.22.7/downloads/KCA-1.22.7-mc26.3.jar) |
 | 1.21.6 | [Download JAR](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.21.6/downloads/KCA-1.21.6-mc26.2.jar) | [Download JAR](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.21.6/downloads/KCA-1.21.6-mc26.3.jar) |
 | 1.20.3 | [Download JAR](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.20.3/downloads/KCA-1.20.3-mc26.2.jar) | [Download JAR](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.20.3/downloads/KCA-1.20.3-mc26.3.jar) |
 | 1.19.6 | [Download JAR](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.19.6/downloads/KCA-1.19.6-mc26.2.jar) | [Download JAR](https://raw.githubusercontent.com/VK-Airk/Kitagwa-CA/v1.19.6/downloads/KCA-1.19.6-mc26.3.jar) |

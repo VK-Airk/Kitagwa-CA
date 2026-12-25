@@ -68,6 +68,23 @@ public final class HollowsMap {
     private static int[] waypointPixels = new int[0];
 
     static void reset(){world=null; projectedSnapshot=null; local.clear(); manual.clear(); outgoing.clear(); nextShare=0; pins=List.of(); knownPlaces=0;}
+    static List<Pin> savedPins() {
+        var saved = new EnumMap<Place,Pin>(Place.class);
+        for (Pin p : pins) saved.put(p.place,p);
+        saved.putAll(local);
+        saved.putAll(manual);
+        return List.copyOf(saved.values());
+    }
+    static java.util.Set<Place> overrides() { return java.util.Set.copyOf(manual.keySet()); }
+    static void restore(List<Pin> saved,java.util.Set<Place> overrides){
+        for (Pin p : saved) {
+            if (p.place == null || !inside(p.x,p.z)) continue;
+            var target = overrides.contains(p.place) ? manual : local;
+            target.putIfAbsent(p.place,new Pin(p.place,p.x,p.y,p.z));
+        }
+        refreshPins();
+    }
+
     static boolean inside(int x,int z){return x>=MIN && x<=MAX && z>=MIN && z<=MAX;}
     static int pixel(double coord){return 4+(int)Math.round(Math.clamp((coord-MIN)/(MAX-MIN),0d,1d)*(SIZE-9));}
 
