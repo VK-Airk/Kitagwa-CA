@@ -2,10 +2,13 @@
 
 ## 1.22 series
 
-**KCA 1.22.7 for Minecraft 26.2 and 26.3** · [All changes since 1.21.6](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.21.6...v1.22.7)
+**KCA 1.22.8 for Minecraft 26.2 and 26.3** · [All changes since 1.21.6](https://github.com/VK-Airk/Kitagwa-CA/compare/v1.21.6...v1.22.8)
 
 ### Crystal Hollows
 
+- The speedrun timer waits for all four Keeper returns. At 5/5 crystals it skips any unfinished collection steps and moves to **Place all crystals**. The fifth placement finishes the run.
+- Rejoin the same Crystal Hollows lobby to restore your custom waypoints, temple route, map landmarks and NPC markers. KCA checks the server name and world clock to avoid restoring markers after a lobby reset.
+- Under **Nucleus → HUD & alerts → Local messages**, choose screen alerts, private chat or both for missing Keeper tools and accepted Goblin Eggs. Edit text, colors and placeholders for those messages, Bal spawning and Bal arrival. Party announcements have separate controls.
 - Click **Set route** in the inventory to learn the next five crystal pickups for this lobby. Click again to cancel. Drag splits under **Speedruns → Splits** to reorder them manually. The crystal checklist follows the route when sync is on.
 - Open **Map layers → Edit layers** and click a landmark on the preview or pick it from the list. Set its visibility, icon and hex color. Choose Expedition, Gem Route or Letters for the landmarks. The player marker defaults to the rotating Expedition pointer.
 - **Nucleus → CN Rewards** groups the animation, drop chances, timing, effects and audio controls. Try a local preview with `/kca test reward`. Briefcase Slots has more three-in-a-row layouts, slower finishes on select reveals and occasional near misses. These animations show loot you already earned.

@@ -150,8 +150,28 @@ public final class IntegrationRulesTest {
         learner.observe("crystal found (2/5)",3100);
         check(learner.observe("jade crystal",3101)==null,"partial run");
         check("yolkar".equals(learner.observe("[npc] yolkar: well done!",4000)),"egg split");
-        check("tool".equals(learner.observe("you have returned the scavenged hammer",4010)),"tool split");
-        check(learner.observe("you have returned the scavenged axe",4020)==null,"repeat tools");
+        String[] names={"diamond","gold","lapis","emerald"};
+        String[] tools={"diamond axe","golden hammer","lapis sword","emerald hammer"};
+        for(int i=0;i<4;i++){
+            String npc="[npc] keeper of "+names[i]+": ";
+            String line=npc+"excellent! you have returned the scavenged "+tools[i]+" to its rightful place!";
+            check(learner.observe("party > alex: "+line,4010)==null,"spoof");
+            check(java.util.Objects.equals(learner.observe(line,4020),i==3?"tool":null),"tool "+i);
+            check(learner.observe(line,4030)==null,"repeat");
+            var k=com.nucleus.client.HollowsTrades.missing(npc+"talk to me when you have found a scavenged "+tools[i]+"!");
+            check(k!=null && k.tool.equalsIgnoreCase("scavenged "+tools[i]),"tool name");
+            check(com.nucleus.client.HollowsTrades.missing(npc+"take this metal detector to scavenge the ground for lost items!")==k,"detector");
+            check(com.nucleus.client.HollowsTrades.missing(line)==null,"successful trade");
+        }
+        String done="[npc] keeper of gold: you found all of the items! behold... the jade crystal!";
+        check(learner.observe(done,4050)==null,"fourth tool confirmed once");
+        learner.restart();
+        check("tool".equals(learner.observe(done,4060)),"final confirmation after partial run");
+        check(com.nucleus.client.HollowsTrades.egg("[npc] king yolkar: i'm covering you in my foul stench as we speak."),"stench");
+        check(!com.nucleus.client.HollowsTrades.egg("[npc] king yolkar: bring me a goblin egg of any type!"),"request");
+        check(com.nucleus.client.HollowsTrades.missing("party > alex: [npc] keeper of gold: take this metal detector")==null,"fake keeper");
+        check(com.nucleus.client.HollowsNotices.format("","&a{keeper} {tool} {player} {coords}",
+            com.nucleus.client.HollowsTrades.Keeper.GOLD,"Alex","1 2 3").equals("§aGold Scavenged Golden Hammer Alex 1 2 3"),"colored notice");
         String[] results = {
             "Midnight|Cyclamen|Celadon",
             "Copper|Emerald|Frostbitten",
@@ -266,6 +286,9 @@ public final class IntegrationRulesTest {
         check(index.stream().anyMatch(h->h.page().equals("Gameplay") && h.label().equals("Chest value") && h.tab()==1),"chest search");
         check(index.stream().anyMatch(h->h.label().equals("Selling fee") && h.tab()==1),"profit search");
         check(index.stream().anyMatch(h->h.label().equals("Set all HUD styles") && h.page().equals("Appearance")),"style search");
+        check(index.stream().anyMatch(h->h.label().equals("Bal arrival in party") && h.tab()==2),"party Bal search");
+        for(String name:java.util.List.of("Bal spawning","Bal arrival","Missing tool","Egg accepted","Message editor"))
+            check(index.stream().anyMatch(h->h.page().equals("HUD & alerts") && h.label().equals(name) && h.tab()==3),"local alert search "+name);
         check(index.stream().anyMatch(h->h.label().equals("Wrong pet") && h.tab()==1),"alerts search");
         check(index.stream().anyMatch(h->h.label().equals("Reward titles") && h.tab()==3 && h.effect()==3),"reward title search");
         check(index.stream().anyMatch(h->h.label().equals("SkyBlock pack priority") && h.keywords().contains("resource pack")),"pack search");

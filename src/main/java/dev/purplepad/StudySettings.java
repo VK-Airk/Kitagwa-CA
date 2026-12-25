@@ -574,7 +574,7 @@ class StudySettings extends Screen {
             sample=cfg.showCrystalChecklist?CrystalTracker.sampleChecklist():"HUD hidden";sampleNote="Sample Crystal Hollows run";
         }else if(section.equals("HUD & alerts")){
             rowRight=(int)(width*.56);
-            tabs("HUD","Alerts","Party messages");
+            tabs("HUD","Alerts","Party messages","Local messages");
             if(tab==0){
                 sample=cfg.balTimerEnabled?"Bal respawn   ·   04:32":cfg.lobbyDayEnabled?"Crystal Hollows   ·   Day 6":cfg.showStash?"Stash   ·   12 items":"HUD sample hidden";
                 sampleNote="Sample Crystal Hollows HUD";
@@ -598,11 +598,19 @@ class StudySettings extends Screen {
                 toggle("Bal pet drop animation","Show the pet rarity on a drop.",cfg.balPetAnimEnabled,v->cfg.balPetAnimEnabled=v);
                 action("Test Bal drop","Preview a random pet rarity.","Test",()->{BalPetDrop.reset();BalPetDrop.start(Math.random()<.5);minecraft.gui.setScreen(null);});
                 slider("Timer background","Opacity behind the timer.",0,100,cfg.timerBg,"%",v->cfg.timerBg=v);
-            }else{
+            }else if(tab==2){
                 sample=cfg.balPartyAlert?"Party   ·   Arrived at Bal":"Bal message disabled";sampleNote="Sample party message";
-                toggle("Bal arrival","Announce your arrival in Khazad-dûm.",cfg.balPartyAlert,v->cfg.balPartyAlert=v);
+                toggle("Bal arrival in party","Announce your arrival in Khazad-dûm.",cfg.balPartyAlert,v->cfg.balPartyAlert=v);
                 toggle("Rare drops","Announce rare drops to the party.",cfg.rarePartyAlert,v->cfg.rarePartyAlert=v);
                 action("Party messages","Edit Bal and rare drop announcements.","Edit text",()->minecraft.gui.setScreen(SecretMessageScreen.party(window,false)));
+            }else{
+                rowRight=width-22;
+                var modes=NucleusConfig.NoticeMode.values();
+                selectEnum("Missing tool","When a Keeper offers a detector or asks for a tool.",cfg.keeperNotice,modes,v->cfg.keeperNotice=v);
+                selectEnum("Egg accepted","When King Yolkar accepts your Goblin Egg.",cfg.eggNotice,modes,v->cfg.eggNotice=v);
+                toggle("Bal spawning","Private chat alert when the ground shakes.",cfg.balSpawnChat,v->cfg.balSpawnChat=v);
+                toggle("Bal arrival","Private chat alert on entering Khazad-dûm.",cfg.balArrivalChat,v->cfg.balArrivalChat=v);
+                action("Message editor","Edit text and colors for these four chat alerts.","Edit text",()->minecraft.gui.setScreen(SecretMessageScreen.hollows(window)));
             }
         }else if(section.equals("NPC highlights")){
             toggle("Highlight NPCs","Mark Yolkar, Professor Robot, Keepers and Door Guardians.",cfg.mobHighlightEnabled,v->cfg.mobHighlightEnabled=v);

@@ -109,14 +109,16 @@ public final class BalWatch {
 
 	/** Server chat: the spawn line (the death line is handled by {@link BalTimer}). */
 	public static void onGameMessage(String raw) {
-		if (raw == null || !NucleusMod.CONFIG.balDetectorEnabled) {
+		if (raw == null || (!NucleusMod.CONFIG.balDetectorEnabled && !NucleusMod.CONFIG.balSpawnChat)) {
 			return;
 		}
 		String low = HollowsDetector.stripFormatting(raw).toLowerCase(Locale.ROOT);
 		if (ChatLines.isPlayerChat(low)) {
 			return;
 		}
-		if (low.contains(SPAWN_LINE)) {
+		if (low.startsWith(SPAWN_LINE)) {
+            if (NucleusMod.CONFIG.balSpawnChat && System.currentTimeMillis()-spawnLineAt > SPAWN_LINE_MS)
+                HollowsNotices.chat(HollowsNotices.SPAWN, NucleusMod.CONFIG.balSpawnText, null);
 			spawnLineAt = System.currentTimeMillis();
             discoveryCooldown=0;
 		}

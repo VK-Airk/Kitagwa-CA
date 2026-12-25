@@ -19,7 +19,7 @@ public final class LobbyRecords {
         if (order == null) routes.remove(server);
         else if (ticks >= 0) routes.put(server, new Route(activeRoute, ticks, now));
     }
-    private static boolean matches(long worldTicks, long seenAt, long ticks, long now) {
+    public static boolean matches(long worldTicks, long seenAt, long ticks, long now) {
             long elapsed = now - seenAt;
             if (elapsed < 0 || elapsed > RETENTION_MS || ticks < worldTicks - 100) return false;
             long expected = elapsed / 50;

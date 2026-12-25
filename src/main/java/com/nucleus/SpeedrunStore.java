@@ -37,7 +37,7 @@ public class SpeedrunStore {
 		"yolkar", "Give egg",
 		"amber", "Amber Crystal",
 		"sapphire", "Sapphire Crystal",
-		"tool", "Give tool",
+		"tool", "Return 4 tools",
 		"jade", "Jade Crystal",
 		"amethyst", "Amethyst Crystal",
 		"topaz", "Topaz Crystal",

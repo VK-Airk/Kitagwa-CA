@@ -2,6 +2,8 @@ package dev.purplepad;
 
 import com.nucleus.NucleusMod;
 import com.nucleus.client.KcaChat;
+import com.nucleus.client.HollowsNotices;
+import com.nucleus.client.HollowsTrades;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -19,9 +21,11 @@ public final class SecretMessageScreen extends Screen {
     private static final int[] PALETTE={0,0x0000aa,0x00aa00,0x00aaaa,0xaa0000,0xaa00aa,0xffaa00,0xaaaaaa,
         0x555555,0x5555ff,0x55ff55,0x55ffff,0xff5555,0xff55ff,0xffff55,0xffffff};
     private static final String[][] KEYS={{"name","secrets","rooms","solo","shared","deaths"},
-        {"metric","names","count"},{"name","runs"},{"strength","time"},{"player","coords"},{"player","coords","drop"}};
+        {"metric","names","count"},{"name","runs"},{"strength","time"},{"player","coords"},{"player","coords","drop"},
+        {"tool","keeper","coords","player"},{"player","coords"},{"player","coords"},{"player","coords"}};
     private static final String[] DEFAULT={SecretMessage.DEFAULT_TEMPLATE,ClearReport.DEFAULT_LOWEST,RunStats.DEFAULT_KICK,
-        CombatRules.RAG_DEFAULT,"I'm at Bal! {coords}","I dropped {drop}!"};
+        CombatRules.RAG_DEFAULT,"I'm at Bal! {coords}","I dropped {drop}!",HollowsNotices.MISSING,
+        HollowsNotices.EGG,HollowsNotices.SPAWN,HollowsNotices.ARRIVAL};
     private final Screen parent;
     private final String[] drafts;
     private final String[] tabs;
@@ -35,13 +39,17 @@ public final class SecretMessageScreen extends Screen {
     SecretMessageScreen(Screen parent){this(parent,0);}
     static SecretMessageScreen rag(Screen parent){return new SecretMessageScreen(parent,3);}
     public static SecretMessageScreen party(Screen parent,boolean rare){return new SecretMessageScreen(parent,rare?5:4);}
+    static SecretMessageScreen hollows(Screen parent){return new SecretMessageScreen(parent,6);}
+    private boolean partyTab(){return tab==4 || tab==5;}
     private SecretMessageScreen(Screen parent,int tab){
-        super(Component.literal(tab<3?"Secrets message":tab==3?"Rag message":"Party messages"));
+        super(Component.literal(tab<3?"Secrets message":tab==3?"Rag message":tab>=6?"Local messages":"Party messages"));
         this.parent=parent;
         this.tab=tab;
         var cfg=NucleusMod.CONFIG;
-        drafts=new String[]{RunStats.messageTemplate,RunStats.lowestTemplate,RunStats.kickTemplate,cfg.ragMessage,cfg.balPartyText,cfg.rarePartyText};
-        tabs=tab<3?new String[]{"Player rows","Fewest","Kick prompt"}:tab==3?new String[0]:new String[]{"Bal arrival","Rare drops"};
+        drafts=new String[]{RunStats.messageTemplate,RunStats.lowestTemplate,RunStats.kickTemplate,cfg.ragMessage,cfg.balPartyText,cfg.rarePartyText,
+            cfg.missingToolText,cfg.eggText,cfg.balSpawnText,cfg.balArrivalText};
+        tabs=tab<3?new String[]{"Player rows","Fewest","Kick prompt"}:tab==3?new String[0]:partyTab()?new String[]{"Bal arrival","Rare drops"}
+            :new String[]{"Missing tool","Egg accepted","Bal spawn","Bal arrival"};
     }
     private void save(){
         var cfg=NucleusMod.CONFIG;
@@ -54,6 +62,10 @@ public final class SecretMessageScreen extends Screen {
             RunStats.saveOptions();
         }else{
             if(tab==3)cfg.ragMessage=drafts[3].equals(DEFAULT[3])?"":drafts[3].strip();
+            else if(tab>=6){
+                cfg.missingToolText=drafts[6]; cfg.eggText=drafts[7];
+                cfg.balSpawnText=drafts[8]; cfg.balArrivalText=drafts[9];
+            }
             else{cfg.balPartyText=drafts[4].strip();cfg.rarePartyText=drafts[5].strip();}
             cfg.save();
         }
@@ -67,6 +79,8 @@ public final class SecretMessageScreen extends Screen {
             case 1 -> low+String.join("\n"+low,RunStats.sampleLowest(value));
             case 2 -> low+RunStats.kickText(value,"Alex")+" [Kick Alex]";
             case 3 -> KcaChat.PREFIX+CombatRules.ragMessage(value,988);
+            case 6,7,8,9 -> KcaChat.PREFIX+HollowsNotices.format(DEFAULT[tab],value,
+                tab==6?HollowsTrades.Keeper.DIAMOND:null,"Alex","615 96 312");
             default -> value.replace("{player}","Alex").replace("{coords}","157 64 321").replace("{drop}","Bal Pet");
         };
         lines=font.split(Component.literal(sample),INNER-16);
@@ -114,17 +128,17 @@ public final class SecretMessageScreen extends Screen {
     @Override protected void init(){
         left=(width-INNER)/2;top=(height-H)/2;
         for(int i=0;i<tabs.length;i++){
-            int index=(tab<3?0:4)+i,w=(INNER+4)/tabs.length;
+            int index=(tab<3?0:partyTab()?4:6)+i,w=(INNER+4)/tabs.length;
             addRenderableWidget(KcaTheme.tab(tabs[i],left+i*w,top+30,w-4,tab==index,KcaTheme.ROSE,()->{tab=index;rebuildWidgets();}));
         }
         String value=drafts[tab];
-        draft=new MessageDraft(value==null || (tab<4 && value.isBlank())?DEFAULT[tab]:value,tab<4,KEYS[tab]);
+        draft=new MessageDraft(value==null || (!partyTab() && value.isBlank())?DEFAULT[tab]:value,!partyTab(),KEYS[tab]);
         field=addRenderableWidget(new EditBox(font,left+5,top+60,INNER-10,10,getTitle()));
         field.setBordered(false);
-        limit=Math.max(draft.text().length(),tab>=4?220:tab==3?96:SecretMessage.MAX_LENGTH);
+        limit=Math.max(draft.text().length(),partyTab()?220:tab==3?96:SecretMessage.MAX_LENGTH);
         field.setMaxLength(limit);
         field.setValue(draft.text());
-        field.setHint(Component.literal(tab>=4?"Empty message disables this announcement":"Use default message"));
+        field.setHint(Component.literal(partyTab()?"Empty message disables this announcement":"Use default message"));
         field.setResponder(s->{if(!s.equals(draft.text())){draft.edit(s,field.getCursorPosition());changed();}});
         field.addFormatter((s,offset)->sink->{
             for(int i=0;i<s.length();){
@@ -148,7 +162,7 @@ public final class SecretMessageScreen extends Screen {
             button(x,79,w,MessageDraft.label(key),KcaTheme.ROSE,()->insert(key));
             x+=w+4;
         }
-        if(tab<4)palette(102);
+        if(!partyTab())palette(102);
         if(tab==2){
             button(0,188,178,"65/35 kick prompt "+(kick?"on":"off"),KcaTheme.ROSE,()->{kick=!kick;rebuildWidgets();})
                 .setTooltip(Tooltip.create(Component.literal("Offer a kick after four consecutive lowest scores. Secrets count for 65% and rooms for 35%. Mages are excluded.")));
@@ -172,9 +186,9 @@ public final class SecretMessageScreen extends Screen {
         KcaTheme.rounded(g,left,top+54,INNER,20,3,field.isFocused()?KcaTheme.ROSE:0xff88647c);
         KcaTheme.rounded(g,left+1,top+55,INNER-2,18,2,0xff19141e);
         MenuType.draw(g,"Insert",left,top+82,9,KcaTheme.PETAL);
-        if(tab>=4)MenuType.draw(g,"Party chat uses plain text. This preview sends nothing.",left,top+105,9,KcaTheme.PETAL);
+        if(partyTab())MenuType.draw(g,"Party chat uses plain text. This preview sends nothing.",left,top+105,9,KcaTheme.PETAL);
         else MenuType.draw(g,"Select text to change its color, or pick a color and type.",left,top+123,9,KcaTheme.PETAL);
-        int y0=tab>=4?122:138,bottom=tab==2?183:204;
+        int y0=partyTab()?122:138,bottom=tab==2?183:204;
         KcaTheme.panel(g,left,top+y0,INNER,bottom-y0);
         MenuType.draw(g,"Preview",left+8,top+y0+4,8,KcaTheme.ROSE);
         int lineY=y0+17;

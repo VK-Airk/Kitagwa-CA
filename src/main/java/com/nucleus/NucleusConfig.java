@@ -330,6 +330,15 @@ public class NucleusConfig {
 	// --- Hollows alerts ---
 	/** Wrong-pet warning in the Mines without the Mole (needs Pet tab widget). */
 	public boolean balPartyAlert = false;
+    public enum NoticeMode {
+        BOTH("Screen + chat"), HUD("Screen only"), CHAT("Chat only"), OFF("Off");
+        private final String label;
+        NoticeMode(String label) { this.label = label; }
+        public String toString() { return label; }
+    }
+    public NoticeMode keeperNotice = NoticeMode.BOTH, eggNotice = NoticeMode.BOTH;
+    public boolean balSpawnChat = true, balArrivalChat = false;
+    public String balSpawnText = "", balArrivalText = "", missingToolText = "", eggText = "";
     public String balPartyText = "I'm at Bal! {coords}";
     public boolean rarePartyAlert = false;
     public String rarePartyText = "I dropped {drop}!";
@@ -494,6 +503,8 @@ public class NucleusConfig {
         if (Boolean.TRUE.equals(ragSword)) ragStyle=RagStyle.BAR;
         ragSword=null;
         if (ragStyle==null) ragStyle=RagStyle.TIMER;
+        if (keeperNotice == null) keeperNotice = NoticeMode.BOTH;
+        if (eggNotice == null) eggNotice = NoticeMode.BOTH;
         if (ragMessage == null) ragMessage = "";
         if (balPartyText == null) balPartyText = "";
         if (rarePartyText == null) rarePartyText = "";

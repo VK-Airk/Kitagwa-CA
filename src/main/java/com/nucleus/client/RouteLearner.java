@@ -11,25 +11,20 @@ public final class RouteLearner {
     private static final Pattern COUNT = Pattern.compile("^[^a-z0-9]*crystal found!?\\s*\\(([1-5])\\s*/\\s*5\\)\\s*$");
     private static final Pattern NAME = Pattern.compile("^(amber|sapphire|jade|amethyst|topaz) crystal!?$");
     private final List<String> seen = new ArrayList<>(7);
+    private final HollowsTrades trades = new HollowsTrades();
     private int count, pending;
     private long deadline;
 
     public int count() { return count; }
     public void restart() {
         seen.clear();
+        trades.reset();
         count = pending = 0;
-    }
-    // Also used by normal timed splits.
-    static String task(String line) {
-        if (ChatLines.isNpc(line) && line.contains("yolkar") &&
-                (line.contains("well done") || line.contains("covering you in my foul stench"))) return "yolkar";
-        if (line.contains("you have returned the scavenged")) return "tool";
-        return null;
     }
     public String observe(String line, long now) {
         line = line.strip();
         if (ChatLines.isPlayerChat(line) || count == 5) return null;
-        String task = task(line);
+        String task = trades.observe(line);
         if (task != null) {
             if (seen.contains(task)) return null;
             seen.add(task);

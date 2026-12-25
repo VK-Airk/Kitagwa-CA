@@ -52,7 +52,6 @@ public final class HollowsDetector {
 	}
 
 	public static void reset() {
-        HollowsMap.reset();
 		inHollows = false;
 		inMines = false;
 		inNucleus = false;
@@ -93,11 +92,12 @@ public final class HollowsDetector {
 		// Divan" is 17 chars with its icon).
 		Optional<String> area = tabArea(client);
         if(area.isPresent() && !area.get().toLowerCase(java.util.Locale.ROOT).contains("crystal hollows")){
-            if(inHollows)HollowsMap.reset();
+            if(inHollows) NucleusLobbyWatcher.exitHollows();
             inHollows=inMines=inNucleus=inKhazad=false;
             return;
         }
         List<String> lines = sidebarLines(client);
+        boolean wasInHollows = inHollows;
 		if (area.isPresent()) {
 			inHollows = area.get().toLowerCase().contains("crystal hollows");
 		} else {
@@ -110,6 +110,7 @@ public final class HollowsDetector {
 		inNucleus = anyLine(lines, "crystal nucleus");
 		inKhazad = anyLine(lines, "khazad");
         if (inHollows) BadLobbyAlert.observeSidebar(lines);
+        else if (wasInHollows) NucleusLobbyWatcher.exitHollows();
         HollowsMap.update(client,lines);
 	}
 

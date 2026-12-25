@@ -70,6 +70,7 @@ public final class BadLobbyAlert {
     private static void identify(String name, long now) {
         String id = name.startsWith("mini") ? "m" + name.substring(4) : name;
         NucleusMod.SPEEDRUN.lobbyRecords.identify(id, LobbyDay.worldTicks(), now);
+        NucleusLobbyWatcher.identify(id,LobbyDay.worldTicks(),now);
         identified = true;
     }
 

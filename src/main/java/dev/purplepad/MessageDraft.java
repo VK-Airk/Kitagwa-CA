@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.regex.Pattern;
 
 /** Visible text and formatting are kept separate. Only saved templates contain codes. */
-final class MessageDraft {
+public final class MessageDraft {
     static final int STORED_LIMIT=SecretMessage.MAX_LENGTH*13;
     private static final Pattern CODE=Pattern.compile("[&§]([0-9a-flmnor])",Pattern.CASE_INSENSITIVE);
     private final ArrayList<String> styles=new ArrayList<>();
@@ -14,7 +14,7 @@ final class MessageDraft {
     private String text, typing;
     private int typingAt=-1;
 
-    static String colors(String template){return CODE.matcher(template).replaceAll("§$1");}
+    public static String colors(String template){return CODE.matcher(template).replaceAll("§$1");}
     static String label(String key){return Character.toUpperCase(key.charAt(0))+key.substring(1);}
     static String token(String key){return "["+label(key)+"]";}
 

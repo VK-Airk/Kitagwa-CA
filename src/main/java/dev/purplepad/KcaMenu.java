@@ -389,7 +389,7 @@ public class KcaMenu extends Screen {
             case "Jungle Temple" -> "offset coordinates guardian automatic manual set now hotkey waypoint through walls lines";
             case "Custom waypoints" -> "import export clipboard capture keybind remove";
             case "Tool Finder" -> "mines of divan metal detector treasure locator scavenged tools sets hourly";
-            case "HUD & alerts" -> "crystal hollows map poi regions landmarks minimap wrong pet mole low tools bad lobby notification terror stacks lobby day bal pet spawn detector";
+            case "HUD & alerts" -> "crystal hollows map poi regions landmarks minimap wrong pet mole low tools bad lobby notification terror stacks lobby day bal pet spawn detector arrival local messages missing tool keeper yolkar egg";
             case "NPC highlights" -> "yolkar npc box outlines mob markers";
             case "Customization" -> "seasonal particles animation wheel theme sound pack";
             case "CN Rewards" -> "reward animations misc slots jackpot vault spin rare drop wheel odds preview loot zoom finale settings";
